@@ -1,0 +1,79 @@
+import type { MetadataRoute } from "next";
+import {
+  fetchCatalogue,
+  type CatalogueResult,
+} from "@/lib/server/catalogue-service";
+import {
+  buildProductionCanonicalUrl,
+  resolveProductionSiteUrl,
+} from "@/lib/site-url";
+
+export const dynamic = "force-dynamic";
+
+const SAFE_PRODUCT_SLUG = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
+
+export type BuildSitemapOptions = {
+  rawUrl?: string;
+  fetchCatalogueFn?: () => Promise<CatalogueResult>;
+};
+
+/**
+ * Builds the XML sitemap entries strictly from verified production HTTPS URLs
+ * and real active catalogue products from `fetchCatalogue()`.
+ *
+ * Fail-closed guarantees:
+ * - Returns `[]` when no verified HTTPS production domain is configured.
+ * - Never includes localhost, conceptual/demo products, query-string URLs,
+ *   transactional routes (`/cart`, `/checkout`, `/track-order`), `/admin`, or `/api`.
+ * - Never fabricates products, slugs, images, or `lastModified` dates.
+ */
+export async function buildSitemapEntries(
+  options?: BuildSitemapOptions,
+): Promise<MetadataRoute.Sitemap> {
+  const origin = resolveProductionSiteUrl(options?.rawUrl);
+  if (!origin) return [];
+
+  const homeUrl = buildProductionCanonicalUrl("/", { rawUrl: origin.origin });
+  const shopUrl = buildProductionCanonicalUrl("/shop", {
+    rawUrl: origin.origin,
+  });
+  if (!homeUrl || !shopUrl) return [];
+
+  const seen = new Set<string>([homeUrl, shopUrl]);
+  const entries: MetadataRoute.Sitemap = [
+    { url: homeUrl },
+    { url: shopUrl },
+  ];
+
+  const loadCatalogue = options?.fetchCatalogueFn ?? fetchCatalogue;
+  let catalogue: CatalogueResult;
+  try {
+    catalogue = await loadCatalogue();
+  } catch {
+    return entries;
+  }
+
+  if (!catalogue.ok) {
+    return entries;
+  }
+
+  for (const product of catalogue.products) {
+    // Strictly exclude any conceptual/demo item or unsafe slug.
+    if (product.isConceptual !== false) continue;
+    const slug = typeof product.slug === "string" ? product.slug.trim() : "";
+    if (!slug || !SAFE_PRODUCT_SLUG.test(slug)) continue;
+
+    const productUrl = buildProductionCanonicalUrl(`/products/${slug}`, {
+      rawUrl: origin.origin,
+    });
+    if (!productUrl || seen.has(productUrl)) continue;
+    seen.add(productUrl);
+    entries.push({ url: productUrl });
+  }
+
+  return entries;
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  return buildSitemapEntries();
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jersey-valley",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  // Non-secret runtime configuration ONLY.
+  // NEVER place secrets in wrangler.jsonc. Set these via `wrangler secret put`:
+  //   - SUPABASE_SERVICE_ROLE_KEY
+  //   - ADMIN_USERNAME
+  //   - ADMIN_PASSWORD_HASH
+  //   - ADMIN_SESSION_SECRET
+  //
+  // Before production deployment, set your verified HTTPS production domain for:
+  //   - NEXT_PUBLIC_SITE_URL   (e.g. "https://your-production-domain")
+  //   - ADMIN_TRUSTED_ORIGIN   (e.g. "https://your-production-domain")
+  "vars": {
+    "NEXT_PUBLIC_SUPABASE_URL": "https://duhikckcbppjlhhxnogs.supabase.co",
+    "ADMIN_WRITES_ENABLED": "false"
+  }
+}

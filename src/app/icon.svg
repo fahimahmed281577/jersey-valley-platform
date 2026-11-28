@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Jersey Valley">
+  <rect width="64" height="64" rx="12" fill="#0F282F"/>
+  <text x="32" y="42" text-anchor="middle" font-family="Arial Narrow, Arial, Helvetica, sans-serif" font-size="30" font-weight="700" letter-spacing="-1" fill="#FFFFFF">JV</text>
+  <rect x="16" y="48" width="32" height="4" fill="#02EFF0"/>
+</svg>

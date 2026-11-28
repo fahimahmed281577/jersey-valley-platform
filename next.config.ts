@@ -1,0 +1,164 @@
+import path from "path";
+import type { NextConfig } from "next";
+
+export type SecurityHeadersOptions = {
+  isProduction?: boolean;
+  supabaseUrl?: string;
+};
+
+/**
+ * Parses a verified HTTPS Supabase origin for the dedicated `product-images`
+ * Storage bucket ONLY. Returns null when unconfigured or non-HTTPS so zero
+ * wildcard or insecure external image origins are ever permitted.
+ */
+function resolveSupabaseStorageOrigin(
+  rawUrl: string | undefined = process.env.NEXT_PUBLIC_SUPABASE_URL,
+): { origin: string; hostname: string } | null {
+  const trimmed = (rawUrl ?? "").trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:" || !parsed.hostname) return null;
+    return { origin: parsed.origin, hostname: parsed.hostname };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Builds the Jersey Valley Content-Security-Policy header value.
+ *
+ * Architectural notes (Next.js 16.4.6 App Router without per-request proxy.ts):
+ * - Next.js App Router streams inline RSC hydration scripts (`self.__next_f.push(...)`)
+ *   without nonces when static `next.config.ts` response headers are used, preserving
+ *   static route optimization on `/cart`, `/checkout`, `/checkout/success`, and
+ *   `/track-order`. Production `script-src` therefore retains `'unsafe-inline'` while
+ *   strictly forbidding `'unsafe-eval'` and blocking all external or wildcard origins.
+ * - Tailwind CSS v4 stylesheets and `Anton`/`Outfit` (`next/font/google`) are
+ *   self-hosted under `'self'`; React `style={{ ... }}` attributes across storefront
+ *   components and `next/image` `fill` require `'unsafe-inline'` on `style-src`.
+ * - Product images and icons are strictly local (`'self'` and `data:`; `remotePatterns: []`).
+ * - All Supabase PostgREST queries run exclusively server-side in Node.js
+ *   (`src/lib/supabase/server.ts`), so browser `connect-src` in production allows
+ *   only `'self'` (same-origin `/api/*` and RSC requests). Development adds
+ *   `'unsafe-eval'` to `script-src` and `ws: wss:` to `connect-src` for Turbopack HMR,
+ *   and omits `upgrade-insecure-requests` so local HTTP development works cleanly.
+ */
+export function buildContentSecurityPolicy(
+  options: SecurityHeadersOptions = {},
+): string {
+  const isProduction =
+    options.isProduction ?? process.env.NODE_ENV === "production";
+
+  const scriptSrc = isProduction
+    ? "script-src 'self' 'unsafe-inline'"
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval'";
+
+  const connectSrc = isProduction
+    ? "connect-src 'self'"
+    : "connect-src 'self' ws: wss:";
+
+  const storageOrigin = resolveSupabaseStorageOrigin(options.supabaseUrl);
+  const imgSrc = storageOrigin
+    ? `img-src 'self' data: ${storageOrigin.origin}`
+    : "img-src 'self' data:";
+
+  const directives = [
+    "default-src 'self'",
+    scriptSrc,
+    "style-src 'self' 'unsafe-inline'",
+    imgSrc,
+    "font-src 'self'",
+    connectSrc,
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    ...(isProduction ? ["upgrade-insecure-requests"] : []),
+  ];
+
+  return directives.join("; ");
+}
+
+export function buildSecurityHeaderRules(
+  options: SecurityHeadersOptions = {},
+) {
+  const isProduction =
+    options.isProduction ?? process.env.NODE_ENV === "production";
+
+  const baseHeaders = [
+    {
+      key: "Content-Security-Policy",
+      value: buildContentSecurityPolicy({ isProduction }),
+    },
+    { key: "X-Frame-Options", value: "DENY" },
+    { key: "X-Content-Type-Options", value: "nosniff" },
+    { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+    {
+      key: "Permissions-Policy",
+      value: "camera=(), microphone=(), geolocation=()",
+    },
+    { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+    ...(isProduction
+      ? [
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=31536000; includeSubDomains",
+          },
+        ]
+      : []),
+  ];
+
+  return [
+    { source: "/:path*", headers: baseHeaders },
+    {
+      source: "/admin/:path*",
+      headers: [
+        { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        { key: "Cache-Control", value: "private, no-store" },
+      ],
+    },
+    {
+      source: "/api/:path*",
+      headers: [
+        { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        { key: "Cache-Control", value: "private, no-store" },
+      ],
+    },
+  ];
+}
+
+const configuredStorageOrigin = resolveSupabaseStorageOrigin();
+
+const nextConfig: NextConfig = {
+  output: "standalone",
+  outputFileTracingRoot: path.join(__dirname),
+  images: {
+    unoptimized: true,
+    formats: ["image/webp", "image/avif"],
+    qualities: [75, 85, 90],
+    remotePatterns: configuredStorageOrigin
+      ? [
+          {
+            protocol: "https",
+            hostname: configuredStorageOrigin.hostname,
+            pathname: "/storage/v1/object/public/product-images/**",
+          },
+          {
+            protocol: "https",
+            hostname: configuredStorageOrigin.hostname,
+            pathname: "/storage/v1/object/sign/product-images-private/**",
+          },
+        ]
+      : [],
+  },
+  poweredByHeader: false,
+  compress: true,
+  async headers() {
+    return buildSecurityHeaderRules({
+      isProduction: process.env.NODE_ENV === "production",
+    });
+  },
+};
+
+export default nextConfig;

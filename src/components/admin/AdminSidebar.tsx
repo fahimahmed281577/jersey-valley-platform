@@ -1,0 +1,123 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/cn";
+import {
+  ADMIN_NAV_ITEMS,
+  isAdminNavItemActive,
+} from "@/lib/admin-nav";
+import { AdminBrandMark, AdminNavIcon } from "@/components/admin/AdminIcons";
+import { AdminLogoutButton } from "@/components/admin/AdminLogoutButton";
+
+export type AdminSidebarProps = {
+  writesEnabled: boolean;
+};
+
+export function AdminSidebar({ writesEnabled }: AdminSidebarProps) {
+  const pathname = usePathname() ?? "/admin";
+
+  return (
+    <aside
+      aria-label="Admin sidebar"
+      className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col border-r border-white/15 bg-storm text-white"
+    >
+      {/* Brand Lockup */}
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/15 px-6">
+        <Link
+          href="/admin"
+          className="flex items-center gap-3 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan"
+          aria-label="Jersey Valley Admin — Overview"
+        >
+          <AdminBrandMark className="h-7 w-9 shrink-0" />
+          <div className="flex flex-col">
+            <span className="font-display text-lg uppercase leading-none tracking-normal text-white">
+              JERSEY VALLEY
+            </span>
+            <span className="mt-0.5 text-2xs font-semibold uppercase tracking-[var(--tracking-wide-caps)] text-cyan">
+              Operations Room
+            </span>
+          </div>
+        </Link>
+      </div>
+
+      {/* Primary Admin Navigation */}
+      <nav aria-label="Admin workspace" className="flex-1 overflow-y-auto px-3 py-5">
+        <p className="px-3 pb-2 text-2xs font-semibold uppercase tracking-[var(--tracking-wide-caps)] text-white/60">
+          Workspace
+        </p>
+        <ul className="flex flex-col gap-1">
+          {ADMIN_NAV_ITEMS.map((item) => {
+            const active = item.enabled && isAdminNavItemActive(item.href, pathname);
+
+            if (!item.enabled) {
+              return (
+                <li key={item.id}>
+                  <span
+                    aria-disabled="true"
+                    title={`${item.label} — ${item.stageNote ?? "Coming later"}`}
+                    className="flex cursor-not-allowed select-none items-center justify-between gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-white/45"
+                  >
+                    <span className="flex items-center gap-3">
+                      <AdminNavIcon id={item.id} className="h-4 w-4 shrink-0 opacity-60" />
+                      <span>{item.label}</span>
+                    </span>
+                    <span className="rounded-sm border border-white/15 bg-white/5 px-1.5 py-0.5 text-2xs uppercase tracking-wider text-white/60">
+                      {item.stageNote ?? "Coming later"}
+                    </span>
+                  </span>
+                </li>
+              );
+            }
+
+            return (
+              <li key={item.id}>
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
+                    active
+                      ? "bg-cyan font-semibold text-storm"
+                      : "text-white hover:bg-white/10 hover:text-white",
+                  )}
+                >
+                  <AdminNavIcon
+                    id={item.id}
+                    className={cn(
+                      "h-4 w-4 shrink-0",
+                      active ? "text-storm" : "text-cyan",
+                    )}
+                  />
+                  <span>{item.label}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      {/* Write-Gate Posture + Sign Out */}
+      <div className="shrink-0 border-t border-white/15 bg-ink-deep p-4">
+        <div className="mb-3 flex items-center justify-between rounded-md border border-white/15 bg-storm px-3 py-2">
+          <span className="text-2xs font-medium uppercase tracking-[var(--tracking-wide-caps)] text-white/75">
+            Write Gate
+          </span>
+          <span
+            className={cn(
+              "rounded-sm px-2 py-0.5 text-2xs font-semibold uppercase tracking-wider",
+              writesEnabled
+                ? "bg-cyan text-storm"
+                : "border border-white/25 bg-white/10 text-white",
+            )}
+          >
+            {writesEnabled ? "Enabled" : "Locked"}
+          </span>
+        </div>
+        <AdminLogoutButton variant="sidebar" />
+      </div>
+    </aside>
+  );
+}
+
+export default AdminSidebar;

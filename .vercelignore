@@ -1,0 +1,59 @@
+# JERSEY VALLEY — Vercel upload exclusions
+#
+# Vercel uploads every file in this directory that is not excluded here (plus its
+# built-in defaults). `.gitignore` is NOT relied upon for CLI uploads, so this list
+# is intentionally self-sufficient.
+#
+# NOT excluded on purpose (required to build and run):
+#   src/  public/  package.json  package-lock.json  next.config.ts
+#   tsconfig.json  postcss.config.mjs  next-env.d.ts
+#   .env.example  .env.local.example      (key-name templates, placeholders only)
+
+# --- Secrets: never upload ---
+/.env
+/.env*.local
+/.env.production
+/.env.development
+/.env.test
+
+# --- Dependencies, build output, CLI state (also Vercel defaults; listed for safety) ---
+/node_modules/
+/.next/
+/.vercel/
+/.git/
+
+# --- Local server and tool logs ---
+*.log
+
+# --- Local test / screenshot / tooling artifacts ---
+/.shots/
+/.chrome-*/
+/graphify-out/
+/.xgrok/
+
+# --- TypeScript incremental build cache ---
+*.tsbuildinfo
+
+# --- Local QA harness and local admin CLI utilities (not build inputs; nothing in src/ imports them) ---
+/scripts/qa/
+/scripts/admin/
+/jv-phase5-*.test.mjs
+
+# --- Cloudflare OpenNext build outputs and config (not used by Vercel) ---
+/.open-next/
+/.wrangler/
+/open-next.config.ts
+/wrangler.jsonc
+
+# --- Database scripts: applied manually in the Supabase SQL Editor, never by next build ---
+/supabase/
+
+# --- Local runtime data and future local uploads ---
+/data/
+/public/uploads/
+
+# --- Empty local image drop folder (site images live in public/images/) ---
+/images/
+
+# --- Project/tooling notes ---
+/AGENTS.md

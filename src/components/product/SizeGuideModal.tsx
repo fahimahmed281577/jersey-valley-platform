@@ -1,0 +1,253 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { PRODUCT_SIZES } from "@/lib/brand";
+import { cn } from "@/lib/cn";
+
+type UnitMode = "cm" | "in";
+
+function CloseIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className ?? "h-5 w-5"}
+    >
+      <path d="M18 6 6 18M6 6l12 12" />
+    </svg>
+  );
+}
+
+export type SizeGuideModalProps = {
+  open: boolean;
+  onClose: () => void;
+};
+
+/**
+ * PHASE 3 — SIZE GUIDE MODAL
+ * ---------------------------------------------------------------------------
+ * Includes:
+ * - Size chart layout (S, M, L, XL, XXL, XXXL)
+ * - Measurement labels (Chest Width, Body Length, Shoulder Width, Sleeve Length)
+ * - CM and Inches unit toggle support
+ * - Strictly uses clearly marked TBC placeholders (no invented measurements)
+ *   and explains that verified measurements will be added later.
+ */
+export function SizeGuideModal({ open, onClose }: SizeGuideModalProps) {
+  const [unit, setUnit] = useState<UnitMode>("cm");
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const unitLabel = unit === "cm" ? "CM" : "IN";
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink-deep/75 p-4 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="size-guide-modal-title"
+      id="size-guide-modal"
+    >
+      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line/50 bg-white shadow-2xl">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-line/40 bg-ink-deep px-5 py-4 text-white sm:px-6">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-cyan">
+              Jersey Valley Fit Reference
+            </p>
+            <h2
+              id="size-guide-modal-title"
+              className="mt-0.5 font-display text-2xl uppercase tracking-tight text-white -skew-x-6"
+            >
+              SIZE GUIDE
+            </h2>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close Size Guide"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan"
+          >
+            <CloseIcon className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+          {/* Unit Switcher (CM / Inches) */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-sans text-sm font-bold uppercase tracking-[0.06em] text-ink">
+                Measurement Chart ({unitLabel})
+              </h3>
+              <p className="mt-0.5 text-xs text-muted">
+                Switch between Centimetres (CM) and Inches (IN).
+              </p>
+            </div>
+
+            <div
+              role="group"
+              aria-label="Measurement units"
+              className="inline-flex rounded-lg border border-line-strong/60 bg-bone p-1"
+            >
+              <button
+                type="button"
+                onClick={() => setUnit("cm")}
+                aria-pressed={unit === "cm"}
+                className={cn(
+                  "inline-flex h-8 items-center justify-center rounded-md px-3.5 text-xs font-bold uppercase tracking-[0.06em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text",
+                  unit === "cm"
+                    ? "bg-storm text-white shadow-xs"
+                    : "text-ink hover:text-accent-text",
+                )}
+              >
+                CM
+              </button>
+              <button
+                type="button"
+                onClick={() => setUnit("in")}
+                aria-pressed={unit === "in"}
+                className={cn(
+                  "inline-flex h-8 items-center justify-center rounded-md px-3.5 text-xs font-bold uppercase tracking-[0.06em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text",
+                  unit === "in"
+                    ? "bg-storm text-white shadow-xs"
+                    : "text-ink hover:text-accent-text",
+                )}
+              >
+                Inches
+              </button>
+            </div>
+          </div>
+
+          {/* Explicit TBC disclosure banner */}
+          <div className="mt-4 rounded-xl border border-line/50 bg-bone/70 p-3.5">
+            <p className="border-l-2 border-cyan pl-3 text-xs font-medium leading-relaxed text-ink-soft">
+              <strong className="font-bold text-ink">TBC Notice:</strong> Actual
+              garment measurement values have not yet been provided. All cells
+              below display clearly marked{" "}
+              <span className="font-bold text-ink">TBC ({unitLabel})</span>{" "}
+              placeholders. Verified garment measurements will be added once
+              physical studio specifications are confirmed.
+            </p>
+          </div>
+
+          {/* Size Chart Table */}
+          <div className="mt-5 overflow-x-auto rounded-xl border border-line/50">
+            <table className="w-full min-w-[460px] border-collapse text-left text-xs sm:text-sm">
+              <thead>
+                <tr className="border-b border-line/50 bg-storm text-white">
+                  <th scope="col" className="px-3.5 py-3 font-bold uppercase tracking-[0.06em]">
+                    Size
+                  </th>
+                  <th scope="col" className="px-3.5 py-3 font-bold uppercase tracking-[0.06em]">
+                    Chest Width ({unitLabel})
+                  </th>
+                  <th scope="col" className="px-3.5 py-3 font-bold uppercase tracking-[0.06em]">
+                    Body Length ({unitLabel})
+                  </th>
+                  <th scope="col" className="px-3.5 py-3 font-bold uppercase tracking-[0.06em]">
+                    Shoulder Width ({unitLabel})
+                  </th>
+                  <th scope="col" className="px-3.5 py-3 font-bold uppercase tracking-[0.06em]">
+                    Sleeve Length ({unitLabel})
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line/35 bg-white">
+                {PRODUCT_SIZES.map((sz, idx) => (
+                  <tr
+                    key={sz}
+                    className={idx % 2 === 1 ? "bg-bone/35" : "bg-white"}
+                  >
+                    <th
+                      scope="row"
+                      className="px-3.5 py-3 font-bold text-ink"
+                    >
+                      {sz}
+                    </th>
+                    <td className="px-3.5 py-3 font-medium text-muted">
+                      TBC ({unitLabel})
+                    </td>
+                    <td className="px-3.5 py-3 font-medium text-muted">
+                      TBC ({unitLabel})
+                    </td>
+                    <td className="px-3.5 py-3 font-medium text-muted">
+                      TBC ({unitLabel})
+                    </td>
+                    <td className="px-3.5 py-3 font-medium text-muted">
+                      TBC ({unitLabel})
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Measurement Labels Explanation */}
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="rounded-lg border border-line/40 bg-bone/30 p-3">
+              <p className="text-xs font-bold uppercase tracking-[0.05em] text-ink">
+                Chest Width
+              </p>
+              <p className="mt-1 text-xs leading-normal text-muted">
+                Measured flat across the chest from underarm seam to underarm seam.
+              </p>
+            </div>
+            <div className="rounded-lg border border-line/40 bg-bone/30 p-3">
+              <p className="text-xs font-bold uppercase tracking-[0.05em] text-ink">
+                Body Length
+              </p>
+              <p className="mt-1 text-xs leading-normal text-muted">
+                Measured from the highest point of the shoulder collar down to the bottom hem.
+              </p>
+            </div>
+            <div className="rounded-lg border border-line/40 bg-bone/30 p-3">
+              <p className="text-xs font-bold uppercase tracking-[0.05em] text-ink">
+                Shoulder Width
+              </p>
+              <p className="mt-1 text-xs leading-normal text-muted">
+                Measured straight across the back from shoulder seam to shoulder seam.
+              </p>
+            </div>
+            <div className="rounded-lg border border-line/40 bg-bone/30 p-3">
+              <p className="text-xs font-bold uppercase tracking-[0.05em] text-ink">
+                Sleeve Length
+              </p>
+              <p className="mt-1 text-xs leading-normal text-muted">
+                Measured from the top shoulder seam down to the outer cuff edge.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="flex items-center justify-end border-t border-line/40 bg-paper px-5 py-3.5 sm:px-6">
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex h-10 items-center justify-center rounded-lg bg-storm px-5 text-xs font-bold uppercase tracking-[0.08em] text-white hover:bg-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
+          >
+            Close Size Guide
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default SizeGuideModal;

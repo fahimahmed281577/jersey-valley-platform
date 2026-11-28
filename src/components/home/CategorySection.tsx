@@ -1,0 +1,122 @@
+import Image from "next/image";
+import Link from "next/link";
+import { CATEGORY_CONCEPTS } from "@/lib/concepts";
+import { cn } from "@/lib/cn";
+import { Container } from "@/components/ui/Container";
+import { SectionHeading } from "@/components/home/SectionHeading";
+
+function ArrowRight({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+/**
+ * SECTION 02 — SHOP BY CATEGORY
+ * ---------------------------------------------------------------------------
+ * Three category cards on a white-background editorial layout:
+ * 1. CLUB JERSEYS
+ * 2. NATIONAL TEAM JERSEYS
+ * 3. RETRO JERSEYS
+ */
+export function CategorySection() {
+  return (
+    <section
+      id="shop-by-category"
+      aria-labelledby="category-heading"
+      className="scroll-mt-20 bg-white py-16 sm:py-20 lg:py-24"
+    >
+      <Container>
+        <SectionHeading
+          headingId="category-heading"
+          align="center"
+          eyebrow="SHOP BY CATEGORY"
+          title="EXPLORE OUR"
+          accentTitle="JERSEY COLLECTIONS"
+          description="Explore club football jerseys, national team jerseys, and retro football jerseys — ready for home delivery across Bangladesh."
+        />
+
+        <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {CATEGORY_CONCEPTS.map((category, i) => {
+            const isLast = i === CATEGORY_CONCEPTS.length - 1;
+            return (
+              <Link
+                key={category.id}
+                href={category.href}
+                className={cn(
+                  "group relative flex min-h-[300px] overflow-hidden rounded-2xl border border-line/40 bg-ink-deep text-white shadow-sm transition-transform duration-300 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text focus-visible:ring-offset-2 sm:min-h-[320px]",
+                  isLast && "sm:col-span-2 lg:col-span-1",
+                )}
+              >
+                {/* Right-side hanging jersey photograph */}
+                <div className="pointer-events-none absolute inset-y-0 right-0 w-[56%] sm:w-[58%]">
+                  <Image
+                    src={category.imageSrc}
+                    alt={`${category.title} collection at Jersey Valley Bangladesh`}
+                    fill
+                    sizes="(max-width: 640px) 58vw, (max-width: 1024px) 45vw, 280px"
+                    className="object-cover object-right transition-transform duration-500 ease-out group-hover:scale-105"
+                  />
+                  {/* Smooth directional gradient into Storm Green card plate */}
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-ink-deep via-ink-deep/80 to-transparent"
+                  />
+                </div>
+
+                {/* Subtle cyan stadium highlight on top-left */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -left-10 -top-10 h-44 w-44 rounded-full blur-2xl"
+                  style={{
+                    background:
+                      "radial-gradient(circle, rgba(2,239,240,0.18) 0%, rgba(15,40,47,0) 70%)",
+                  }}
+                />
+
+                {/* Left-side editorial typography and CTA */}
+                <div className="relative z-10 flex w-[66%] flex-col justify-between p-5 sm:w-[62%] sm:p-7">
+                  <div>
+                    <span className="font-display text-xs uppercase tracking-[0.18em] text-cyan">
+                      {category.index}
+                    </span>
+                    <h3 className="mt-2 font-display text-[clamp(1.65rem,2.6vw,2.15rem)] uppercase leading-[0.95] tracking-tight text-white -skew-x-6">
+                      {category.title}
+                    </h3>
+                    <span
+                      aria-hidden="true"
+                      className="mt-3 block h-0.5 w-8 rounded-full bg-cyan"
+                    />
+                    <p className="mt-3 text-xs leading-relaxed text-white/85 sm:text-sm">
+                      {category.description}
+                    </p>
+                  </div>
+
+                  <div className="mt-6">
+                    <span className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-cyan px-3.5 text-[11px] font-bold uppercase tracking-[0.05em] text-storm transition-all group-hover:brightness-95 sm:gap-2 sm:px-4 sm:text-xs">
+                      <span>{category.ctaLabel}</span>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
+                    </span>
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </Container>
+    </section>
+  );
+}
+
+export default CategorySection;

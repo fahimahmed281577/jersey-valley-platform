@@ -1,0 +1,62 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { ProductDetailsClient } from "@/components/product/ProductDetailsClient";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { CatalogueUnavailablePanel } from "@/components/shop/CatalogueUnavailablePanel";
+import { buildProductMetadata } from "@/lib/seo-metadata";
+import {
+  buildProductBreadcrumbJsonLd,
+  buildProductJsonLd,
+} from "@/lib/structured-data";
+import {
+  fetchCatalogueProductBySlug,
+  fetchRelatedCatalogueProducts,
+} from "@/lib/server/catalogue-service";
+
+type ProductPageProps = {
+  params: Promise<{ slug: string }>;
+};
+
+/**
+ * Product pages are rendered per request from live Supabase data.
+ * `generateStaticParams` is intentionally absent: there is no build-time
+ * catalogue to prerender, and stale slugs must never be baked into the build.
+ */
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: ProductPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const result = await fetchCatalogueProductBySlug(slug);
+  if (!result.ok || !result.product) {
+    return buildProductMetadata(null);
+  }
+  return buildProductMetadata(result.product);
+}
+
+export default async function ProductDetailsPage({ params }: ProductPageProps) {
+  const { slug } = await params;
+  const result = await fetchCatalogueProductBySlug(slug);
+
+  if (!result.ok) {
+    return <CatalogueUnavailablePanel heading="This jersey cannot be loaded" />;
+  }
+
+  if (!result.product) {
+    notFound();
+  }
+
+  const related = await fetchRelatedCatalogueProducts(result.product, 4);
+
+  return (
+    <>
+      <JsonLd data={buildProductBreadcrumbJsonLd(result.product)} />
+      <JsonLd data={buildProductJsonLd(result.product)} />
+      <ProductDetailsClient
+        product={result.product}
+        relatedProducts={related.ok ? related.products : []}
+      />
+    </>
+  );
+}

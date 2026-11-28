@@ -1,0 +1,121 @@
+import Image from "next/image";
+import { ButtonLink } from "@/components/ui/ButtonLink";
+import { Container } from "@/components/ui/Container";
+
+function ArrowRight({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  );
+}
+
+/**
+ * SECTION 05 — RETRO COLLECTION SPOTLIGHT
+ * ---------------------------------------------------------------------------
+ * Headline: LEGENDS NEVER FADE.
+ * Supporting concept: Iconic jerseys from football's golden eras.
+ * CTA: EXPLORE RETRO COLLECTION
+ * Design: Vintage football editorial styling with heritage-inspired imagery.
+ */
+export function RetroSpotlight() {
+  return (
+    <section
+      id="retro-collection"
+      aria-labelledby="retro-heading"
+      className="scroll-mt-20 relative isolate overflow-hidden bg-ink-deep py-16 text-white sm:py-20 lg:py-24"
+    >
+      {/* Vintage editorial atmosphere & subtle heritage glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          backgroundImage:
+            "radial-gradient(85% 75% at 25% 40%, rgba(2,239,240,0.16), rgba(8,32,38,0) 65%), radial-gradient(80% 70% at 80% 60%, rgba(15,40,47,0.9), rgba(8,32,38,1) 100%)",
+        }}
+      />
+
+      {/* Subtle archival scanline texture */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-[0.05]"
+        style={{
+          backgroundImage:
+            "repeating-linear-gradient(0deg, #FFFFFF 0px, #FFFFFF 1px, transparent 1px, transparent 4px)",
+        }}
+      />
+
+      <Container className="relative">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
+          {/* Left column: Vintage football editorial copy & CTA */}
+          <div className="flex flex-col items-start lg:col-span-5">
+            <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.26em] text-white/90">
+              <span aria-hidden="true" className="h-0.5 w-6 bg-cyan" />
+              <span>RETRO COLLECTION</span>
+              <span aria-hidden="true" className="h-0.5 w-6 bg-cyan" />
+            </p>
+
+            <h2
+              id="retro-heading"
+              className="mt-4 font-display text-[clamp(3rem,6.5vw,5.4rem)] uppercase leading-[0.88] tracking-[-0.02em] text-white -skew-x-6"
+            >
+              <span className="block">LEGENDS</span>
+              <span className="mt-1 block text-cyan">NEVER FADE.</span>
+            </h2>
+
+            <p className="mt-5 max-w-md text-base leading-relaxed text-white/85 sm:text-lg">
+              Iconic jerseys from football&apos;s golden eras.
+              <br />
+              Relive the history, wear the legacy.
+            </p>
+
+            <div className="mt-8 w-full sm:w-auto">
+              <ButtonLink
+                href="/shop?category=retro"
+                variant="primary"
+                size="lg"
+                className="w-full font-bold uppercase tracking-[0.06em] sm:w-auto"
+              >
+                <span>EXPLORE RETRO COLLECTION</span>
+                <ArrowRight className="h-4 w-4" />
+              </ButtonLink>
+            </div>
+          </div>
+
+          {/* Right column: Heritage wooden rack with vintage jerseys, leather football & archival photos */}
+          <div className="relative lg:col-span-7">
+            <div className="relative aspect-[608/523] w-full overflow-hidden rounded-2xl border border-white/15 bg-storm shadow-2xl">
+              <Image
+                src="/images/retro-showcase.jpg"
+                alt="Heritage football jerseys hanging on a wooden rack alongside archival black-and-white match photographs and a vintage leather football"
+                fill
+                sizes="(max-width: 1024px) 92vw, 680px"
+                className="object-cover object-center"
+              />
+              {/* Soft edge vignette blending into the dark Storm Green plate */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-ink-deep/80 to-transparent"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-ink-deep/65 to-transparent"
+              />
+            </div>
+          </div>
+        </div>
+      </Container>
+    </section>
+  );
+}
+
+export default RetroSpotlight;
