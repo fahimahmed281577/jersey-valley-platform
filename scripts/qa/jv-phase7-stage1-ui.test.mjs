@@ -172,11 +172,12 @@ await run("Admin root layout is completely isolated from storefront Header, Cart
   assert.equal(/import\s+.*NAV_ITEMS/.test(adminRootSource), false);
   assert.equal(/<(CartProvider|CartDrawer|Header)\b/.test(adminRootSource), false);
 
-  // Storefront layout remains intact with CartProvider, Header, CartDrawer, and index: true
+  // Storefront layout remains intact with CartProvider, Header, Footer, CartDrawer, and fail-closed robots helper
   assert.match(storefrontLayoutSource, /CartProvider/);
   assert.match(storefrontLayoutSource, /Header/);
+  assert.match(storefrontLayoutSource, /Footer/);
   assert.match(storefrontLayoutSource, /CartDrawer/);
-  assert.match(storefrontLayoutSource, /index:\s*true/);
+  assert.match(storefrontLayoutSource, /resolveStorefrontRobots\(\)/);
 });
 
 await run("Admin login route renders under (auth) without AdminSidebar or storefront chrome", async () => {

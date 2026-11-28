@@ -112,7 +112,7 @@ export function TrackOrderClient() {
     }
 
     if (!trimmedPhone) {
-      setPhoneError("Phone number (order_phone) is required.");
+      setPhoneError("Phone number is required.");
       hasClientError = true;
     } else if (!isValidBangladeshPhone(trimmedPhone)) {
       setPhoneError("Enter a valid 11-digit Bangladesh mobile number (01XXXXXXXXX).");
@@ -228,8 +228,7 @@ export function TrackOrderClient() {
               TRACK YOUR <span className="text-cyan">ORDER</span>
             </h1>
             <p className="mt-2.5 text-sm text-white/85 sm:text-base">
-              Enter your Order Reference ID and the Phone Number (
-              <code className="text-cyan">order_phone</code>) used at checkout. No account or OTP required.
+              Enter your Order Reference ID and the Customer Phone Number used at checkout. No account or OTP required.
             </p>
           </div>
         </Container>
@@ -249,7 +248,7 @@ export function TrackOrderClient() {
                   Conceptual Demo Mode
                 </span>
                 <span className="text-xs font-bold uppercase tracking-[0.06em] text-white/80">
-                  Order ID + order_phone Verification Active
+                  Order ID &amp; Phone Verification Active
                 </span>
               </div>
               <p className="mt-2 text-xs leading-relaxed text-white/85 sm:text-sm">
@@ -292,7 +291,7 @@ export function TrackOrderClient() {
                 name="orderPhone"
                 type="tel"
                 inputMode="tel"
-                label="Customer Phone Number (order_phone) *"
+                label="Customer Phone Number *"
                 placeholder="017XXXXXXXX"
                 value={orderPhone}
                 onChange={(e) => {
@@ -349,7 +348,7 @@ export function TrackOrderClient() {
                     ) : null}
                   </div>
                   <p className="mt-0.5 text-xs text-muted">
-                    Verified via <code className="font-semibold text-ink">order_phone</code>:{" "}
+                    Verified Phone Number:{" "}
                     {trackedOrder.customer.orderPhone}
                   </p>
                 </div>

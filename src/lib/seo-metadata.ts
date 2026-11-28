@@ -3,9 +3,39 @@ import { BRAND } from "@/lib/brand";
 import {
   buildProductionAssetUrl,
   buildProductionCanonicalUrl,
+  resolveProductionSiteUrl,
   type SiteUrlOptions,
 } from "@/lib/site-url";
 import type { CatalogueProduct } from "@/types/catalogue";
+
+/**
+ * Fail-closed storefront robots directive.
+ * - Returns `index, follow` ONLY when a verified HTTPS production domain is
+ *   configured in `NEXT_PUBLIC_SITE_URL`.
+ * - Returns `noindex, nofollow` whenever `NEXT_PUBLIC_SITE_URL` is unset or
+ *   invalid so temporary/preview deployments (e.g. `*.vercel.app`) are never
+ *   prematurely indexed while remaining crawlable for directive discovery.
+ */
+export function resolveStorefrontRobots(
+  options?: Pick<SiteUrlOptions, "rawUrl">,
+): NonNullable<Metadata["robots"]> {
+  const origin = resolveProductionSiteUrl(options?.rawUrl);
+  if (!origin) {
+    return { index: false, follow: false };
+  }
+  return { index: true, follow: true };
+}
+
+/**
+ * Metadata for product routes when the catalogue/database is temporarily
+ * unavailable (distinguished from a confirmed 404 missing product).
+ */
+export function buildProductUnavailableMetadata(): Metadata {
+  return {
+    title: "Catalogue Temporarily Unavailable",
+    robots: { index: false, follow: false },
+  };
+}
 
 export const HOME_TITLE = "Jersey Valley | Football Jerseys in Bangladesh";
 export const HOME_DESCRIPTION =
@@ -40,6 +70,7 @@ export function buildHomepageMetadata(
   return {
     title: { absolute: HOME_TITLE },
     description: HOME_DESCRIPTION,
+    robots: resolveStorefrontRobots(options),
     ...(canonical ? { alternates: { canonical } } : {}),
     openGraph: {
       type: "website",
@@ -64,6 +95,7 @@ export function buildShopMetadata(
   return {
     title: SHOP_TITLE,
     description: SHOP_DESCRIPTION,
+    robots: resolveStorefrontRobots(options),
     ...(canonical ? { alternates: { canonical } } : {}),
     openGraph: {
       type: "website",
@@ -113,6 +145,7 @@ export function buildProductMetadata(
   return {
     title: pageTitle,
     description,
+    robots: resolveStorefrontRobots(options),
     ...(canonical ? { alternates: { canonical } } : {}),
     openGraph: {
       type: "website",

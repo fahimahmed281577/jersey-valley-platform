@@ -1,10 +1,54 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useCart } from "@/components/cart/CartProvider";
 import { NAV_ITEMS } from "@/lib/brand";
 import { cn } from "@/lib/cn";
+
+/**
+ * Determines whether a storefront navigation item is active for the current
+ * pathname and optional `?category=` query parameter.
+ * - `/` ("Home") is active ONLY when pathname is exactly `/`.
+ * - `/shop?category=X` is active when on `/shop` with matching `category=X`.
+ * - `/shop` ("Shop") is active on `/shop` without a specific category filter
+ *   (or with an unrecognized category) and on `/products/*` detail routes.
+ * - All other routes match exact pathname or nested sub-paths.
+ */
+export function isNavItemActive(
+  href: string,
+  pathname: string,
+  categoryParam: string | null,
+): boolean {
+  const normalizedPath = pathname || "/";
+  const normalizedCat = categoryParam?.trim().toLowerCase() || null;
+
+  if (href === "/") {
+    return normalizedPath === "/";
+  }
+
+  const [itemPath, queryString] = href.split("?");
+  if (queryString) {
+    const params = new URLSearchParams(queryString);
+    const targetCategory = params.get("category")?.trim().toLowerCase() || null;
+    if (targetCategory) {
+      return normalizedPath === itemPath && normalizedCat === targetCategory;
+    }
+  }
+
+  if (itemPath === "/shop") {
+    const knownCategories = new Set(["club", "national", "retro"]);
+    if (normalizedPath === "/shop") {
+      return !normalizedCat || !knownCategories.has(normalizedCat);
+    }
+    return normalizedPath.startsWith("/products/");
+  }
+
+  return (
+    normalizedPath === itemPath || normalizedPath.startsWith(`${itemPath}/`)
+  );
+}
 
 function CartIcon({ className }: { className?: string }) {
   return (
@@ -143,7 +187,101 @@ function JVLogoMark({ className }: { className?: string }) {
   );
 }
 
+function DesktopNavLinks({
+  pathname,
+  categoryParam,
+}: {
+  pathname: string;
+  categoryParam: string | null;
+}) {
+  return (
+    <>
+      {NAV_ITEMS.map((item) => {
+        const active = isNavItemActive(item.href, pathname, categoryParam);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "relative flex items-center gap-2 py-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
+              active
+                ? "text-cyan after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:bg-cyan"
+                : "text-white/90 hover:text-cyan",
+            )}
+          >
+            <NavIcon label={item.label} className="h-[18px] w-[18px] shrink-0" />
+            {item.label}
+          </Link>
+        );
+      })}
+    </>
+  );
+}
+
+function DesktopNavLinksWithSearch({ pathname }: { pathname: string }) {
+  const searchParams = useSearchParams();
+  return (
+    <DesktopNavLinks
+      pathname={pathname}
+      categoryParam={searchParams.get("category")}
+    />
+  );
+}
+
+function MobileNavLinks({
+  pathname,
+  categoryParam,
+  onNavigate,
+}: {
+  pathname: string;
+  categoryParam: string | null;
+  onNavigate: () => void;
+}) {
+  return (
+    <>
+      {NAV_ITEMS.map((item) => {
+        const active = isNavItemActive(item.href, pathname, categoryParam);
+        return (
+          <li key={item.href}>
+            <Link
+              href={item.href}
+              onClick={onNavigate}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-2 rounded-md px-3 py-2.5 text-base font-medium transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
+                active ? "bg-white/5 text-cyan" : "text-white",
+              )}
+            >
+              <NavIcon label={item.label} className="h-[18px] w-[18px] shrink-0" />
+              {item.label}
+            </Link>
+          </li>
+        );
+      })}
+    </>
+  );
+}
+
+function MobileNavLinksWithSearch({
+  pathname,
+  onNavigate,
+}: {
+  pathname: string;
+  onNavigate: () => void;
+}) {
+  const searchParams = useSearchParams();
+  return (
+    <MobileNavLinks
+      pathname={pathname}
+      categoryParam={searchParams.get("category")}
+      onNavigate={onNavigate}
+    />
+  );
+}
+
 export function Header() {
+  const pathname = usePathname() ?? "/";
   const [menuOpen, setMenuOpen] = useState(false);
   const { itemCount, isHydrated, openDrawer } = useCart();
   const displayCount = isHydrated ? itemCount : 0;
@@ -175,21 +313,11 @@ export function Header() {
         </Link>
 
         <nav aria-label="Primary" className="hidden items-center gap-7 lg:flex">
-          {NAV_ITEMS.map((item, idx) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "relative flex items-center gap-2 py-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
-                idx === 0
-                  ? "text-cyan after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:bg-cyan"
-                  : "text-white/90 hover:text-cyan",
-              )}
-            >
-              <NavIcon label={item.label} className="h-[18px] w-[18px] shrink-0" />
-              {item.label}
-            </Link>
-          ))}
+          <Suspense
+            fallback={<DesktopNavLinks pathname={pathname} categoryParam={null} />}
+          >
+            <DesktopNavLinksWithSearch pathname={pathname} />
+          </Suspense>
         </nav>
 
         <div className="flex items-center gap-1.5">
@@ -239,21 +367,17 @@ export function Header() {
         )}
       >
         <ul className="flex flex-col gap-1 px-5 py-4 sm:px-8">
-          {NAV_ITEMS.map((item, idx) => (
-            <li key={item.href}>
-                <Link
-                  href={item.href}
-                  onClick={closeMenu}
-                  className={cn(
-                    "flex items-center gap-2 rounded-md px-3 py-2.5 text-base font-medium transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
-                    idx === 0 ? "text-cyan" : "text-white",
-                  )}
-                >
-                  <NavIcon label={item.label} className="h-[18px] w-[18px] shrink-0" />
-                  {item.label}
-                </Link>
-            </li>
-          ))}
+          <Suspense
+            fallback={
+              <MobileNavLinks
+                pathname={pathname}
+                categoryParam={null}
+                onNavigate={closeMenu}
+              />
+            }
+          >
+            <MobileNavLinksWithSearch pathname={pathname} onNavigate={closeMenu} />
+          </Suspense>
         </ul>
       </nav>
     </header>

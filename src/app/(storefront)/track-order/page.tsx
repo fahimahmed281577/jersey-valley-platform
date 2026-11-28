@@ -6,7 +6,7 @@ import { Container } from "@/components/ui/Container";
 export const metadata: Metadata = {
   title: "Track Order",
   description:
-    "Track your Jersey Valley order status using your Order ID and checkout phone number (order_phone).",
+    "Track your Jersey Valley order status using your Order ID and customer phone number.",
   robots: { index: false, follow: false },
 };
 

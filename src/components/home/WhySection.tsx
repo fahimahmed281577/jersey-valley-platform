@@ -128,11 +128,13 @@ export function WhySection() {
               className="group flex flex-col overflow-hidden rounded-2xl border border-line/40 bg-white shadow-sm transition-shadow duration-300 hover:shadow-md"
             >
               {/* Meaningful editorial imagery top half */}
-              <div className="relative aspect-[232/182] w-full overflow-hidden bg-ink-deep">
+              <div className="relative aspect-[232/182] w-full overflow-hidden bg-gradient-to-br from-bone via-bone/70 to-line/30">
                 <Image
                   src={feature.imageSrc}
                   alt={feature.imageAlt}
                   fill
+                  loading="eager"
+                  decoding="async"
                   sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 280px"
                   className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
                 />

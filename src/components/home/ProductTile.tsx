@@ -190,10 +190,10 @@ export function ProductTile({ product, variant = "featured" }: ProductTileProps)
           aria-label={`View details for ${product.name}`}
           className="jv-card__media absolute inset-0 block p-[9%] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan"
         >
-          {product.imageUrl ? (
+          {typeof product.imageUrl === "string" && product.imageUrl.trim().length > 0 ? (
             <div className="relative h-full w-full">
               <Image
-                src={product.imageUrl}
+                src={product.imageUrl.trim()}
                 alt={buildProductImageAlt(product)}
                 fill
                 sizes={

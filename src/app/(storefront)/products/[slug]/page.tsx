@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 import { ProductDetailsClient } from "@/components/product/ProductDetailsClient";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { CatalogueUnavailablePanel } from "@/components/shop/CatalogueUnavailablePanel";
-import { buildProductMetadata } from "@/lib/seo-metadata";
+import {
+  buildProductMetadata,
+  buildProductUnavailableMetadata,
+} from "@/lib/seo-metadata";
 import {
   buildProductBreadcrumbJsonLd,
   buildProductJsonLd,
@@ -29,7 +32,10 @@ export async function generateMetadata({
 }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
   const result = await fetchCatalogueProductBySlug(slug);
-  if (!result.ok || !result.product) {
+  if (!result.ok) {
+    return buildProductUnavailableMetadata();
+  }
+  if (!result.product) {
     return buildProductMetadata(null);
   }
   return buildProductMetadata(result.product);
