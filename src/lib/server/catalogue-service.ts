@@ -6,6 +6,11 @@ import {
   supabaseRestRequest,
 } from "@/lib/supabase/server";
 import {
+  findLocalDemoProductByIdOrSlug,
+  isLocalDemoCatalogueEnabled,
+  LOCAL_DEMO_CATALOGUE_PRODUCTS,
+} from "@/lib/server/demo-catalogue-mode";
+import {
   CATEGORY_LABELS,
   JERSEY_CATEGORIES,
   LOW_STOCK_THRESHOLD,
@@ -259,6 +264,10 @@ async function loadVariants(
  * Empty catalogue and transport failure are deliberately different outcomes.
  */
 export async function fetchCatalogue(): Promise<CatalogueResult> {
+  if (isLocalDemoCatalogueEnabled()) {
+    return { ok: true, products: [...LOCAL_DEMO_CATALOGUE_PRODUCTS] };
+  }
+
   const response = await supabaseRestRequest<ProductRow[]>(
     `products?${buildProductFilter([
       "order=is_featured.desc,is_new_arrival.desc,created_at.desc",
@@ -286,6 +295,10 @@ export async function fetchCatalogueProductBySlug(
     return { ok: true, product: null };
   }
   if (!SLUG_PATTERN.test(candidate)) return { ok: true, product: null };
+
+  if (isLocalDemoCatalogueEnabled()) {
+    return { ok: true, product: findLocalDemoProductByIdOrSlug(candidate) };
+  }
 
   const response = await supabaseRestRequest<ProductRow[]>(
     `products?${buildProductFilter([

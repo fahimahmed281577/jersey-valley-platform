@@ -59,7 +59,13 @@ export async function buildSitemapEntries(
 
   for (const product of catalogue.products) {
     // Strictly exclude any conceptual/demo item or unsafe slug.
-    if (product.isConceptual !== false) continue;
+    if (
+      product.isConceptual !== false ||
+      product.isDemoLocal === true ||
+      product.id.startsWith("demo-local-")
+    ) {
+      continue;
+    }
     const slug = typeof product.slug === "string" ? product.slug.trim() : "";
     if (!slug || !SAFE_PRODUCT_SLUG.test(slug)) continue;
 

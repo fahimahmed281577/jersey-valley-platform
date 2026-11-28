@@ -73,7 +73,14 @@ export function buildProductBreadcrumbJsonLd(
   product: CatalogueProduct | null,
   options?: Pick<SiteUrlOptions, "rawUrl">,
 ): Record<string, unknown> | null {
-  if (!product || product.isConceptual !== false) return null;
+  if (
+    !product ||
+    product.isConceptual !== false ||
+    product.isDemoLocal === true ||
+    product.id.startsWith("demo-local-")
+  ) {
+    return null;
+  }
   const origin = resolveProductionSiteUrl(options?.rawUrl);
   if (!origin) return null;
 
@@ -147,7 +154,14 @@ export function buildProductJsonLd(
   product: CatalogueProduct | null,
   options?: Pick<SiteUrlOptions, "rawUrl">,
 ): Record<string, unknown> | null {
-  if (!product || product.isConceptual !== false) return null;
+  if (
+    !product ||
+    product.isConceptual !== false ||
+    product.isDemoLocal === true ||
+    product.id.startsWith("demo-local-")
+  ) {
+    return null;
+  }
   if (
     typeof product.priceBDT !== "number" ||
     !Number.isFinite(product.priceBDT) ||

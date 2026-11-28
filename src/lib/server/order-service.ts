@@ -1,6 +1,10 @@
 import "server-only";
 
 import { ALL_CONCEPT_PRODUCTS } from "@/lib/concepts";
+import {
+  findLocalDemoProductByIdOrSlug,
+  isLocalDemoCatalogueEnabled,
+} from "@/lib/server/demo-catalogue-mode";
 import { buildCartLineKey, isCartEnvelopeExpired } from "@/lib/cart-storage";
 import { isValidProductSize } from "@/lib/validation";
 import type { ProductSize } from "@/lib/brand";
@@ -367,16 +371,20 @@ function parseCartLines(rawItems: unknown): ParsedCartLines {
     const conceptMatch = ALL_CONCEPT_PRODUCTS.find(
       (p) => p.id === rawProductId || p.slug === rawProductId,
     );
+    const localDemoMatch = isLocalDemoCatalogueEnabled()
+      ? findLocalDemoProductByIdOrSlug(rawProductId)
+      : null;
+    const demoMatch = conceptMatch ?? localDemoMatch;
 
-    if (conceptMatch) {
+    if (demoMatch) {
       hasConceptual = true;
       lines.push({
-        productId: conceptMatch.id,
+        productId: demoMatch.id,
         kind: "conceptual",
         size,
         quantity: clampedQty,
         customPrint,
-        lineKey: buildCartLineKey(conceptMatch.id, size, customPrint),
+        lineKey: buildCartLineKey(demoMatch.id, size, customPrint),
       });
       continue;
     }
@@ -978,7 +986,11 @@ export async function processOrderSubmission(
     const concept = ALL_CONCEPT_PRODUCTS.find(
       (c) => c.id === line.productId || c.slug === line.slug,
     );
-    if (concept) {
+    const localDemo = isLocalDemoCatalogueEnabled()
+      ? findLocalDemoProductByIdOrSlug(line.productId) ??
+        findLocalDemoProductByIdOrSlug(line.slug)
+      : null;
+    if (concept || localDemo) {
       conceptualLineCount += 1;
     } else if (isValidLiveProductId(line.productId)) {
       liveLineCount += 1;
@@ -1298,7 +1310,12 @@ export async function processOrderSubmission(
     const concept = ALL_CONCEPT_PRODUCTS.find(
       (c) => c.id === line.productId || c.slug === line.slug,
     );
-    if (!concept) {
+    const localDemo = isLocalDemoCatalogueEnabled()
+      ? findLocalDemoProductByIdOrSlug(line.productId) ??
+        findLocalDemoProductByIdOrSlug(line.slug)
+      : null;
+    const demoItem = concept ?? localDemo;
+    if (!demoItem) {
       return {
         ok: false,
         status: 400,
@@ -1308,19 +1325,19 @@ export async function processOrderSubmission(
     }
 
     demoLineReceipts.push({
-      lineKey: buildCartLineKey(concept.id, line.size, line.customPrint),
-      productId: concept.id,
-      slug: concept.slug,
-      name: concept.name,
-      club: concept.club,
-      season: concept.season,
+      lineKey: buildCartLineKey(demoItem.id, line.size, line.customPrint),
+      productId: demoItem.id,
+      slug: demoItem.slug,
+      name: demoItem.name,
+      club: demoItem.club,
+      season: demoItem.season,
       size: line.size,
       quantity: line.quantity,
       unitPriceBDT: null,
       lineSubtotalBDT: null,
       isConceptual: true,
       customPrint: line.customPrint,
-      colourway: concept.colourway,
+      colourway: demoItem.colourway,
     });
   }
 

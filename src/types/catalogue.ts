@@ -63,6 +63,12 @@ export type CatalogueProduct = {
   availability: CatalogueAvailability;
   /** Always false: live database rows are never conceptual placeholders. */
   isConceptual: false;
+  /**
+   * True ONLY for local-development-only demo catalogue items (Phase C).
+   * Never present on live Supabase rows; excluded from sitemap, JSON-LD,
+   * and live Supabase order creation.
+   */
+  isDemoLocal?: true;
   colourway: JerseyColourway;
 };
 
