@@ -1388,9 +1388,13 @@ export async function lookupOrderByIdAndPhone(input: {
   const cleanPhone = normalizeBangladeshPhone(input.orderPhone);
 
   // 1. Check live Supabase PostgreSQL when configured
+  // Exact-match filter (D2.1): the order number is normalized to uppercase
+  // above and stored values are always uppercase (`JV-…`), so `eq` matches
+  // everything the previous `ilike` did while letting the planner use the
+  // order_number unique index instead of a sequential scan.
   if (isSupabaseConfigured() && !cleanOrderNumber.startsWith("JV-DEMO-")) {
     const orderRes = await supabaseRestRequest<SupabaseOrderRow[]>(
-      `orders?order_number=ilike.${encodeURIComponent(cleanOrderNumber)}&order_phone=eq.${encodeURIComponent(cleanPhone)}&select=*`,
+      `orders?order_number=eq.${encodeURIComponent(cleanOrderNumber)}&order_phone=eq.${encodeURIComponent(cleanPhone)}&select=*`,
     );
 
     if (orderRes.error) {
