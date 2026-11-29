@@ -18,6 +18,7 @@ import {
 } from "@/lib/seo-metadata";
 import { fetchSiteSettings } from "@/lib/server/site-settings-service";
 import { resolveMetadataBase } from "@/lib/site-url";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 /** Fonts are the Phase 1 design-system font pairing (owner decision): Anton
    (bold condensed sports display) + Outfit (clean geometric sans body/UI). */
@@ -98,6 +99,7 @@ export default async function RootLayout({
             </CartProvider>
           </MotionProvider>
         </SiteSettingsProvider>
+        <SpeedInsights />
       </body>
     </html>
   );
