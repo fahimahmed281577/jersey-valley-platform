@@ -2,12 +2,19 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
+import { motion, useReducedMotion } from "framer-motion";
 import { useCart } from "@/components/cart/CartProvider";
 import { JerseyMock } from "@/components/home/JerseyMock";
+import { JV_DURATION, JV_EASE } from "@/components/motion/motion-config";
 import { Container } from "@/components/ui/Container";
 import { Field } from "@/components/ui/Field";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/cn";
 import { formatBDT } from "@/lib/money";
+import {
+  formatPaymentMethodLabel,
+  formatPaymentStatusLabel,
+} from "@/lib/payment-config";
 import { findDemoOrderInLocalHistory } from "@/lib/order-receipt-storage";
 import {
   isValidBangladeshPhone,
@@ -196,9 +203,15 @@ export function TrackOrderClient() {
     executeLookup(orderNumber, orderPhone);
   }
 
+  const prefersReducedMotion = useReducedMotion();
   const currentStepIndex = trackedOrder
     ? LIFECYCLE_STEPS.findIndex((s) => s.status === trackedOrder.status)
     : -1;
+  const isCancelled = trackedOrder?.status === "Cancelled";
+  const progressPercent =
+    currentStepIndex <= 0
+      ? 0
+      : Math.min(100, Math.round((currentStepIndex / (LIFECYCLE_STEPS.length - 1)) * 100));
 
   return (
     <div className="bg-white pb-14">
@@ -329,11 +342,46 @@ export function TrackOrderClient() {
             </div>
           </form>
 
-          {/* Tracked Order Result View */}
-          {trackedOrder ? (
+          {/* Loading Skeleton while verifying order */}
+          {isLoading ? (
             <div
+              role="status"
+              aria-label="Verifying order status"
+              data-testid="track-order-skeleton"
+              className="mt-8 rounded-2xl border border-line/50 bg-white p-5 shadow-xs sm:p-6"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/40 pb-4">
+                <div className="space-y-2">
+                  <Skeleton className="h-6 w-44" />
+                  <Skeleton className="h-3.5 w-52" />
+                </div>
+                <Skeleton className="h-8 w-36 rounded-md" />
+              </div>
+              <div className="mt-6 space-y-4">
+                <Skeleton className="h-2 w-full rounded-full" />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <Skeleton className="h-24 rounded-xl" />
+                  <Skeleton className="h-24 rounded-xl" />
+                  <Skeleton className="h-24 rounded-xl" />
+                  <Skeleton className="h-24 rounded-xl" />
+                </div>
+              </div>
+              <div className="mt-6 grid grid-cols-1 gap-4 rounded-xl border border-line/40 bg-bone/35 p-4 sm:grid-cols-3">
+                <Skeleton className="h-14 rounded-lg" />
+                <Skeleton className="h-14 rounded-lg" />
+                <Skeleton className="h-14 rounded-lg" />
+              </div>
+            </div>
+          ) : null}
+
+          {/* Tracked Order Result View */}
+          {!isLoading && trackedOrder ? (
+            <motion.div
               key={trackedOrder.orderNumber}
-              className="jv-state-enter mt-8 rounded-2xl border border-line/50 bg-white p-5 shadow-xs sm:p-6"
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: JV_DURATION.base, ease: JV_EASE }}
+              className="mt-8 rounded-2xl border border-line/50 bg-white p-5 shadow-xs sm:p-6"
             >
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/40 pb-4">
                 <div>
@@ -353,64 +401,144 @@ export function TrackOrderClient() {
                   </p>
                 </div>
 
-                <span className="inline-flex items-center rounded-md bg-storm px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.08em] text-cyan">
+                <span
+                  className={cn(
+                    "inline-flex items-center rounded-md px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.08em]",
+                    isCancelled
+                      ? "bg-danger text-white"
+                      : "bg-storm text-cyan",
+                  )}
+                >
                   Status: {trackedOrder.status}
                 </span>
               </div>
 
               {/* Order Status Lifecycle Stepper */}
-              <div className="mt-6">
-                <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-muted">
-                  Order Lifecycle &amp; Stock Deduction Progress
-                </h3>
+              <div className="mt-6" data-testid="order-status-stepper">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                    Order Lifecycle &amp; Stock Deduction Progress
+                  </h3>
+                  {!isCancelled && currentStepIndex >= 0 ? (
+                    <span className="text-xs font-bold text-accent-text">
+                      Step {currentStepIndex + 1} of {LIFECYCLE_STEPS.length}
+                    </span>
+                  ) : null}
+                </div>
 
-                <ol className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  {LIFECYCLE_STEPS.map((step, idx) => {
-                    const isCompletedOrCurrent =
-                      currentStepIndex !== -1 && idx <= currentStepIndex;
-                    const isCurrent = step.status === trackedOrder.status;
+                {isCancelled ? (
+                  <div
+                    role="status"
+                    className="mt-3 rounded-xl border border-danger/40 bg-danger/10 p-4 text-sm text-danger"
+                  >
+                    <p className="font-display text-base uppercase tracking-tight -skew-x-6">
+                      ORDER CANCELLED
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-ink">
+                      This order has been cancelled and will not be dispatched. No Cash on Delivery payment is due.
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    {/* Animated Progress Track */}
+                    <div
+                      aria-hidden="true"
+                      className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-bone"
+                    >
+                      <motion.div
+                        className="h-full rounded-full bg-gradient-to-r from-storm via-accent-text to-cyan"
+                        initial={
+                          prefersReducedMotion
+                            ? { width: `${progressPercent}%` }
+                            : { width: "0%" }
+                        }
+                        animate={{ width: `${progressPercent}%` }}
+                        transition={{
+                          duration: JV_DURATION.slow,
+                          ease: JV_EASE,
+                        }}
+                      />
+                    </div>
 
-                    return (
-                      <li
-                        key={step.status}
-                        className={cn(
-                          "flex flex-col justify-between rounded-xl border p-3.5",
-                          isCurrent
-                            ? "border-storm bg-ink-deep text-white shadow-xs"
-                            : isCompletedOrCurrent
-                              ? "border-storm/40 bg-bone/60 text-ink"
-                              : "border-line/40 bg-white text-muted",
-                        )}
-                      >
-                        <div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span
-                              className={cn(
-                                "font-display text-sm uppercase tracking-wide -skew-x-6",
-                                isCurrent ? "text-cyan" : "text-ink",
-                              )}
-                            >
-                              {step.title}
-                            </span>
-                            {isCurrent ? (
-                              <span className="rounded bg-cyan px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-storm">
-                                Current
-                              </span>
-                            ) : null}
-                          </div>
-                          <p
+                    <ol className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                      {LIFECYCLE_STEPS.map((step, idx) => {
+                        const isCompleted =
+                          currentStepIndex !== -1 && idx < currentStepIndex;
+                        const isCurrent = step.status === trackedOrder.status;
+
+                        return (
+                          <motion.li
+                            key={step.status}
+                            initial={
+                              prefersReducedMotion
+                                ? false
+                                : { opacity: 0, y: 8 }
+                            }
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{
+                              duration: JV_DURATION.fast,
+                              delay: prefersReducedMotion ? 0 : idx * 0.06,
+                              ease: JV_EASE,
+                            }}
+                            aria-current={isCurrent ? "step" : undefined}
                             className={cn(
-                              "mt-1.5 text-xs leading-normal",
-                              isCurrent ? "text-white/85" : "text-muted",
+                              "flex flex-col justify-between rounded-xl border p-3.5",
+                              isCurrent
+                                ? "border-storm bg-ink-deep text-white shadow-xs"
+                                : isCompleted
+                                  ? "border-storm/45 bg-bone/70 text-ink"
+                                  : "border-line/40 bg-white text-muted",
                             )}
                           >
-                            {step.description}
-                          </p>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ol>
+                            <div>
+                              <div className="flex items-center justify-between gap-2">
+                                <span
+                                  className={cn(
+                                    "font-display text-sm uppercase tracking-wide -skew-x-6",
+                                    isCurrent ? "text-cyan" : "text-ink",
+                                  )}
+                                >
+                                  {step.title}
+                                </span>
+                                {isCurrent ? (
+                                  <span className="rounded bg-cyan px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-storm">
+                                    Current
+                                  </span>
+                                ) : isCompleted ? (
+                                  <span
+                                    aria-label="Completed"
+                                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-storm text-cyan"
+                                  >
+                                    <svg
+                                      aria-hidden="true"
+                                      viewBox="0 0 24 24"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      strokeWidth="2.8"
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      className="h-3 w-3"
+                                    >
+                                      <path d="M5 13l4 4L19 7" />
+                                    </svg>
+                                  </span>
+                                ) : null}
+                              </div>
+                              <p
+                                className={cn(
+                                  "mt-1.5 text-xs leading-normal",
+                                  isCurrent ? "text-white/85" : "text-muted",
+                                )}
+                              >
+                                {step.description}
+                              </p>
+                            </div>
+                          </motion.li>
+                        );
+                      })}
+                    </ol>
+                  </>
+                )}
               </div>
 
               {/* Delivery & Payment Summary */}
@@ -439,14 +567,32 @@ export function TrackOrderClient() {
 
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-muted">
-                    Cash on Delivery Total
+                    {formatPaymentMethodLabel(trackedOrder.paymentMethod)} Total
                   </p>
                   <p className="mt-1 font-sans text-base font-extrabold text-ink">
                     {trackedOrder.totals.totalBDT !== null
                       ? formatBDT(trackedOrder.totals.totalBDT)
                       : `Price TBA + ${formatBDT(trackedOrder.totals.deliveryChargeBDT)}`}
                   </p>
-                  <p className="text-[11px] text-muted">
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <span
+                      data-testid="track-payment-status"
+                      className={cn(
+                        "inline-flex rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em]",
+                        trackedOrder.paymentStatus === "verified"
+                          ? "bg-storm text-cyan"
+                          : trackedOrder.paymentStatus === "rejected"
+                            ? "bg-danger/15 text-danger"
+                            : "bg-bone text-ink-soft",
+                      )}
+                    >
+                      {formatPaymentStatusLabel(
+                        trackedOrder.paymentStatus,
+                        trackedOrder.paymentMethodCode ?? trackedOrder.paymentMethod,
+                      )}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[11px] text-muted">
                     Stock Deducted: {trackedOrder.stockDeducted ? "Yes (Confirmed)" : "No (Awaiting Admin Confirmation)"}
                   </p>
                 </div>
@@ -506,7 +652,7 @@ export function TrackOrderClient() {
                   })}
                 </ul>
               </div>
-            </div>
+            </motion.div>
           ) : null}
         </div>
       </Container>

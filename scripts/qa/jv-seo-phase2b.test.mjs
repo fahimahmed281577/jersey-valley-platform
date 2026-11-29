@@ -110,7 +110,16 @@ test("Phase 2B: Homepage and Shop internal links and image references are valid"
   assert.ok(hero.includes('href="/shop"'));
   assert.ok(hero.includes("quality={90}"));
   assert.equal(hero.includes("quality={92}"), false);
-  assert.ok(featured.includes('href="/shop"'));
+  // Phase 2: the homepage catalogue fallback delegates to the shared
+  // CatalogFallbackCard, which links straight into the three collections.
+  assert.ok(featured.includes("CatalogFallbackCard"));
+  const fallback = readFileSync(
+    path.join(process.cwd(), "src/components/home/CatalogFallbackCard.tsx"),
+    "utf8",
+  );
+  assert.ok(fallback.includes('"/shop?category=club"'));
+  assert.ok(fallback.includes('"/shop?category=national"'));
+  assert.ok(fallback.includes('"/shop?category=retro"'));
   assert.ok(shop.includes('href="/"'));
   assert.ok(shop.includes('href="/track-order"'));
 

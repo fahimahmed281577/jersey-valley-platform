@@ -207,13 +207,24 @@ await run("1 & 22: /admin/orders and /admin/orders/[id] stay inside authenticate
     };
     walk(adminOrdersApiDir);
     assert.deepEqual(
-      foundRoutes,
-      ["[id]/confirm/route.ts"],
-      `only approved [id]/confirm/route.ts may exist under src/app/api/admin/orders, found: ${foundRoutes.join(", ")}`,
+      foundRoutes.sort(),
+      [
+        "[id]/confirm/route.ts",
+        "[id]/payment-proof/route.ts",
+        "[id]/payment-status/route.ts",
+      ],
+      `only approved guarded routes may exist under src/app/api/admin/orders, found: ${foundRoutes.join(", ")}`,
     );
     const confirmRouteSrc = readRepoFile("src/app/api/admin/orders/[id]/confirm/route.ts");
     assert.equal(/export\s+async\s+function\s+GET\b/.test(confirmRouteSrc), false);
     assert.match(confirmRouteSrc, /\bguardAdminMutationRequest\b/);
+
+    const paymentStatusRouteSrc = readRepoFile("src/app/api/admin/orders/[id]/payment-status/route.ts");
+    assert.equal(/export\s+async\s+function\s+GET\b/.test(paymentStatusRouteSrc), false);
+    assert.match(paymentStatusRouteSrc, /\bguardAdminMutationRequest\b/);
+
+    const paymentProofRouteSrc = readRepoFile("src/app/api/admin/orders/[id]/payment-proof/route.ts");
+    assert.match(paymentProofRouteSrc, /\brequireAdminPanelAccess\b/);
   }
 
   // Verify server-side page guard rejects unauthenticated requests before any order page renders

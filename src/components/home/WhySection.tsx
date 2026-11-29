@@ -1,6 +1,8 @@
 import Image from "next/image";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/home/SectionHeading";
+import { StaggerGroup, StaggerItem } from "@/components/motion/StaggerGroup";
+import { HoverLift } from "@/components/motion/HoverLift";
 
 type FeatureKind = "player" | "print" | "camera" | "delivery";
 
@@ -121,47 +123,48 @@ export function WhySection() {
           description="Football jersey shopping in Bangladesh with real product photography, custom name & number printing, and nationwide Cash on Delivery."
         />
 
-        <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <StaggerGroup className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4" stagger={0.08}>
           {FEATURES.map((feature) => (
-            <article
-              key={feature.id}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-line/40 bg-white shadow-sm transition-shadow duration-300 hover:shadow-md"
-            >
-              {/* Meaningful editorial imagery top half */}
-              <div className="relative aspect-[232/182] w-full overflow-hidden bg-gradient-to-br from-bone via-bone/70 to-line/30">
-                <Image
-                  src={feature.imageSrc}
-                  alt={feature.imageAlt}
-                  fill
-                  loading="eager"
-                  decoding="async"
-                  sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 280px"
-                  className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
-                />
-              </div>
-
-              {/* Clean editorial card body */}
-              <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
-                <div>
-                  <div className="flex items-start gap-3">
-                    <FeatureIcon kind={feature.id} />
-                    <h3 className="font-display text-xl uppercase leading-[1.02] tracking-tight text-ink -skew-x-6">
-                      {feature.title}
-                    </h3>
+            <StaggerItem key={feature.id} className="h-full">
+              <HoverLift lift={6} className="h-full">
+                <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line/40 bg-white shadow-sm transition-shadow duration-300 hover:shadow-md">
+                  {/* Meaningful editorial imagery top half (zooms gently on hover) */}
+                  <div className="relative aspect-[232/182] w-full overflow-hidden bg-gradient-to-br from-bone via-bone/70 to-line/30">
+                    <Image
+                      src={feature.imageSrc}
+                      alt={feature.imageAlt}
+                      fill
+                      loading="eager"
+                      decoding="async"
+                      sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 280px"
+                      className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
+                    />
                   </div>
-                  <p className="mt-3 text-sm leading-relaxed text-muted">
-                    {feature.copy}
-                  </p>
-                </div>
 
-                <span
-                  aria-hidden="true"
-                  className="mt-5 block h-1 w-10 rounded-full bg-cyan transition-all duration-300 group-hover:w-16"
-                />
-              </div>
-            </article>
+                  {/* Clean editorial card body */}
+                  <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+                    <div>
+                      <div className="flex items-start gap-3">
+                        <FeatureIcon kind={feature.id} />
+                        <h3 className="font-display text-xl uppercase leading-[1.02] tracking-tight text-ink -skew-x-6">
+                          {feature.title}
+                        </h3>
+                      </div>
+                      <p className="mt-3 text-sm leading-relaxed text-muted">
+                        {feature.copy}
+                      </p>
+                    </div>
+
+                    <span
+                      aria-hidden="true"
+                      className="mt-5 block h-1 w-10 rounded-full bg-cyan transition-all duration-300 group-hover:w-16"
+                    />
+                  </div>
+                </article>
+              </HoverLift>
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerGroup>
       </Container>
     </section>
   );

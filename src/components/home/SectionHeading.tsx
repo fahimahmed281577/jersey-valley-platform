@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { SectionDash } from "@/components/motion/SectionDash";
 
 export type SectionHeadingProps = {
   /** Optional two-digit section number from the approved homepage order. */
@@ -35,10 +36,7 @@ export function SectionHeading({
   if (centered) {
     return (
       <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
-        <span
-          aria-hidden="true"
-          className="mb-3 block h-1 w-10 rounded-full bg-cyan"
-        />
+        <SectionDash className="mb-3" size="md" />
         {eyebrow ? (
           <p
             className={cn(
@@ -96,7 +94,7 @@ export function SectionHeading({
               dark ? "text-white/80" : "text-ink",
             )}
           >
-            <span aria-hidden="true" className="h-0.5 w-5 bg-cyan" />
+            <SectionDash size="sm" />
             <span>{eyebrow}</span>
           </p>
         ) : null}

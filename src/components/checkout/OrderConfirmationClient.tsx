@@ -6,6 +6,7 @@ import { JerseyMock } from "@/components/home/JerseyMock";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Container } from "@/components/ui/Container";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { trackPurchase } from "@/lib/analytics";
 import { formatBDT } from "@/lib/money";
 import type { OrderReceipt } from "@/types/order";
 import {
@@ -45,6 +46,13 @@ export function OrderConfirmationClient() {
       const loadedReceipt = loadConfirmationReceipt({ orderParam });
       if (loadedReceipt) {
         setReceipt(loadedReceipt);
+        trackPurchase({
+          orderRef: loadedReceipt.orderNumber,
+          value: loadedReceipt.totals.totalBDT,
+          numItems: loadedReceipt.totals.itemCount,
+          contentIds: loadedReceipt.items.map((item) => item.productId),
+          isDemoMode: loadedReceipt.isDemonstrationPreview,
+        });
       }
     } catch {
       // ignore storage errors

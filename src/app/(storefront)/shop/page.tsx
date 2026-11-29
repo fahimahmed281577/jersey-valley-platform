@@ -5,6 +5,7 @@ import { CatalogueUnavailablePanel } from "@/components/shop/CatalogueUnavailabl
 import { Container } from "@/components/ui/Container";
 import { fetchCatalogue } from "@/lib/server/catalogue-service";
 import { buildShopMetadata } from "@/lib/seo-metadata";
+import { parseShopFilterParams } from "@/lib/shop-filters";
 
 /**
  * Catalogue data is read per request from Supabase so stock and pricing are
@@ -16,12 +17,21 @@ export function generateMetadata(): Metadata {
   return buildShopMetadata();
 }
 
-export default async function ShopPage() {
-  const catalogue = await fetchCatalogue();
+type ShopPageProps = {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function ShopPage({ searchParams }: ShopPageProps) {
+  const [catalogue, resolvedSearchParams] = await Promise.all([
+    fetchCatalogue(),
+    searchParams ?? Promise.resolve({}),
+  ]);
 
   if (!catalogue.ok) {
     return <CatalogueUnavailablePanel />;
   }
+
+  const initialFilters = parseShopFilterParams(resolvedSearchParams);
 
   return (
     <Suspense
@@ -35,7 +45,10 @@ export default async function ShopPage() {
         </div>
       }
     >
-      <ShopClient products={catalogue.products} />
+      <ShopClient
+        products={catalogue.products}
+        initialFilters={initialFilters}
+      />
     </Suspense>
   );
 }

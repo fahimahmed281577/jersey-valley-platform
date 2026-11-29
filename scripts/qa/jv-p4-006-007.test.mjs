@@ -7,8 +7,8 @@
  *   importing the module from a Client Component — see the audit report.)
  *
  * JV-P4-007: the Header must not expose an inactive Account control, Search must
- *   navigate to /shop, and the New Arrivals quick-cart must stay wired to the
- *   CartProvider.
+ *   open the interactive SearchOverlay dialog, and the New Arrivals quick-cart
+ *   must stay wired to the CartProvider.
  */
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -60,12 +60,23 @@ await run.test("Header has no Account / login control", () => {
   assert.ok(!/>\s*Account\s*</.test(source));
 });
 
-await run.test("Header Search control navigates to /shop", () => {
+await run.test("Header Search control opens the interactive SearchOverlay", () => {
   const source = read("src/components/Header.tsx");
-  const searchLink = source.match(
-    /<Link\s+href="\/shop"\s+aria-label="Search"/,
+  assert.match(
+    source,
+    /import\s*\{\s*SearchOverlay\s*\}\s*from\s*["']@\/components\/search\/SearchOverlay["']/,
+    "Header must import SearchOverlay",
   );
-  assert.ok(searchLink, "Search must be a Link to /shop with its accessible label");
+  assert.match(
+    source,
+    /<button[\s\S]*?onClick=\{\(\)\s*=>\s*setSearchOpen\(true\)\}[\s\S]*?aria-label="Search jerseys"[\s\S]*?aria-haspopup="dialog"[\s\S]*?aria-expanded=\{searchOpen\}/,
+    "Search must be an accessible dialog trigger button wired to setSearchOpen(true)",
+  );
+  assert.match(
+    source,
+    /<SearchOverlay\s+open=\{searchOpen\}\s+onClose=\{\(\)\s*=>\s*setSearchOpen\(false\)\}\s*\/>/,
+    "Header must render SearchOverlay controlled by searchOpen state",
+  );
 });
 
 await run.test("New Arrivals quick cart stays wired to the CartProvider", () => {

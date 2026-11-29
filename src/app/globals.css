@@ -95,7 +95,10 @@
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    /* overflow-x: clip (not `hidden`) so the sticky navbar is never trapped
+       inside a scroll container; `hidden` stays as the legacy fallback. */
     overflow-x: hidden;
+    overflow-x: clip;
   }
 
   h1, h2, h3, h4 {
@@ -159,6 +162,13 @@
     pointer-events: none;
   }
 
+  /* Once-per-session gate: the inline <head> script sets
+     `data-jv-intro="skip"` BEFORE first paint when the intro already ran this
+     session (sessionStorage "jv-intro-shown"), so repeat loads never flash it. */
+  :root[data-jv-intro="skip"] .jv-intro {
+    display: none;
+  }
+
   .jv-intro__inner {
     display: flex;
     flex-direction: column;
@@ -188,11 +198,11 @@
 
   .jv-intro__word {
     display: inline-block;
-    animation: jv-intro-rise 1200ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both;
+    animation: jv-intro-rise 600ms cubic-bezier(0.16, 1, 0.3, 1) 100ms both;
   }
 
   .jv-intro__word--late {
-    animation-delay: 500ms;
+    animation-delay: 260ms;
   }
 
   .jv-intro__rule {
@@ -202,7 +212,7 @@
     margin-top: 0.75rem;
     background-color: var(--color-cyan);
     transform-origin: left center;
-    animation: jv-intro-rule 1000ms cubic-bezier(0.65, 0, 0.35, 1) 1100ms both;
+    animation: jv-intro-rule 450ms cubic-bezier(0.65, 0, 0.35, 1) 520ms both;
   }
 
   .jv-intro__track {
@@ -213,7 +223,7 @@
     margin-top: 2rem;
     overflow: hidden;
     background-color: rgb(255 255 255 / 0.14);
-    animation: jv-intro-fade 400ms ease 1700ms both;
+    animation: jv-intro-fade 380ms ease 660ms both;
   }
 
   .jv-intro__bar {
@@ -222,7 +232,7 @@
     left: 0;
     width: 40%;
     background-color: var(--color-cyan);
-    animation: jv-intro-scan 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+    animation: jv-intro-scan 1.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
   }
 
   .jv-intro__caption {
@@ -232,7 +242,7 @@
     letter-spacing: 0.24em;
     text-transform: uppercase;
     color: rgb(255 255 255 / 0.72);
-    animation: jv-intro-fade 400ms ease 1700ms both;
+    animation: jv-intro-fade 380ms ease 660ms both;
   }
 
   /* Reduced motion: a static branded screen — no rise, sweep or scanning. */
@@ -310,6 +320,15 @@
       opacity: 1;
       transform: none;
       transition: none;
+    }
+    [data-jv-curtain-reveal="true"] {
+      clip-path: inset(0 0% 0 0) !important;
+      opacity: 1 !important;
+    }
+    [data-jv-stagger-item="true"],
+    [data-jv-fade-up="true"] {
+      opacity: 1 !important;
+      transform: none !important;
     }
   }
   .bg-brand-gradient {
@@ -545,7 +564,104 @@
     }
   }
 
+  /* ==========================================================================
+     MOTION SYSTEM UTILITIES (framer-motion layer — see components/motion)
+     ========================================================================== */
+
+  /* Pulsing shimmer sweep for catalogue-loading skeletons. */
+  .jv-shimmer {
+    background-image: linear-gradient(
+      100deg,
+      transparent 38%,
+      rgba(255, 255, 255, 0.75) 50%,
+      transparent 62%
+    );
+    background-size: 220% 100%;
+    background-repeat: no-repeat;
+    animation: jv-shimmer 1.7s linear infinite;
+  }
+
+  @keyframes jv-shimmer {
+    from {
+      background-position: 180% 0;
+    }
+    to {
+      background-position: -80% 0;
+    }
+  }
+
+  /* Diagonal light sheen swept across the primary cyan CTA on hover.
+     Tailwind v4 gates `hover:` under (hover: hover), but the beam transition
+     itself is additionally fenced to fine pointers so touch never animates. */
+  .jv-sheen {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .jv-sheen__beam {
+    position: absolute;
+    top: -20%;
+    bottom: -20%;
+    left: 0;
+    width: 45%;
+    transform: translateX(-170%) skewX(-18deg);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.35),
+      transparent
+    );
+    transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+    will-change: transform;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .jv-sheen:hover .jv-sheen__beam {
+      transform: translateX(330%) skewX(-18deg);
+    }
+  }
+
+  /* Hero active pagination pill: continuous inner progress fill. */
+  .jv-hero-pill__fill {
+    transform: scaleX(0);
+    transform-origin: left;
+    animation: jv-hero-pill-fill 6s linear infinite;
+  }
+
+  @keyframes jv-hero-pill-fill {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  /* Body scroll lock (cart drawer / search overlay) — reference-counted via
+     src/lib/scroll-lock.ts. Lenis keeps running but the window cannot scroll. */
+  html.jv-scroll-locked {
+    overflow: hidden;
+  }
+
+  /* Floating WhatsApp help trigger — rendered only when a store number is
+     configured in src/lib/contact.ts. On mobile product pages it lifts above
+     the sticky PDP action bar (zero-overlap rule, see data-jv-pdp-bar). */
+  .jv-wa-float {
+    position: fixed;
+    right: 1rem;
+    bottom: calc(1.1rem + env(safe-area-inset-bottom));
+    z-index: 45;
+  }
+
+  @media (max-width: 767px) {
+    :root[data-jv-pdp-bar="1"] .jv-wa-float {
+      bottom: calc(5.6rem + env(safe-area-inset-bottom));
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
+    .jv-card,
     .jv-card,
     .jv-card:hover,
     .jv-card:active,
@@ -571,7 +687,9 @@
     .jv-value-bump,
     .jv-state-enter,
     .jv-chip-enter,
-    .jv-spinner {
+    .jv-spinner,
+    .jv-shimmer,
+    .jv-hero-pill__fill {
       animation: none;
     }
   }

@@ -3,7 +3,20 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import {
+  motion,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+} from "framer-motion";
 import { useCart } from "@/components/cart/CartProvider";
+import { SearchOverlay } from "@/components/search/SearchOverlay";
+import { ScrollProgressHairline } from "@/components/motion/ScrollProgressHairline";
+import {
+  JV_BADGE_SPRING,
+  JV_DURATION,
+  JV_EASE,
+} from "@/components/motion/motion-config";
 import { NAV_ITEMS } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 
@@ -194,6 +207,8 @@ function DesktopNavLinks({
   pathname: string;
   categoryParam: string | null;
 }) {
+  const prefersReducedMotion = useReducedMotion();
+
   return (
     <>
       {NAV_ITEMS.map((item) => {
@@ -204,14 +219,23 @@ function DesktopNavLinks({
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative flex items-center gap-2 py-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
-              active
-                ? "text-cyan after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:bg-cyan"
-                : "text-white/90 hover:text-cyan",
+              "relative inline-flex items-center py-2 text-[12px] font-semibold uppercase tracking-[0.09em] whitespace-nowrap transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan focus-visible:rounded-xs",
+              active ? "text-white" : "text-white/75 hover:text-white",
             )}
           >
-            <NavIcon label={item.label} className="h-[18px] w-[18px] shrink-0" />
             {item.label}
+            {active ? (
+              <motion.span
+                layoutId="jv-desktop-nav-active"
+                aria-hidden="true"
+                transition={
+                  prefersReducedMotion
+                    ? { duration: 0 }
+                    : { duration: JV_DURATION.fast, ease: JV_EASE }
+                }
+                className="pointer-events-none absolute inset-x-0 -bottom-0.5 h-[2px] rounded-full bg-cyan shadow-[0_0_10px_rgba(2,239,240,0.75)]"
+              />
+            ) : null}
           </Link>
         );
       })}
@@ -283,8 +307,16 @@ function MobileNavLinksWithSearch({
 export function Header() {
   const pathname = usePathname() ?? "/";
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const { itemCount, isHydrated, openDrawer } = useCart();
   const displayCount = isHydrated ? itemCount : 0;
+  const { scrollY } = useScroll();
+
+  // Frosted-glass state: engages after 24px of scroll.
+  useMotionValueEvent(scrollY, "change", (latest) => {
+    setScrolled(latest > 24);
+  });
 
   const closeMenu = useCallback(() => setMenuOpen(false), []);
 
@@ -298,15 +330,31 @@ export function Header() {
   }, [menuOpen, closeMenu]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-ink-deep/95 text-white backdrop-blur">
-      <div className="mx-auto flex h-16 w-full max-w-[var(--layout-max)] items-center justify-between gap-4 px-5 sm:px-8 lg:px-12">
+    <header
+      className={cn(
+        "sticky top-0 z-40 border-b text-white transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 ease-out",
+        scrolled
+          ? "border-white/10 bg-[#061419]/92 shadow-[0_8px_30px_rgba(0,0,0,0.28)] backdrop-blur-xl"
+          : "border-white/[0.06] bg-[#07181E]",
+      )}
+    >
+      <div
+        className={cn(
+          "mx-auto flex w-full max-w-[var(--layout-max)] items-center justify-between gap-4 px-4 transition-[height] duration-300 ease-out sm:px-8 lg:px-12",
+          scrolled ? "h-14" : "h-16",
+        )}
+      >
         <Link
           href="/"
-          className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan"
+          className="group flex shrink-0 items-center gap-2.5 transition-opacity duration-200 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan focus-visible:rounded-xs"
           aria-label="Jersey Valley — home"
         >
-          <JVLogoMark className="h-7 w-9 shrink-0" />
-          <span className="flex flex-col font-display text-base uppercase leading-[0.88] tracking-normal text-white -skew-x-6">
+          <JVLogoMark className="h-7 w-9 shrink-0 transition-transform duration-200 group-hover:scale-[1.04]" />
+          <span
+            aria-hidden="true"
+            className="h-5 w-px shrink-0 bg-white/15"
+          />
+          <span className="flex flex-col font-display text-[15px] uppercase leading-[0.88] tracking-[0.04em] text-white -skew-x-6">
             <span>JERSEY</span>
             <span>VALLEY</span>
           </span>
@@ -320,40 +368,60 @@ export function Header() {
           </Suspense>
         </nav>
 
-        <div className="flex items-center gap-1.5">
-          {/* Search navigates to the full catalogue. Customer accounts are not part
-              of the approved guest-checkout business model, so no Account control
-              is rendered. */}
-          <Link
-            href="/shop"
-            aria-label="Search"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/10 hover:text-cyan focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan"
+        <div className="flex shrink-0 items-center gap-2">
+          {/* Search opens the instant overlay (also via Cmd/Ctrl + K). Customer
+              accounts are not part of the approved guest-checkout business
+              model, so no Account control is rendered. */}
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            aria-label="Search jerseys"
+            aria-haspopup="dialog"
+            aria-expanded={searchOpen}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/85 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.11] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan lg:h-9 lg:w-auto lg:gap-2.5 lg:px-3.5 lg:py-1.5"
           >
-            <SearchIcon className="h-5 w-5" />
-          </Link>
+            <SearchIcon className="h-4 w-4 shrink-0 text-white/80" />
+            <span className="hidden text-[12px] font-medium text-white/60 lg:inline">
+              Search...
+            </span>
+            <kbd className="hidden rounded border border-white/15 bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none text-white/50 lg:inline-flex">
+              Ctrl K
+            </kbd>
+          </button>
+
           <button
             type="button"
             onClick={openDrawer}
             aria-label={`Shopping cart (${displayCount} ${displayCount === 1 ? "item" : "items"})`}
-            className="relative inline-flex h-10 w-10 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/10 hover:text-cyan focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan"
+            className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/90 transition-all duration-200 hover:border-[#02EFF0]/40 hover:bg-white/[0.12] hover:text-cyan focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan"
           >
-            <CartIcon className="h-5 w-5" />
-            <span
+            <CartIcon className="h-[18px] w-[18px]" />
+            <motion.span
               aria-hidden="true"
-              className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-cyan px-1 text-[11px] font-bold leading-none text-storm"
+              key={displayCount}
+              className={cn(
+                "absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-extrabold leading-none tabular-nums",
+                displayCount > 0
+                  ? "bg-[#02EFF0] text-[#061419] shadow-[0_0_10px_rgba(2,239,240,0.45)]"
+                  : "border border-white/15 bg-[#12272F] text-white/75",
+              )}
+              initial={{ scale: 0.35, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={JV_BADGE_SPRING}
             >
               {displayCount}
-            </span>
+            </motion.span>
           </button>
+
           <button
             type="button"
             aria-label="Open menu"
             aria-expanded={menuOpen}
             aria-controls="mobile-nav"
             onClick={() => setMenuOpen((open) => !open)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-md text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan lg:hidden"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/90 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.12] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan lg:hidden"
           >
-            <MenuIcon className="h-6 w-6" />
+            <MenuIcon className="h-5 w-5" />
           </button>
         </div>
       </div>
@@ -362,7 +430,7 @@ export function Header() {
         id="mobile-nav"
         aria-label="Mobile"
         className={cn(
-          "border-t border-white/15 bg-ink-deep lg:hidden",
+          "border-t border-white/10 bg-[#061419]/95 backdrop-blur-xl lg:hidden",
           menuOpen ? "block" : "hidden",
         )}
       >
@@ -380,6 +448,12 @@ export function Header() {
           </Suspense>
         </ul>
       </nav>
+
+      {/* 2px cyan scroll-progress hairline on the navbar's bottom edge. */}
+      <ScrollProgressHairline className="absolute inset-x-0 bottom-0" />
+
+      {/* Instant storefront search overlay (Cmd/Ctrl + K) */}
+      <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
     </header>
   );
 }

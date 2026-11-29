@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
 import { useCart } from "@/components/cart/CartProvider";
 import { PRODUCT_SIZES, type ProductSize } from "@/lib/brand";
 import { cn } from "@/lib/cn";
+import { trackAddToCart, trackViewContent } from "@/lib/analytics";
 import { formatBDT } from "@/lib/money";
 import { buildProductImageAlt } from "@/lib/seo-metadata";
 import {
@@ -19,6 +21,7 @@ import { JerseyMock } from "@/components/home/JerseyMock";
 import { ProductGrid } from "@/components/home/ProductTile";
 import { SectionHeading } from "@/components/home/SectionHeading";
 import { Reveal } from "@/components/motion/Reveal";
+import { JerseyBackPreview } from "@/components/product/JerseyBackPreview";
 import { SizeGuideModal } from "@/components/product/SizeGuideModal";
 
 type GalleryView = "front" | "back";
@@ -75,6 +78,64 @@ function CheckIcon({ className }: { className?: string }) {
   );
 }
 
+/* Micro-trust strip icons (Phase 2) */
+function ShieldTrustIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+      <path d="m9 11.5 2 2 4-4" />
+    </svg>
+  );
+}
+
+function PrintTrustIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M9 3.5 5 5.5 3 9.5l3 1.5V20h12v-9l3-1.5-2-4-4-2-3 2-3-2Z" />
+      <path d="m13.5 11.5 3 3-4.5 4.5H9v-3l4.5-4.5Z" />
+    </svg>
+  );
+}
+
+function TruckTrustIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M4 6.5h9.5v10H4z" />
+      <path d="M13.5 9.5h4l3 3.5v3.5h-7" />
+      <circle cx="7.5" cy="17.5" r="1.8" />
+      <circle cx="17" cy="17.5" r="1.8" />
+      <path d="M1.5 9.5h2.5M1 12.5h3" />
+    </svg>
+  );
+}
+
 export type ProductDetailsClientProps = {
   product: CatalogueProduct;
   relatedProducts: readonly CatalogueProduct[];
@@ -106,8 +167,42 @@ export function ProductDetailsClient({
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
+  const [stickyBarVisible, setStickyBarVisible] = useState(false);
+  const ctaGroupRef = useRef<HTMLDivElement>(null);
   const addLockTimerRef = useRef<number | null>(null);
   const addedResetTimerRef = useRef<number | null>(null);
+
+  // Sticky mobile action bar: the compact frosted bar appears (< md screens)
+  // only when the primary CTA has scrolled out of view, and reports its
+  // visibility on <html data-jv-pdp-bar> so the floating WhatsApp trigger can
+  // lift itself above the bar (zero-overlap rule).
+  useEffect(() => {
+    const node = ctaGroupRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.some((entry) => entry.isIntersecting);
+        setStickyBarVisible(!visible);
+        document.documentElement.dataset.jvPdpBar = visible ? "0" : "1";
+      },
+      { threshold: 0 },
+    );
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      delete document.documentElement.dataset.jvPdpBar;
+    };
+  }, []);
+
+  useEffect(() => {
+    trackViewContent({
+      contentId: product.id,
+      contentName: product.name,
+      contentCategory: product.categoryLabel,
+      value: product.priceBDT,
+      isDemoMode: product.isDemoLocal === true,
+    });
+  }, [product.id, product.name, product.categoryLabel, product.priceBDT, product.isDemoLocal]);
 
   useEffect(() => {
     return () => {
@@ -183,6 +278,13 @@ export function ProductDetailsClient({
       unitPriceBDT: product.priceBDT,
       customPrint,
       openCartDrawer: true,
+    });
+    trackAddToCart({
+      contentId: product.id,
+      contentName: product.name,
+      value: product.priceBDT,
+      numItems: 1,
+      isDemoMode: product.isDemoLocal === true,
     });
 
     setJustAdded(true);
@@ -506,7 +608,10 @@ export function ProductDetailsClient({
                     <span className="text-xs font-bold uppercase tracking-[0.08em] text-ink">
                       Select Size:
                     </span>
-                    <span className="text-xs font-extrabold text-accent-text">
+                    <span
+                      id="pdp-selected-size-label"
+                      className="text-xs font-extrabold text-accent-text"
+                    >
                       {selectedSize ?? "None selected"}
                     </span>
                   </div>
@@ -668,10 +773,18 @@ export function ProductDetailsClient({
                     )}
                   </div>
                 </div>
+
+                {/* Live Jersey-Back SVG Preview (zero CLS across 375px & desktop) */}
+                <JerseyBackPreview
+                  customName={customName}
+                  customNumber={customNumber}
+                  clubLabel={product.club}
+                  className="mt-4"
+                />
               </div>
 
               {/* Purchase Actions: Add to Cart, Buy Now, Wishlist */}
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <div ref={ctaGroupRef} className="mt-6 flex flex-col gap-3 sm:flex-row">
                 <button
                   type="button"
                   onClick={handleAddToCart}
@@ -729,6 +842,36 @@ export function ProductDetailsClient({
                     {wished ? "Wishlisted" : "Wishlist"}
                   </span>
                 </button>
+              </div>
+
+              {/* Compact micro-trust strip (Phase 2): brand's actual policies */}
+              <div
+                role="list"
+                aria-label="Purchase assurances"
+                className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-line/50 bg-bone/40 px-2.5 py-3 sm:px-4"
+              >
+                <div role="listitem" className="flex flex-col items-center gap-1.5 text-center">
+                  <ShieldTrustIcon className="h-5 w-5 shrink-0 text-accent-text" />
+                  <span className="text-[10px] font-bold uppercase leading-tight tracking-[0.04em] text-ink sm:text-[11px]">
+                    Player-Grade Quality
+                  </span>
+                </div>
+                <div
+                  role="listitem"
+                  className="flex flex-col items-center gap-1.5 border-x border-line/40 text-center"
+                >
+                  <span className="mt-0.5" />
+                  <PrintTrustIcon className="h-5 w-5 shrink-0 text-accent-text" />
+                  <span className="text-[10px] font-bold uppercase leading-tight tracking-[0.04em] text-ink sm:text-[11px]">
+                    Custom Name &amp; Number
+                  </span>
+                </div>
+                <div role="listitem" className="flex flex-col items-center gap-1.5 text-center">
+                  <TruckTrustIcon className="h-5 w-5 shrink-0 text-accent-text" />
+                  <span className="text-[10px] font-bold uppercase leading-tight tracking-[0.04em] text-ink sm:text-[11px]">
+                    Nationwide Delivery &amp; COD
+                  </span>
+                </div>
               </div>
 
               {/* Frontend Interaction Feedback Alert */}
@@ -790,6 +933,67 @@ export function ProductDetailsClient({
         open={sizeGuideOpen}
         onClose={() => setSizeGuideOpen(false)}
       />
+
+      {/* Sticky Mobile Action Bar (< md only): appears when the primary CTA
+          scrolls out of view; uses the exact same validation & cart handler. */}
+      <motion.div
+        aria-hidden={!stickyBarVisible}
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-ink-deep/90 text-white backdrop-blur-md md:hidden"
+        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        initial={false}
+        animate={{ y: stickyBarVisible ? "0%" : "110%" }}
+        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+      >
+        <div className="mx-auto flex max-w-[var(--layout-max)] items-center gap-3 px-4 py-2.5">
+          <span className="relative flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/15 bg-white/5 p-1">
+            {product.imageUrl ? (
+              <Image
+                src={product.imageUrl}
+                alt=""
+                fill
+                sizes="40px"
+                className="object-contain p-1"
+              />
+            ) : (
+              <JerseyMock
+                uid={`pdp-sticky-${product.id}`}
+                colourway={product.colourway}
+                className="h-full w-full"
+              />
+            )}
+          </span>
+
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-xs font-bold text-white">
+              {product.name}
+            </span>
+            <span className="mt-0.5 flex items-center gap-1.5">
+              <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em] text-cyan">
+                Size: {selectedSize ?? "—"}
+              </span>
+              <span className="text-xs font-extrabold tabular-nums text-white">
+                {formatBDT(product.priceBDT)}
+              </span>
+            </span>
+          </span>
+
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            disabled={isSoldOut || isAdding}
+            className={cn(
+              "jv-press inline-flex h-10 shrink-0 items-center justify-center rounded-lg px-4 text-xs font-bold uppercase tracking-[0.06em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
+              isSoldOut
+                ? "cursor-not-allowed bg-white/10 text-white/50"
+                : justAdded
+                  ? "bg-white text-storm"
+                  : "bg-cyan text-storm hover:brightness-95",
+            )}
+          >
+            {isSoldOut ? "SOLD OUT" : justAdded ? "ADDED ✓" : "ADD TO CART"}
+          </button>
+        </div>
+      </motion.div>
     </div>
   );
 }

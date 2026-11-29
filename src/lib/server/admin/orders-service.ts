@@ -10,6 +10,13 @@ import {
   supabaseRestRequest,
 } from "@/lib/supabase/server";
 import { normalizeBangladeshPhone } from "@/lib/validation";
+import {
+  isManualMfsMethod,
+  isValidPaymentMethod,
+  isValidPaymentStatus,
+  type PaymentMethodCode,
+  type PaymentStatus,
+} from "@/lib/payment-config";
 import type { OrderStatus } from "@/types/order";
 import type {
   AdminDataError,
@@ -101,6 +108,10 @@ type RawOrderDetailRow = {
   delivery_address: unknown;
   delivery_notes: unknown;
   payment_method: unknown;
+  payment_status?: unknown;
+  payment_sender_number?: unknown;
+  payment_trx_id?: unknown;
+  payment_screenshot_url?: unknown;
   subtotal_bdt: unknown;
   delivery_charge_bdt: unknown;
   total_bdt: unknown;
@@ -837,7 +848,7 @@ export async function fetchAdminOrderDetail(
 
   const [orderRes, itemsRes] = await Promise.all([
     supabaseRestRequest<RawOrderDetailRow[]>(
-      `orders?id=eq.${encodeURIComponent(candidateId)}&select=id,order_number,customer_name,order_phone,delivery_zone,delivery_address,delivery_notes,payment_method,subtotal_bdt,delivery_charge_bdt,total_bdt,status,stock_deducted,created_at,confirmed_at,updated_at&limit=1`,
+      `orders?id=eq.${encodeURIComponent(candidateId)}&select=id,order_number,customer_name,order_phone,delivery_zone,delivery_address,delivery_notes,payment_method,payment_status,payment_sender_number,payment_trx_id,payment_screenshot_url,subtotal_bdt,delivery_charge_bdt,total_bdt,status,stock_deducted,created_at,confirmed_at,updated_at&limit=1`,
     ),
     supabaseRestRequest<RawOrderItemRow[]>(
       `order_items?order_id=eq.${encodeURIComponent(candidateId)}&select=id,order_id,product_id,variant_id,product_name_snapshot,club_snapshot,season_snapshot,size,quantity,unit_price_bdt,line_total_bdt,custom_name,custom_number&order=id.asc&limit=200`,
@@ -867,6 +878,10 @@ export async function fetchAdminOrderDetail(
   const deliveryAddress = cleanStr(row.delivery_address);
   const deliveryNotesRaw = cleanStr(row.delivery_notes);
   const paymentMethodRaw = cleanStr(row.payment_method);
+  const paymentStatusRaw = cleanStr(row.payment_status);
+  const paymentSenderNumberRaw = cleanStr(row.payment_sender_number);
+  const paymentTrxIdRaw = cleanStr(row.payment_trx_id);
+  const paymentScreenshotUrlRaw = cleanStr(row.payment_screenshot_url);
   const subtotalBDT = toNonNegativeInt(row.subtotal_bdt);
   const deliveryChargeBDT = toNonNegativeInt(row.delivery_charge_bdt);
   const totalBDT = toNonNegativeInt(row.total_bdt);
@@ -882,7 +897,7 @@ export async function fetchAdminOrderDetail(
     !orderPhone ||
     !isValidDeliveryZone(rawZone) ||
     !deliveryAddress ||
-    paymentMethodRaw !== "COD" ||
+    !isValidPaymentMethod(paymentMethodRaw) ||
     subtotalBDT === null ||
     deliveryChargeBDT === null ||
     totalBDT === null ||
@@ -895,6 +910,13 @@ export async function fetchAdminOrderDetail(
     });
     return { ok: false, error: "ADMIN_DB_UNAVAILABLE" };
   }
+
+  const paymentMethod: PaymentMethodCode = paymentMethodRaw;
+  const paymentStatus: PaymentStatus = isValidPaymentStatus(paymentStatusRaw)
+    ? paymentStatusRaw
+    : isManualMfsMethod(paymentMethod)
+      ? "pending_verification"
+      : "unpaid";
 
   // Collect referenced product & variant UUIDs for read-only image & stock lookup
   const productIds = Array.from(
@@ -1032,7 +1054,13 @@ export async function fetchAdminOrderDetail(
     orderNumber,
     status,
     stockDeducted,
-    paymentMethod: "COD",
+    paymentMethod,
+    paymentStatus,
+    paymentSenderNumber:
+      paymentSenderNumberRaw.length > 0 ? paymentSenderNumberRaw : null,
+    paymentTrxId: paymentTrxIdRaw.length > 0 ? paymentTrxIdRaw : null,
+    paymentScreenshotUrl:
+      paymentScreenshotUrlRaw.length > 0 ? paymentScreenshotUrlRaw : null,
     createdAt,
     confirmedAt: confirmedAtRaw.length > 0 ? confirmedAtRaw : null,
     updatedAt,

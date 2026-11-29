@@ -4,7 +4,16 @@ import type { NextConfig } from "next";
 export type SecurityHeadersOptions = {
   isProduction?: boolean;
   supabaseUrl?: string;
+  metaPixelId?: string;
 };
+
+const META_PIXEL_ID_PATTERN = /^\d{5,25}$/;
+
+function isMetaPixelIdValid(
+  rawId: string | undefined = process.env.NEXT_PUBLIC_META_PIXEL_ID,
+): boolean {
+  return META_PIXEL_ID_PATTERN.test((rawId ?? "").trim());
+}
 
 /**
  * Parses a verified HTTPS Supabase origin for the dedicated `product-images`
@@ -50,18 +59,23 @@ export function buildContentSecurityPolicy(
   const isProduction =
     options.isProduction ?? process.env.NODE_ENV === "production";
 
-  const scriptSrc = isProduction
-    ? "script-src 'self' 'unsafe-inline'"
-    : "script-src 'self' 'unsafe-inline' 'unsafe-eval'";
+  const hasMetaPixel = isMetaPixelIdValid(options.metaPixelId);
 
-  const connectSrc = isProduction
-    ? "connect-src 'self'"
-    : "connect-src 'self' ws: wss:";
+  const scriptParts = ["'self'", "'unsafe-inline'"];
+  if (!isProduction) scriptParts.push("'unsafe-eval'");
+  if (hasMetaPixel) scriptParts.push("https://connect.facebook.net");
+  const scriptSrc = `script-src ${scriptParts.join(" ")}`;
+
+  const connectParts = ["'self'"];
+  if (!isProduction) connectParts.push("ws:", "wss:");
+  if (hasMetaPixel) connectParts.push("https://www.facebook.com");
+  const connectSrc = `connect-src ${connectParts.join(" ")}`;
 
   const storageOrigin = resolveSupabaseStorageOrigin(options.supabaseUrl);
-  const imgSrc = storageOrigin
-    ? `img-src 'self' data: ${storageOrigin.origin}`
-    : "img-src 'self' data:";
+  const imgParts = ["'self'", "data:"];
+  if (storageOrigin) imgParts.push(storageOrigin.origin);
+  if (hasMetaPixel) imgParts.push("https://www.facebook.com");
+  const imgSrc = `img-src ${imgParts.join(" ")}`;
 
   const directives = [
     "default-src 'self'",
@@ -132,7 +146,8 @@ const configuredStorageOrigin = resolveSupabaseStorageOrigin();
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  outputFileTracingRoot: path.join(__dirname),
+  outputFileTracingRoot:
+    typeof __dirname !== "undefined" ? path.join(__dirname) : process.cwd(),
   images: {
     unoptimized: true,
     formats: ["image/webp", "image/avif"],

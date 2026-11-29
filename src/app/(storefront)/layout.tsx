@@ -7,6 +7,9 @@ import { CartProvider } from "@/components/cart/CartProvider";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { IntroLoaderOverlay } from "@/components/intro/IntroLoaderOverlay";
 import { SmoothScrollProvider } from "@/components/storefront/SmoothScrollProvider";
+import { MotionProvider } from "@/components/motion/MotionProvider";
+import { MetaPixel } from "@/components/analytics/MetaPixel";
+import { WhatsAppFloat } from "@/components/support/WhatsAppFloat";
 import {
   HOME_DESCRIPTION,
   HOME_TITLE,
@@ -47,22 +50,44 @@ export const viewport: Viewport = {
   themeColor: "#FFFFFF",
 };
 
+/**
+ * Runs before first paint: marks the document when the branded intro already
+ * ran this session so `globals.css` can hide it instantly on repeat loads
+ * (`data-jv-intro="skip"`), with zero flash. The React component then reads
+ * the same signal on mount and stays unmounted for the rest of the session.
+ */
+const INTRO_SESSION_GATE_SCRIPT = `try{if(sessionStorage.getItem("jv-intro-shown")==="1"){document.documentElement.dataset.jvIntro="skip"}}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${outfit.variable} ${anton.variable}`}>
-      <head />
+    // suppressHydrationWarning: the inline intro-gate script below sets
+    // `data-jv-intro` on <html> BEFORE hydration (pre-paint CSS skip), so the
+    // server-rendered <html> intentionally differs by that one attribute.
+    // Scoped to this element only — child mismatches are still reported.
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${outfit.variable} ${anton.variable}`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: INTRO_SESSION_GATE_SCRIPT }} />
+      </head>
       <body className="min-h-0 bg-paper text-ink font-sans antialiased">
-        <IntroLoaderOverlay />
-        <CartProvider>
-          <SmoothScrollProvider>
-            <div className="flex min-h-screen flex-col">
-              <Header />
-              <main className="flex-1">{children}</main>
-              <Footer />
-            </div>
+        <MotionProvider>
+          <IntroLoaderOverlay />
+          <CartProvider>
+            <SmoothScrollProvider>
+              <div className="flex min-h-screen flex-col">
+                <Header />
+                <main className="flex-1">{children}</main>
+                <Footer />
+              </div>
             <CartDrawer />
+            <WhatsAppFloat />
+            <MetaPixel />
           </SmoothScrollProvider>
         </CartProvider>
+        </MotionProvider>
       </body>
     </html>
   );

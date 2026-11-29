@@ -1,22 +1,38 @@
 "use client";
 
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/components/cart/CartProvider";
+import {
+  CheckoutPaymentSection,
+  type UploadedPaymentProofState,
+} from "@/components/checkout/CheckoutPaymentSection";
 import { JerseyMock } from "@/components/home/JerseyMock";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Container } from "@/components/ui/Container";
 import { Field } from "@/components/ui/Field";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/cn";
+import { trackInitiateCheckout, trackPurchase } from "@/lib/analytics";
 import {
   DELIVERY_ZONES,
   getDeliveryZoneLabel,
   type DeliveryZone,
 } from "@/lib/delivery";
 import { formatBDT } from "@/lib/money";
-import { validateGuestCheckoutCustomer } from "@/lib/validation";
+import {
+  formatPaymentMethodLabel,
+  isManualMfsMethod,
+  isValidTrxId,
+  normalizeTrxId,
+  type PaymentMethodCode,
+} from "@/lib/payment-config";
+import {
+  isValidBangladeshPhone,
+  normalizeBangladeshPhone,
+  validateGuestCheckoutCustomer,
+} from "@/lib/validation";
 import type { OrderReceipt } from "@/types/order";
 import {
   useAuthoritativeCartValidation,
@@ -59,11 +75,23 @@ export function CheckoutClient() {
   const [fieldErrors, setFieldErrors] = useState<
     Partial<
       Record<
-        "customerName" | "orderPhone" | "deliveryZone" | "deliveryAddress" | "deliveryNotes",
+        | "customerName"
+        | "orderPhone"
+        | "deliveryZone"
+        | "deliveryAddress"
+        | "deliveryNotes"
+        | "paymentSenderNumber"
+        | "paymentTrxId"
+        | "paymentScreenshot",
         string
       >
     >
   >({});
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethodCode>("COD");
+  const [paymentSenderNumber, setPaymentSenderNumber] = useState("");
+  const [paymentTrxId, setPaymentTrxId] = useState("");
+  const [uploadedProof, setUploadedProof] =
+    useState<UploadedPaymentProofState | null>(null);
   const [serverError, setServerError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitLockRef = useRef(false);
@@ -128,6 +156,38 @@ export function CheckoutClient() {
       return;
     }
 
+    // Manual bKash / Nagad client-side validation
+    if (isManualMfsMethod(paymentMethod)) {
+      const mfsErrors: Partial<
+        Record<
+          "paymentSenderNumber" | "paymentTrxId" | "paymentScreenshot",
+          string
+        >
+      > = {};
+      if (!paymentSenderNumber.trim() || !isValidBangladeshPhone(paymentSenderNumber)) {
+        mfsErrors.paymentSenderNumber =
+          "Enter the 11-digit Bangladesh mobile number used to send the payment.";
+      }
+      if (!paymentTrxId.trim() || !isValidTrxId(paymentTrxId)) {
+        mfsErrors.paymentTrxId =
+          "Enter a valid alphanumeric Transaction ID (6–24 characters).";
+      }
+      if (!uploadedProof?.screenshotUrl) {
+        mfsErrors.paymentScreenshot =
+          "Upload your payment confirmation screenshot before placing your order.";
+      }
+      if (Object.keys(mfsErrors).length > 0) {
+        setFieldErrors(mfsErrors);
+        const firstMfsId = mfsErrors.paymentSenderNumber
+          ? "checkout-payment-sender"
+          : mfsErrors.paymentTrxId
+            ? "checkout-payment-trxid"
+            : "checkout-payment-screenshot";
+        document.getElementById(firstMfsId)?.focus();
+        return;
+      }
+    }
+
     setFieldErrors({});
     submitLockRef.current = true;
     setIsSubmitting(true);
@@ -148,7 +208,16 @@ export function CheckoutClient() {
             deliveryAddress,
             deliveryNotes,
           },
-          paymentMethod: "COD",
+          paymentMethod,
+          ...(isManualMfsMethod(paymentMethod) && uploadedProof
+            ? {
+                paymentProof: {
+                  senderNumber: normalizeBangladeshPhone(paymentSenderNumber),
+                  trxId: normalizeTrxId(paymentTrxId),
+                  screenshotUrl: uploadedProof.screenshotUrl,
+                },
+              }
+            : {}),
           items: items.map((item) => ({
             productId: item.productId,
             slug: item.slug,
@@ -181,6 +250,14 @@ export function CheckoutClient() {
       // localStorage only for genuine demo previews (JV-DEMO-*)
       saveSubmittedOrderReceipt(data.receipt);
 
+      trackPurchase({
+        orderRef: data.receipt.orderNumber,
+        value: data.receipt.totals.totalBDT,
+        numItems: data.receipt.totals.itemCount,
+        contentIds: data.receipt.items.map((item) => item.productId),
+        isDemoMode: data.receipt.isDemonstrationPreview,
+      });
+
       clearCart();
       router.push(buildOrderTrackingHref(data.receipt.orderNumber));
     } catch {
@@ -196,6 +273,31 @@ export function CheckoutClient() {
   const displaySubtotalBDT = authoritativeSubtotalBDT ?? subtotalBDT;
   const displayDeliveryChargeBDT = authoritativeDeliveryChargeBDT ?? deliveryChargeBDT;
   const displayTotalBDT = authoritativeTotalBDT ?? totalBDT;
+
+  const initiateCheckoutFiredRef = useRef(false);
+  useEffect(() => {
+    if (
+      initiateCheckoutFiredRef.current ||
+      !isHydrated ||
+      items.length === 0
+    ) {
+      return;
+    }
+    initiateCheckoutFiredRef.current = true;
+    trackInitiateCheckout({
+      value: displaySubtotalBDT,
+      numItems: itemCount,
+      contentIds: items.map((item) => item.productId),
+      isDemoMode: isConceptualMode || mode === "conceptual_demo",
+    });
+  }, [
+    isHydrated,
+    items,
+    itemCount,
+    displaySubtotalBDT,
+    isConceptualMode,
+    mode,
+  ]);
 
   return (
     <div className="bg-white pb-14">
@@ -571,38 +673,54 @@ export function CheckoutClient() {
               </div>
 
               {/* Step 3: Payment Method & Order Lifecycle Info */}
-              <div className="rounded-2xl border border-line/50 bg-white p-5 shadow-xs sm:p-6">
-                <div className="flex items-center gap-2.5 border-b border-line/40 pb-3.5">
-                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-storm font-display text-xs text-cyan">
-                    03
-                  </span>
-                  <h2 className="font-display text-xl uppercase tracking-tight text-ink -skew-x-6">
-                    PAYMENT METHOD & CONFIRMATION WORKFLOW
-                  </h2>
-                </div>
-
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-storm bg-bone/50 p-4">
-                  <div>
-                    <p className="font-sans text-sm font-bold text-ink">
-                      Cash on Delivery (COD)
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted">
-                      Pay in cash when your jersey arrives at your doorstep.
-                    </p>
-                  </div>
-                  <span className="rounded-md bg-storm px-3 py-1 text-xs font-bold uppercase tracking-[0.08em] text-cyan">
-                    Confirmed Method
-                  </span>
-                </div>
-
-                <div className="mt-3 rounded-xl border border-line/40 bg-bone/30 p-3.5 text-xs leading-relaxed text-muted">
-                  <strong className="font-bold text-ink">Order Workflow:</strong>{" "}
-                  Submitting your order sets the initial status to{" "}
-                  <span className="font-bold text-ink">Order Placed</span>. Our
-                  team reviews and confirms your order before dispatch (inventory
-                  stock is deducted only upon Admin confirmation).
-                </div>
-              </div>
+              <CheckoutPaymentSection
+                isDemoMode={isConceptualMode || mode === "conceptual_demo"}
+                paymentMethod={paymentMethod}
+                onPaymentMethodChange={(nextMethod) => {
+                  setPaymentMethod(nextMethod);
+                  setFieldErrors((prev) => ({
+                    ...prev,
+                    paymentSenderNumber: undefined,
+                    paymentTrxId: undefined,
+                    paymentScreenshot: undefined,
+                  }));
+                }}
+                senderNumber={paymentSenderNumber}
+                onSenderNumberChange={(val) => {
+                  setPaymentSenderNumber(val);
+                  if (fieldErrors.paymentSenderNumber) {
+                    setFieldErrors((prev) => ({
+                      ...prev,
+                      paymentSenderNumber: undefined,
+                    }));
+                  }
+                }}
+                trxId={paymentTrxId}
+                onTrxIdChange={(val) => {
+                  setPaymentTrxId(val);
+                  if (fieldErrors.paymentTrxId) {
+                    setFieldErrors((prev) => ({
+                      ...prev,
+                      paymentTrxId: undefined,
+                    }));
+                  }
+                }}
+                uploadedProof={uploadedProof}
+                onProofChange={(nextProof) => {
+                  setUploadedProof(nextProof);
+                  if (fieldErrors.paymentScreenshot) {
+                    setFieldErrors((prev) => ({
+                      ...prev,
+                      paymentScreenshot: undefined,
+                    }));
+                  }
+                }}
+                fieldErrors={fieldErrors}
+                itemCount={itemCount}
+                deliveryZone={deliveryZone}
+                displayDeliveryChargeBDT={displayDeliveryChargeBDT}
+                displayTotalBDT={displayTotalBDT}
+              />
             </div>
 
             {/* RIGHT COLUMN: Order Summary & Submit Button */}
@@ -712,7 +830,9 @@ export function CheckoutClient() {
 
                   <div className="flex items-center justify-between">
                     <dt className="font-medium text-muted">Payment Method</dt>
-                    <dd className="font-bold text-ink">Cash on Delivery</dd>
+                    <dd className="font-bold text-ink">
+                      {formatPaymentMethodLabel(paymentMethod)}
+                    </dd>
                   </div>
 
                   <div className="mt-2 flex items-baseline justify-between border-t border-line/40 pt-3">
@@ -752,7 +872,7 @@ export function CheckoutClient() {
                       ? "PREPARING ORDER..."
                       : isConceptualMode
                         ? "PREVIEW ORDER CONFIRMATION (DEMO MODE)"
-                        : "PLACE ORDER (CASH ON DELIVERY)"}
+                        : `PLACE ORDER (${formatPaymentMethodLabel(paymentMethod).toUpperCase()})`}
                   </span>
                 </button>
 

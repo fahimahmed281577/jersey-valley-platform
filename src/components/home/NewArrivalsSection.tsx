@@ -2,6 +2,7 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Container } from "@/components/ui/Container";
 import { ProductGrid } from "@/components/home/ProductTile";
 import { SectionHeading } from "@/components/home/SectionHeading";
+import { CatalogFallbackCard } from "@/components/home/CatalogFallbackCard";
 import { fetchCatalogue } from "@/lib/server/catalogue-service";
 
 function ArrowRight({ className }: { className?: string }) {
@@ -71,20 +72,20 @@ export async function NewArrivalsSection() {
         />
 
         {shown.length > 0 ? (
-          <ProductGrid products={shown} variant="quick" className="mt-10" />
+          <ProductGrid products={shown} variant="quick" className="mt-10" staggerReveal />
         ) : (
-          <div className="mt-10 rounded-2xl border border-line/50 bg-white px-6 py-14 text-center">
-            <p className="font-display text-2xl uppercase tracking-tight text-ink -skew-x-6">
-              {catalogue.ok
+          <CatalogFallbackCard
+            title={
+              catalogue.ok
                 ? "New arrivals coming soon"
-                : "Catalogue temporarily unavailable"}
-            </p>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
-              {catalogue.ok
+                : "Catalogue temporarily unavailable"
+            }
+            description={
+              catalogue.ok
                 ? "Fresh football jerseys will be listed here the moment they are published in the live catalogue."
-                : "We could not load the live catalogue just now. Please try again in a moment."}
-            </p>
-          </div>
+                : "We could not load the live catalogue just now. Please try again in a moment."
+            }
+          />
         )}
       </Container>
     </section>

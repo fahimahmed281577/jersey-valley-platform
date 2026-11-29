@@ -20,6 +20,17 @@ import {
   supabaseRestRequest,
 } from "@/lib/supabase/server";
 import {
+  formatPaymentMethodLabel,
+  isManualMfsMethod,
+  isValidPaymentMethod,
+  isValidPaymentStatus,
+  isValidTrxId,
+  normalizeTrxId,
+  type PaymentMethodCode,
+  type PaymentStatus,
+} from "@/lib/payment-config";
+import {
+  isValidBangladeshPhone,
   MAX_QTY_PER_LINE,
   normalizeBangladeshPhone,
   normalizeOrderNumber,
@@ -255,7 +266,11 @@ type SupabaseOrderRow = {
   delivery_zone: DeliveryZone;
   delivery_address: string;
   delivery_notes: string | null;
-  payment_method: "COD";
+  payment_method: PaymentMethodCode;
+  payment_status?: PaymentStatus | null;
+  payment_sender_number?: string | null;
+  payment_trx_id?: string | null;
+  payment_screenshot_url?: string | null;
   subtotal_bdt: number;
   delivery_charge_bdt: number;
   total_bdt: number;
@@ -806,6 +821,15 @@ async function buildLiveReceiptFromDatabase(
     colourway: ALL_CONCEPT_PRODUCTS[0].colourway,
   }));
 
+  const methodCode: PaymentMethodCode = isValidPaymentMethod(order.payment_method)
+    ? order.payment_method
+    : "COD";
+  const resolvedPaymentStatus: PaymentStatus = isValidPaymentStatus(order.payment_status)
+    ? order.payment_status
+    : isManualMfsMethod(methodCode)
+      ? "pending_verification"
+      : "unpaid";
+
   return {
     mode: "live_supabase",
     isDemonstrationPreview: false,
@@ -815,7 +839,9 @@ async function buildLiveReceiptFromDatabase(
     stockDeducted: order.stock_deducted,
     stockPolicyNote:
       "Initial status is Order Placed. Stock is not deducted at checkout; atomic stock deduction occurs upon Admin confirmation.",
-    paymentMethod: "Cash on Delivery",
+    paymentMethod: formatPaymentMethodLabel(methodCode) as OrderReceipt["paymentMethod"],
+    paymentMethodCode: methodCode,
+    paymentStatus: resolvedPaymentStatus,
     createdAt: order.created_at,
     customer: {
       customerName: order.customer_name,
@@ -884,11 +910,63 @@ export async function processOrderSubmission(
     };
   }
 
-  if (body.paymentMethod !== "COD") {
+  if (!isValidPaymentMethod(body.paymentMethod)) {
     return {
       ok: false,
       status: 400,
-      error: "Only Cash on Delivery (COD) is supported.",
+      error: "Select a valid payment method (Cash on Delivery, bKash, or Nagad).",
+    };
+  }
+
+  const paymentMethodCode: PaymentMethodCode = body.paymentMethod;
+  const isManualMfs = isManualMfsMethod(paymentMethodCode);
+
+  let sanitizedManualProof:
+    | { senderNumber: string; trxId: string; screenshotUrl: string }
+    | undefined;
+
+  if (isManualMfs) {
+    const rawProof = body.paymentProof;
+    const proofErrors: Record<string, string> = {};
+    const rawSender =
+      typeof rawProof?.senderNumber === "string" ? rawProof.senderNumber.trim() : "";
+    const rawTrxId =
+      typeof rawProof?.trxId === "string" ? rawProof.trxId.trim() : "";
+    const rawScreenshotUrl =
+      typeof rawProof?.screenshotUrl === "string"
+        ? rawProof.screenshotUrl.trim()
+        : "";
+
+    if (!rawSender || !isValidBangladeshPhone(rawSender)) {
+      proofErrors.paymentSenderNumber =
+        "Enter the 11-digit Bangladesh mobile number used to send the payment.";
+    }
+    if (!rawTrxId || !isValidTrxId(rawTrxId)) {
+      proofErrors.paymentTrxId =
+        "Enter a valid alphanumeric Transaction ID (6–24 characters).";
+    }
+    const validProofPath =
+      (rawScreenshotUrl.startsWith("payment-proofs/") ||
+        rawScreenshotUrl.startsWith("demo://payment-proofs/")) &&
+      !rawScreenshotUrl.includes("..");
+    if (!validProofPath) {
+      proofErrors.paymentScreenshot =
+        "Upload a valid payment confirmation screenshot before placing your order.";
+    }
+
+    if (Object.keys(proofErrors).length > 0) {
+      return {
+        ok: false,
+        status: 400,
+        error: "Please complete all required bKash/Nagad payment verification details.",
+        fieldErrors: proofErrors,
+      };
+    }
+
+    sanitizedManualProof = {
+      senderNumber: normalizeBangladeshPhone(rawSender),
+      trxId: normalizeTrxId(rawTrxId),
+      screenshotUrl: rawScreenshotUrl,
     };
   }
 
@@ -1197,7 +1275,14 @@ export async function processOrderSubmission(
         p_delivery_zone: sanitizedCustomer.deliveryZone,
         p_delivery_address: sanitizedCustomer.deliveryAddress,
         p_delivery_notes: sanitizedCustomer.deliveryNotes || null,
-        p_payment_method: "COD",
+        p_payment_method: paymentMethodCode,
+        ...(isManualMfs && sanitizedManualProof
+          ? {
+              p_payment_sender_number: sanitizedManualProof.senderNumber,
+              p_payment_trx_id: sanitizedManualProof.trxId,
+              p_payment_screenshot_url: sanitizedManualProof.screenshotUrl,
+            }
+          : {}),
         p_subtotal_bdt: liveSubtotalBDT,
         p_delivery_charge_bdt: deliveryChargeBDT,
         p_total_bdt: totalBDT,
@@ -1261,7 +1346,9 @@ export async function processOrderSubmission(
       stockDeducted: createdOrder.stock_deducted ?? false,
       stockPolicyNote:
         "Initial status is Order Placed. Stock is not deducted at checkout; atomic stock deduction occurs upon Admin confirmation.",
-      paymentMethod: "Cash on Delivery",
+      paymentMethod: formatPaymentMethodLabel(paymentMethodCode) as OrderReceipt["paymentMethod"],
+      paymentMethodCode,
+      paymentStatus: isManualMfs ? "pending_verification" : "unpaid",
       createdAt: createdOrder.created_at ?? new Date().toISOString(),
       customer: {
         customerName: sanitizedCustomer.customerName,
@@ -1351,7 +1438,9 @@ export async function processOrderSubmission(
     stockDeducted: false,
     stockPolicyNote:
       "Conceptual UI Demonstration Preview — No real database order or financial transaction was created. In live production, orders start at 'Order Placed' and stock is deducted atomically only upon Admin confirmation.",
-    paymentMethod: "Cash on Delivery",
+    paymentMethod: formatPaymentMethodLabel(paymentMethodCode) as OrderReceipt["paymentMethod"],
+    paymentMethodCode,
+    paymentStatus: isManualMfs ? "pending_verification" : "unpaid",
     createdAt: new Date().toISOString(),
     customer: {
       customerName: sanitizedCustomer.customerName,
@@ -1438,6 +1527,21 @@ export async function lookupOrderByIdAndPhone(input: {
         colourway: ALL_CONCEPT_PRODUCTS[0].colourway,
       }));
 
+      const trackedMethodCode: PaymentMethodCode = isValidPaymentMethod(
+        row.payment_method,
+      )
+        ? row.payment_method
+        : "COD";
+      const trackedPaymentStatus: PaymentStatus = isValidPaymentStatus(
+        row.payment_status,
+      )
+        ? row.payment_status
+        : isManualMfsMethod(trackedMethodCode)
+          ? "pending_verification"
+          : "unpaid";
+
+      // PRIVACY RULE: Public /track-order receipt NEVER exposes raw
+      // payment_sender_number or payment_screenshot_url.
       return {
         found: true,
         mode: "live_supabase",
@@ -1450,7 +1554,11 @@ export async function lookupOrderByIdAndPhone(input: {
           stockDeducted: row.stock_deducted,
           stockPolicyNote:
             "Stock is deducted atomically only upon Admin confirmation.",
-          paymentMethod: "Cash on Delivery",
+          paymentMethod: formatPaymentMethodLabel(
+            trackedMethodCode,
+          ) as OrderReceipt["paymentMethod"],
+          paymentMethodCode: trackedMethodCode,
+          paymentStatus: trackedPaymentStatus,
           createdAt: row.created_at,
           customer: {
             customerName: row.customer_name,

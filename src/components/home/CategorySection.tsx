@@ -4,6 +4,7 @@ import { CATEGORY_CONCEPTS } from "@/lib/concepts";
 import { cn } from "@/lib/cn";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/home/SectionHeading";
+import { StaggerGroup, StaggerItem } from "@/components/motion/StaggerGroup";
 
 function ArrowRight({ className }: { className?: string }) {
   return (
@@ -47,33 +48,36 @@ export function CategorySection() {
           description="Explore club football jerseys, national team jerseys, and retro football jerseys — ready for home delivery across Bangladesh."
         />
 
-        <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <StaggerGroup className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" stagger={0.07}>
           {CATEGORY_CONCEPTS.map((category, i) => {
             const isLast = i === CATEGORY_CONCEPTS.length - 1;
             return (
-              <Link
+              <StaggerItem
                 key={category.id}
-                href={category.href}
                 className={cn(
-                  "group relative flex min-h-[300px] overflow-hidden rounded-2xl border border-line/40 bg-ink-deep text-white shadow-sm transition-transform duration-300 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text focus-visible:ring-offset-2 sm:min-h-[320px]",
+                  "h-full",
                   isLast && "sm:col-span-2 lg:col-span-1",
                 )}
               >
-                {/* Right-side hanging jersey photograph */}
-                <div className="pointer-events-none absolute inset-y-0 right-0 w-[56%] sm:w-[58%]">
-                  <Image
-                    src={category.imageSrc}
-                    alt={`${category.title} collection at Jersey Valley Bangladesh`}
-                    fill
-                    sizes="(max-width: 640px) 58vw, (max-width: 1024px) 45vw, 280px"
-                    className="object-cover object-right transition-transform duration-500 ease-out group-hover:scale-105"
-                  />
-                  {/* Smooth directional gradient into Storm Green card plate */}
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-ink-deep via-ink-deep/80 to-transparent"
-                  />
-                </div>
+                <Link
+                  href={category.href}
+                  className="group relative flex h-full min-h-[300px] overflow-hidden rounded-2xl border border-line/40 bg-ink-deep text-white shadow-sm transition-transform duration-300 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text focus-visible:ring-offset-2 sm:min-h-[320px]"
+                >
+                  {/* Right-side hanging jersey photograph (zooms to 1.07 on hover) */}
+                  <div className="pointer-events-none absolute inset-y-0 right-0 w-[56%] sm:w-[58%]">
+                    <Image
+                      src={category.imageSrc}
+                      alt={`${category.title} collection at Jersey Valley Bangladesh`}
+                      fill
+                      sizes="(max-width: 640px) 58vw, (max-width: 1024px) 45vw, 280px"
+                      className="object-cover object-right transition-transform duration-500 ease-out group-hover:scale-[1.07]"
+                    />
+                    {/* Smooth directional gradient into Storm Green card plate (brightens on hover) */}
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-ink-deep via-ink-deep/80 to-transparent transition-[filter] duration-500 ease-out group-hover:brightness-110"
+                    />
+                  </div>
 
                 {/* Subtle cyan stadium highlight on top-left */}
                 <div
@@ -106,14 +110,15 @@ export function CategorySection() {
                   <div className="mt-6">
                     <span className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-cyan px-3.5 text-[11px] font-bold uppercase tracking-[0.05em] text-storm transition-all group-hover:brightness-95 sm:gap-2 sm:px-4 sm:text-xs">
                       <span>{category.ctaLabel}</span>
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
                     </span>
                   </div>
                 </div>
               </Link>
-            );
-          })}
-        </div>
+            </StaggerItem>
+          );
+        })}
+        </StaggerGroup>
       </Container>
     </section>
   );

@@ -81,7 +81,13 @@ export function isValidOrderReceiptShape(value: unknown): value is OrderReceipt 
   }
   if (!VALID_ORDER_STATUSES.includes(r.status as OrderStatus)) return false;
   if (typeof r.stockDeducted !== "boolean") return false;
-  if (r.paymentMethod !== "Cash on Delivery") return false;
+  if (
+    r.paymentMethod !== "Cash on Delivery" &&
+    r.paymentMethod !== "bKash" &&
+    r.paymentMethod !== "Nagad"
+  ) {
+    return false;
+  }
   if (typeof r.createdAt !== "string" || !r.createdAt.trim()) return false;
 
   const customer = r.customer;

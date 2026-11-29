@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import { useCart } from "@/components/cart/CartProvider";
 import { CartItemRow } from "@/components/cart/CartItemRow";
 import { CartSummary } from "@/components/cart/CartSummary";
 import { ButtonLink } from "@/components/ui/ButtonLink";
+import { acquireScrollLock, releaseScrollLock } from "@/lib/scroll-lock";
 
 function CloseIcon({ className }: { className?: string }) {
   return (
@@ -23,6 +25,25 @@ function CloseIcon({ className }: { className?: string }) {
   );
 }
 
+/** Spring slide-in for the drawer panel (Phase 2 refinement). */
+const DRAWER_PANEL_SPRING = { type: "spring", stiffness: 400, damping: 42 } as const;
+
+/** How long the exit animation may run before the panel unmounts. Time-based
+    (not animation-completion based) so unmounting is reliable for
+    `prefers-reduced-motion` users whose transform exits are skipped. */
+const DRAWER_EXIT_MS = 320;
+
+/**
+ * Slide-over cart drawer (Phase 2 refinement: framer spring slide-in).
+ * ---------------------------------------------------------------------------
+ * - Spring slide-in from the right with a blurred backdrop; unmounting is
+ *   TIME-BASED so it is reliable under `prefers-reduced-motion` (where
+ *   transform exits are skipped and animation-completion events never fire).
+ * - Quantity steppers keep the CSS `jv-value-bump`; row removal feedback is
+ *   handled inside `CartItemRow` (reduced-motion aware) before state updates.
+ * - `Esc` closes, backdrop click closes, body scroll is locked while open,
+ *   focus moves to the close button on open and is restored on close.
+ */
 export function CartDrawer() {
   const {
     items,
@@ -43,70 +64,68 @@ export function CartDrawer() {
     clearCart,
   } = useCart();
 
-  const [rendered, setRendered] = useState(isDrawerOpen);
-  const [visible, setVisible] = useState(isDrawerOpen);
+  const [rendered, setRendered] = useState(false);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
 
+  // Time-based mount/unmount around the exit animation window.
   useEffect(() => {
     if (isDrawerOpen) {
       setRendered(true);
-      const reducedMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
-      if (reducedMotion) {
-        setVisible(true);
-        return;
-      }
-      const raf = window.requestAnimationFrame(() => {
-        setVisible(true);
-      });
-      return () => window.cancelAnimationFrame(raf);
-    }
-
-    setVisible(false);
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (reducedMotion) {
-      setRendered(false);
       return;
     }
-    const timer = window.setTimeout(() => {
-      setRendered(false);
-    }, 360);
+    const timer = window.setTimeout(() => setRendered(false), DRAWER_EXIT_MS);
     return () => window.clearTimeout(timer);
   }, [isDrawerOpen]);
 
+  // Scroll lock + focus management while the drawer is open.
   useEffect(() => {
     if (!isDrawerOpen) return;
+    acquireScrollLock();
+    restoreFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusTimer = window.setTimeout(() => closeRef.current?.focus(), 60);
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeDrawer();
     };
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      document.removeEventListener("keydown", onKeyDown);
+      releaseScrollLock();
+      restoreFocusRef.current?.focus?.();
+      restoreFocusRef.current = null;
+    };
   }, [isDrawerOpen, closeDrawer]);
 
   if (!rendered) return null;
 
   return (
     <div
-      className="jv-drawer-backdrop fixed inset-0 z-50 flex justify-end bg-ink-deep/75 backdrop-blur-xs"
-      data-open={visible}
+      className="fixed inset-0 z-50 flex justify-end"
       role="dialog"
       aria-modal="true"
       aria-labelledby="cart-drawer-heading"
       id="cart-drawer"
     >
-      {/* Backdrop click target */}
-      <div
+      {/* Backdrop */}
+      <motion.div
         aria-hidden="true"
-        className="flex-1"
+        className="flex-1 bg-ink-deep/75 backdrop-blur-xs"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: isDrawerOpen ? 1 : 0 }}
+        transition={{ duration: 0.24 }}
         onClick={closeDrawer}
       />
 
-      {/* Drawer Panel */}
-      <div
-        className="jv-drawer-panel flex h-full w-full max-w-md flex-col bg-white shadow-2xl"
-        data-open={visible}
+      {/* Drawer Panel — spring slide-in */}
+      <motion.aside
+        className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl will-change-transform"
+        role="group"
+        aria-roledescription="cart drawer"
+        initial={{ x: "100%" }}
+        animate={{ x: isDrawerOpen ? "0%" : "100%" }}
+        transition={DRAWER_PANEL_SPRING}
       >
         {/* Drawer Header */}
         <div className="flex items-center justify-between border-b border-line/40 bg-ink-deep px-5 py-4 text-white">
@@ -117,12 +136,16 @@ export function CartDrawer() {
             >
               YOUR CART
             </h2>
-            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-cyan px-2 text-xs font-extrabold text-storm">
+            <span
+              key={`drawer-count-${itemCount}`}
+              className="jv-value-bump inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-cyan px-2 text-xs font-extrabold text-storm"
+            >
               {itemCount}
             </span>
           </div>
 
           <button
+            ref={closeRef}
             type="button"
             onClick={closeDrawer}
             aria-label="Close cart drawer"
@@ -214,7 +237,7 @@ export function CartDrawer() {
             </div>
           </div>
         )}
-      </div>
+      </motion.aside>
     </div>
   );
 }

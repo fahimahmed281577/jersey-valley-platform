@@ -1,6 +1,7 @@
 import type { ProductSize } from "@/lib/brand";
 import type { JerseyColourway } from "@/lib/concepts";
 import type { DeliveryZone } from "@/lib/delivery";
+import type { PaymentMethodCode, PaymentStatus } from "@/lib/payment-config";
 import type { CustomPrintSpec } from "@/types/cart";
 
 /**
@@ -27,6 +28,15 @@ export type GuestCustomerDetails = {
   deliveryNotes?: string;
 };
 
+export type ManualPaymentProofInput = {
+  /** 11-digit Bangladesh mobile number that sent the bKash/Nagad payment */
+  senderNumber: string;
+  /** Alphanumeric Transaction ID (trimmed, uppercased) */
+  trxId: string;
+  /** Validated storage path or demo reference returned by `/api/orders/payment-proof` */
+  screenshotUrl: string;
+};
+
 export type OrderSubmissionItemInput = {
   productId: string;
   slug: string;
@@ -38,10 +48,12 @@ export type OrderSubmissionItemInput = {
 export type CreateOrderRequestPayload = {
   idempotencyKey: string;
   cartId: string;
-   cartCreatedAt: number;
+  cartCreatedAt: number;
   cartExpiresAt: number;
   customer: GuestCustomerDetails;
-  paymentMethod: "COD";
+  paymentMethod: PaymentMethodCode;
+  /** Required only when paymentMethod is "BKASH" or "NAGAD". Omitted for "COD". */
+  paymentProof?: ManualPaymentProofInput;
   items: OrderSubmissionItemInput[];
 };
 
@@ -61,6 +73,10 @@ export type OrderLineReceipt = {
   colourway: JerseyColourway;
 };
 
+/**
+ * Public-safe order receipt returned at checkout confirmation and `/track-order`.
+ * PRIVACY RULE: Never include `paymentSenderNumber` or `paymentScreenshotUrl` here.
+ */
 export type OrderReceipt = {
   mode: "conceptual_demo" | "live_supabase";
   isDemonstrationPreview: boolean;
@@ -69,7 +85,9 @@ export type OrderReceipt = {
   status: OrderStatus;
   stockDeducted: boolean;
   stockPolicyNote: string;
-  paymentMethod: "Cash on Delivery";
+  paymentMethod: "Cash on Delivery" | "bKash" | "Nagad";
+  paymentMethodCode?: PaymentMethodCode;
+  paymentStatus?: PaymentStatus;
   createdAt: string;
   customer: {
     customerName: string;

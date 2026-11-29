@@ -1,6 +1,9 @@
 import Image from "next/image";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Container } from "@/components/ui/Container";
+import { CurtainReveal } from "@/components/motion/CurtainReveal";
+import { Parallax } from "@/components/motion/Parallax";
+import { FadeUp } from "@/components/motion/FadeUp";
 
 function ArrowRight({ className }: { className?: string }) {
   return (
@@ -56,51 +59,62 @@ export function RetroSpotlight() {
 
       <Container className="relative">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">
-          {/* Left column: Vintage football editorial copy & CTA */}
+          {/* Left column: Vintage football editorial copy & CTA (tight fade-up stagger) */}
           <div className="flex flex-col items-start lg:col-span-5">
-            <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.26em] text-white/90">
-              <span aria-hidden="true" className="h-0.5 w-6 bg-cyan" />
-              <span>RETRO COLLECTION</span>
-              <span aria-hidden="true" className="h-0.5 w-6 bg-cyan" />
-            </p>
+            <FadeUp delay={0}>
+              <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.26em] text-white/90">
+                <span aria-hidden="true" className="h-0.5 w-6 bg-cyan" />
+                <span>RETRO COLLECTION</span>
+                <span aria-hidden="true" className="h-0.5 w-6 bg-cyan" />
+              </p>
+            </FadeUp>
 
-            <h2
-              id="retro-heading"
-              className="mt-4 font-display text-[clamp(3rem,6.5vw,5.4rem)] uppercase leading-[0.88] tracking-[-0.02em] text-white -skew-x-6"
-            >
-              <span className="block">LEGENDS</span>
-              <span className="mt-1 block text-cyan">NEVER FADE.</span>
-            </h2>
-
-            <p className="mt-5 max-w-md text-base leading-relaxed text-white/85 sm:text-lg">
-              Iconic jerseys from football&apos;s golden eras.
-              <br />
-              Relive the history, wear the legacy.
-            </p>
-
-            <div className="mt-8 w-full sm:w-auto">
-              <ButtonLink
-                href="/shop?category=retro"
-                variant="primary"
-                size="lg"
-                className="w-full font-bold uppercase tracking-[0.06em] sm:w-auto"
+            <FadeUp delay={0.08}>
+              <h2
+                id="retro-heading"
+                className="mt-4 font-display text-[clamp(3rem,6.5vw,5.4rem)] uppercase leading-[0.88] tracking-[-0.02em] text-white -skew-x-6"
               >
-                <span>EXPLORE RETRO COLLECTION</span>
-                <ArrowRight className="h-4 w-4" />
-              </ButtonLink>
-            </div>
+                <span className="block">LEGENDS</span>
+                <span className="mt-1 block text-cyan">NEVER FADE.</span>
+              </h2>
+            </FadeUp>
+
+            <FadeUp delay={0.16}>
+              <p className="mt-5 max-w-md text-base leading-relaxed text-white/85 sm:text-lg">
+                Iconic jerseys from football&apos;s golden eras.
+                <br />
+                Relive the history, wear the legacy.
+              </p>
+            </FadeUp>
+
+            <FadeUp delay={0.24} className="w-full">
+              <div className="mt-8 w-full sm:w-auto">
+                <ButtonLink
+                  href="/shop?category=retro"
+                  variant="primary"
+                  size="lg"
+                  className="w-full font-bold uppercase tracking-[0.06em] sm:w-auto"
+                >
+                  <span>EXPLORE RETRO COLLECTION</span>
+                  <ArrowRight className="h-4 w-4" />
+                </ButtonLink>
+              </div>
+            </FadeUp>
           </div>
 
-          {/* Right column: Heritage wooden rack with vintage jerseys, leather football & archival photos */}
+          {/* Right column: Heritage wooden rack with vintage jerseys, leather football & archival photos.
+              Curtained open on first reveal; the framed image drifts against the scroll for editorial depth. */}
           <div className="relative lg:col-span-7">
-            <div className="relative aspect-[608/523] w-full overflow-hidden rounded-2xl border border-white/15 bg-storm shadow-2xl">
-              <Image
-                src="/images/retro-showcase.jpg"
-                alt="Heritage football jerseys hanging on a wooden rack alongside archival black-and-white match photographs and a vintage leather football"
-                fill
-                sizes="(max-width: 1024px) 92vw, 680px"
-                className="object-cover object-center"
-              />
+            <CurtainReveal className="relative aspect-[608/523] w-full overflow-hidden rounded-2xl border border-white/15 bg-storm shadow-2xl">
+              <Parallax offset={-30} className="absolute -inset-y-8 inset-x-0">
+                <Image
+                  src="/images/retro-showcase.jpg"
+                  alt="Heritage football jerseys hanging on a wooden rack alongside archival black-and-white match photographs and a vintage leather football"
+                  fill
+                  sizes="(max-width: 1024px) 92vw, 680px"
+                  className="object-cover object-center"
+                />
+              </Parallax>
               {/* Soft edge vignette blending into the dark Storm Green plate */}
               <div
                 aria-hidden="true"
@@ -110,7 +124,7 @@ export function RetroSpotlight() {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-ink-deep/65 to-transparent"
               />
-            </div>
+            </CurtainReveal>
           </div>
         </div>
       </Container>

@@ -54,6 +54,7 @@ const imageShim = [
 const navShim = [
   "export function usePathname() { return '/shop'; }",
   "export function useSearchParams() { return new URLSearchParams(); }",
+  "export function useRouter() { return { replace() {}, refresh() {}, push() {}, back() {}, prefetch() {} }; }",
   "export function notFound() { const e = new Error('NEXT_NOT_FOUND'); e.digest = 'NEXT_HTTP_ERROR_FALLBACK;404'; throw e; }",
 ].join("\n");
 

@@ -1,10 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { PRODUCT_SIZES, type ProductSize } from "@/lib/brand";
 import type { JerseyCategorySlug } from "@/lib/concepts";
 import { cn } from "@/lib/cn";
+import {
+  buildShopFilterUrl,
+  parseShopFilterParams,
+  type ParsedShopFilters,
+  type ShopSortOption,
+} from "@/lib/shop-filters";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
@@ -15,7 +21,7 @@ import {
 } from "@/types/catalogue";
 
 type CategoryTab = "all" | JerseyCategorySlug;
-type SortOption = "featured" | "newest" | "price-asc" | "price-desc" | "name-asc";
+type SortOption = ShopSortOption;
 
 const CATEGORY_TABS: readonly {
   id: CategoryTab;
@@ -145,44 +151,75 @@ function toggleItem<T>(list: readonly T[], value: T): T[] {
     : [...list, value];
 }
 
-export function ShopClient({ products }: { products: readonly CatalogueProduct[] }) {
+export function ShopClient({
+  products,
+  initialFilters,
+}: {
+  products: readonly CatalogueProduct[];
+  initialFilters?: ParsedShopFilters;
+}) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const isCatalogueEmpty = products.length === 0;
 
-  const initialCategoryParam = searchParams.get("category");
-  const initialSortParam = searchParams.get("sort");
+  const resolvedInitial = useMemo(
+    () => initialFilters ?? parseShopFilterParams(searchParams),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
-  const [selectedCategories, setSelectedCategories] = useState<JerseyCategorySlug[]>(() => {
-    if (
-      initialCategoryParam === "club" ||
-      initialCategoryParam === "national" ||
-      initialCategoryParam === "retro"
-    ) {
-      return [initialCategoryParam];
-    }
-    return [];
-  });
+  const [selectedCategories, setSelectedCategories] = useState<JerseyCategorySlug[]>(
+    () => resolvedInitial.categories,
+  );
   const [selectedClubs, setSelectedClubs] = useState<string[]>([]);
   const [selectedCountries, setSelectedCountries] = useState<string[]>([]);
   const [selectedSeasons, setSelectedSeasons] = useState<string[]>([]);
-  const [selectedSizes, setSelectedSizes] = useState<ProductSize[]>([]);
+  const [selectedSizes, setSelectedSizes] = useState<ProductSize[]>(
+    () => resolvedInitial.sizes,
+  );
   const [selectedPrices, setSelectedPrices] = useState<string[]>([]);
   const [selectedAvailability, setSelectedAvailability] = useState<string[]>([]);
-  const [sortBy, setSortBy] = useState<SortOption>(() =>
-    initialSortParam === "newest" ? "newest" : "featured",
+  const [searchQuery, setSearchQuery] = useState<string>(
+    () => resolvedInitial.q,
   );
+  const [sortBy, setSortBy] = useState<SortOption>(() => resolvedInitial.sort);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  // Sync URL ?category= changes from header links
+  const searchParamsKey = searchParams.toString();
+  const lastSyncedUrlRef = useRef<string>(
+    buildShopFilterUrl({
+      categories: resolvedInitial.categories,
+      sizes: resolvedInitial.sizes,
+      sort: resolvedInitial.sort,
+      q: resolvedInitial.q,
+    }),
+  );
+
+  // Sync incoming external URL changes (e.g. Header nav links or browser Back/Forward)
   useEffect(() => {
-    const cat = searchParams.get("category");
-    if (cat === "club" || cat === "national" || cat === "retro") {
-      setSelectedCategories([cat]);
-    } else if (cat === null) {
-      // keep user filter state if no explicit param reset
-    }
-  }, [searchParams]);
+    const incoming = parseShopFilterParams(searchParams);
+    const incomingUrl = buildShopFilterUrl(incoming);
+    if (incomingUrl === lastSyncedUrlRef.current) return;
+    lastSyncedUrlRef.current = incomingUrl;
+    setSelectedCategories(incoming.categories);
+    setSelectedSizes(incoming.sizes);
+    setSortBy(incoming.sort);
+    setSearchQuery(incoming.q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParamsKey]);
+
+  // Push local filter changes back to URL cleanly without scroll jump
+  useEffect(() => {
+    const nextUrl = buildShopFilterUrl({
+      categories: selectedCategories,
+      sizes: selectedSizes,
+      sort: sortBy,
+      q: searchQuery,
+    });
+    if (nextUrl === lastSyncedUrlRef.current) return;
+    lastSyncedUrlRef.current = nextUrl;
+    router.replace(nextUrl, { scroll: false });
+  }, [selectedCategories, selectedSizes, sortBy, searchQuery, router]);
 
   // Close mobile filter drawer on Escape
   useEffect(() => {
@@ -226,18 +263,13 @@ export function ShopClient({ products }: { products: readonly CatalogueProduct[]
   const activeTab: CategoryTab =
     selectedCategories.length === 1 ? selectedCategories[0] : "all";
 
-  const handleTabSelect = useCallback(
-    (tab: CategoryTab) => {
-      if (tab === "all") {
-        setSelectedCategories([]);
-        router.replace("/shop", { scroll: false });
-      } else {
-        setSelectedCategories([tab]);
-        router.replace(`/shop?category=${tab}`, { scroll: false });
-      }
-    },
-    [router],
-  );
+  const handleTabSelect = useCallback((tab: CategoryTab) => {
+    if (tab === "all") {
+      setSelectedCategories([]);
+    } else {
+      setSelectedCategories([tab]);
+    }
+  }, []);
 
   const clearAllFilters = useCallback(() => {
     setSelectedCategories([]);
@@ -247,11 +279,21 @@ export function ShopClient({ products }: { products: readonly CatalogueProduct[]
     setSelectedSizes([]);
     setSelectedPrices([]);
     setSelectedAvailability([]);
+    setSearchQuery("");
+    setSortBy("featured");
   }, []);
 
   // Filtered and sorted products
   const filteredProducts = useMemo(() => {
+    const cleanQuery = searchQuery.trim().toLowerCase();
     const matches = products.filter((product) => {
+      if (cleanQuery.length > 0) {
+        const haystack =
+          `${product.name} ${product.club} ${product.country} ${product.season} ${product.categoryLabel}`.toLowerCase();
+        if (!haystack.includes(cleanQuery)) {
+          return false;
+        }
+      }
       if (
         selectedCategories.length > 0 &&
         !selectedCategories.includes(product.category)
@@ -324,12 +366,21 @@ export function ShopClient({ products }: { products: readonly CatalogueProduct[]
     selectedSizes,
     selectedPrices,
     selectedAvailability,
+    searchQuery,
     sortBy,
   ]);
 
   // Active filter chips for visual clarity and one-click removal
   const activeFilterChips = useMemo(() => {
     const chips: { key: string; label: string; onRemove: () => void }[] = [];
+
+    if (searchQuery.trim().length > 0) {
+      chips.push({
+        key: "search-query",
+        label: `Search: "${searchQuery.trim()}"`,
+        onRemove: () => setSearchQuery(""),
+      });
+    }
 
     for (const cat of selectedCategories) {
       const tabLabel =

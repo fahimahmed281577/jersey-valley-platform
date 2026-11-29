@@ -14,10 +14,11 @@ type Phase = "visible" | "exiting" | "done";
  * ---------------------------------------------------------------------------
  * - Rendered only by the storefront root layout → never on /admin/* (Admin has
  *   its own independent root layout).
- * - Server-rendered in its "visible" state, so it paints with the first HTML
- *   on EVERY full document load (refresh, new tab, direct URL). No storage
- *   flags are used. Client-side navigation keeps the root layout mounted, so
- *   once dismissed it does not replay until the next full load.
+ * - Server-rendered in its "visible" state, so it paints with the first HTML.
+ *   ONCE-PER-SESSION: the layout's inline <head> script + `globals.css` hide it
+ *   before first paint on repeat loads (sessionStorage "jv-intro-shown"), and
+ *   this component unmounts itself immediately in that case. Client-side
+ *   navigation keeps the root layout mounted, so it never replays mid-session.
  * - `position: fixed` → no layout shift; it does not block hydration (the
  *   storefront hydrates underneath it). Hydration reuses the server DOM, so the
  *   CSS reveal already in progress is never restarted.
@@ -31,6 +32,14 @@ export function IntroLoaderOverlay() {
 
   // Coordinate readiness + reveal completion + max timeout.
   useEffect(() => {
+    // Once-per-session gate: when the inline <head> script already marked the
+    // document (intro shown earlier this session), skip immediately. The CSS
+    // `display: none` rule handles pre-paint hiding; here we simply unmount.
+    if (document.documentElement.dataset.jvIntro === "skip") {
+      setPhase("done");
+      return;
+    }
+
     let settled = false;
     let maxTimer: number | undefined;
     let floorTimer: number | undefined;
@@ -42,6 +51,12 @@ export function IntroLoaderOverlay() {
       window.clearTimeout(maxTimer);
       window.clearTimeout(floorTimer);
       removeLoadListener?.();
+      // Remember this session so repeat loads skip the intro entirely.
+      try {
+        sessionStorage.setItem("jv-intro-shown", "1");
+      } catch {
+        // Storage may be unavailable (private mode) — the intro simply replays.
+      }
       setPhase("exiting");
     };
 

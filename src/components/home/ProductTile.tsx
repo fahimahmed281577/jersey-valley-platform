@@ -3,13 +3,19 @@
 import { useId, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { useCart } from "@/components/cart/CartProvider";
 import type { ProductSize } from "@/lib/brand";
 import { cn } from "@/lib/cn";
+import { trackAddToCart } from "@/lib/analytics";
 import { formatBDT } from "@/lib/money";
 import { buildProductImageAlt } from "@/lib/seo-metadata";
 import { JerseyMock } from "@/components/home/JerseyMock";
-import { Reveal } from "@/components/motion/Reveal";
+import {
+  fadeUpVariants,
+  JV_VIEWPORT,
+  staggerContainerVariants,
+} from "@/components/motion/motion-config";
 import {
   productAvailabilityLabel,
   productMetaLine,
@@ -151,6 +157,13 @@ export function ProductTile({ product, variant = "featured" }: ProductTileProps)
       quantity: 1,
       unitPriceBDT: product.priceBDT,
       openCartDrawer: false,
+    });
+    trackAddToCart({
+      contentId: product.id,
+      contentName: product.name,
+      value: product.priceBDT,
+      numItems: 1,
+      isDemoMode: product.isDemoLocal === true,
     });
     setInCart(true);
     setMessage(`Added Size ${size} to your persistent cart.`);
@@ -371,20 +384,29 @@ export function ProductTile({ product, variant = "featured" }: ProductTileProps)
                       : "bg-cyan text-storm hover:brightness-95",
                 )}
               >
-                {isSoldOut ? null : inCart ? (
-                  <CheckIcon className="h-4 w-4 shrink-0" />
-                ) : (
-                  <CartIcon className="h-4 w-4 shrink-0" />
-                )}
-                <span>
-                  {isSoldOut
-                    ? "SOLD OUT"
-                    : inCart
-                      ? "ADDED"
-                      : isShop
-                        ? "QUICK ADD"
-                        : "ADD TO CART"}
-                </span>
+                {/* Slide-up icon + label feedback whenever the state flips. */}
+                <motion.span
+                  key={isSoldOut ? "soldout" : inCart ? "added" : "add"}
+                  className="inline-flex items-center justify-center gap-1.5 sm:gap-2"
+                  initial={{ y: 10, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  {isSoldOut ? null : inCart ? (
+                    <CheckIcon className="h-4 w-4 shrink-0" />
+                  ) : (
+                    <CartIcon className="h-4 w-4 shrink-0" />
+                  )}
+                  <span>
+                    {isSoldOut
+                      ? "SOLD OUT"
+                      : inCart
+                        ? "ADDED"
+                        : isShop
+                          ? "QUICK ADD"
+                          : "ADD TO CART"}
+                  </span>
+                </motion.span>
               </button>
             </>
           ) : (
@@ -478,31 +500,43 @@ export function ProductGrid({
   products: readonly CatalogueProduct[];
   variant?: "featured" | "quick" | "shop";
   className?: string;
+  /**
+   * Enables the staggered framer-motion entrance (tiles fade up in sequence
+   * the first time the grid enters the viewport; `once`, amount 0.18).
+   */
   staggerReveal?: boolean;
 }) {
-  return (
-    <div
-      className={cn(
-        variant === "shop"
-          ? "grid grid-cols-2 gap-3.5 sm:gap-6 xl:grid-cols-3"
-          : "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4",
-        className,
-      )}
-    >
-      {products.map((product, idx) =>
-        staggerReveal ? (
-          <Reveal
-            key={product.id}
-            delay={Math.min(idx * 80, 320)}
-            className="h-full"
-          >
-            <ProductTile product={product} variant={variant} />
-          </Reveal>
-        ) : (
+  const gridClass = cn(
+    variant === "shop"
+      ? "grid grid-cols-2 gap-3.5 sm:gap-6 xl:grid-cols-3"
+      : "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4",
+    className,
+  );
+
+  if (!staggerReveal) {
+    return (
+      <div className={gridClass}>
+        {products.map((product) => (
           <ProductTile key={product.id} product={product} variant={variant} />
-        ),
-      )}
-    </div>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <motion.div
+      className={gridClass}
+      initial="hidden"
+      whileInView="visible"
+      viewport={JV_VIEWPORT}
+      variants={staggerContainerVariants(0.08)}
+    >
+      {products.map((product) => (
+        <motion.div key={product.id} className="h-full" variants={fadeUpVariants}>
+          <ProductTile product={product} variant={variant} />
+        </motion.div>
+      ))}
+    </motion.div>
   );
 }
 

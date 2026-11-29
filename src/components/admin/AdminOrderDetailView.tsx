@@ -1,8 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
+import { AdminOrderPaymentPanel } from "@/components/admin/AdminOrderPaymentPanel";
 import { formatAdminTimestamp, orderStatusTone } from "@/lib/admin-format";
 import { formatBDT } from "@/lib/money";
+import { formatPaymentMethodLabel } from "@/lib/payment-config";
 import type { AdminOrderDetail } from "@/types/admin";
 import { AdminOrderConfirmButton } from "@/components/admin/AdminOrderConfirmButton";
 export type AdminOrderDetailViewProps = {
@@ -111,7 +113,7 @@ export function AdminOrderDetailView({ order, writesEnabled = false }: AdminOrde
                 Payment Method
               </dt>
               <dd className="mt-1 text-sm font-medium text-ink break-words [overflow-wrap:anywhere]">
-                Cash on Delivery ({order.paymentMethod})
+                {formatPaymentMethodLabel(order.paymentMethod)} ({order.paymentMethod})
               </dd>
             </div>
 
@@ -172,13 +174,25 @@ export function AdminOrderDetailView({ order, writesEnabled = false }: AdminOrde
               </div>
 
               <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-line/40 pt-3">
-                <dt className="min-w-0 font-semibold text-ink">Order Total (COD)</dt>
+                <dt className="min-w-0 font-semibold text-ink">
+                  Order Total ({order.paymentMethod})
+                </dt>
                 <dd className="min-w-0 font-display text-2xl leading-none text-ink tabular-nums break-words [overflow-wrap:anywhere]">
                   {formatBDT(order.totals.totalBDT)}
                 </dd>
               </div>
             </dl>
           </section>
+
+          <AdminOrderPaymentPanel
+            orderId={order.id}
+            paymentMethod={order.paymentMethod}
+            paymentStatus={order.paymentStatus}
+            paymentSenderNumber={order.paymentSenderNumber}
+            paymentTrxId={order.paymentTrxId}
+            paymentScreenshotUrl={order.paymentScreenshotUrl}
+            writesEnabled={writesEnabled}
+          />
 
           <section
             aria-labelledby="order-timestamps-heading"

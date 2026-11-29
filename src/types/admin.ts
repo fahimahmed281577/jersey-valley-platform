@@ -1,6 +1,7 @@
 import type { ProductSize } from "@/lib/brand";
 import type { JerseyCategorySlug } from "@/lib/concepts";
 import type { DeliveryZone } from "@/lib/delivery";
+import type { PaymentMethodCode, PaymentStatus } from "@/lib/payment-config";
 import type { OrderStatus } from "@/types/order";
 
 /**
@@ -193,7 +194,11 @@ export type AdminOrderDetail = {
   orderNumber: string;
   status: OrderStatus;
   stockDeducted: boolean;
-  paymentMethod: "COD";
+  paymentMethod: PaymentMethodCode;
+  paymentStatus: PaymentStatus;
+  paymentSenderNumber: string | null;
+  paymentTrxId: string | null;
+  paymentScreenshotUrl: string | null;
   createdAt: string;
   confirmedAt: string | null;
   updatedAt: string;
