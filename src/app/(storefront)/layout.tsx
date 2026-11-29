@@ -16,6 +16,7 @@ import {
   resolveStorefrontRobots,
 } from "@/lib/seo-metadata";
 import { resolveMetadataBase } from "@/lib/site-url";
+import { Analytics } from "@vercel/analytics/next";
 
 /** Fonts are the Phase 1 design-system font pairing (owner decision): Anton
    (bold condensed sports display) + Outfit (clean geometric sans body/UI). */
@@ -88,6 +89,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </SmoothScrollProvider>
         </CartProvider>
         </MotionProvider>
+        <Analytics />
       </body>
     </html>
   );
