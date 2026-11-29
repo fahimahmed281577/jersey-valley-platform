@@ -848,7 +848,7 @@ export async function fetchAdminOrderDetail(
 
   const [orderRes, itemsRes] = await Promise.all([
     supabaseRestRequest<RawOrderDetailRow[]>(
-      `orders?id=eq.${encodeURIComponent(candidateId)}&select=id,order_number,customer_name,order_phone,delivery_zone,delivery_address,delivery_notes,payment_method,payment_status,payment_sender_number,payment_trx_id,payment_screenshot_url,subtotal_bdt,delivery_charge_bdt,total_bdt,status,stock_deducted,created_at,confirmed_at,updated_at&limit=1`,
+      `orders?id=eq.${encodeURIComponent(candidateId)}&select=*&limit=1`,
     ),
     supabaseRestRequest<RawOrderItemRow[]>(
       `order_items?order_id=eq.${encodeURIComponent(candidateId)}&select=id,order_id,product_id,variant_id,product_name_snapshot,club_snapshot,season_snapshot,size,quantity,unit_price_bdt,line_total_bdt,custom_name,custom_number&order=id.asc&limit=200`,
@@ -877,7 +877,7 @@ export async function fetchAdminOrderDetail(
   const rawZone = cleanStr(row.delivery_zone);
   const deliveryAddress = cleanStr(row.delivery_address);
   const deliveryNotesRaw = cleanStr(row.delivery_notes);
-  const paymentMethodRaw = cleanStr(row.payment_method);
+  const paymentMethodRaw = cleanStr(row.payment_method) || "COD";
   const paymentStatusRaw = cleanStr(row.payment_status);
   const paymentSenderNumberRaw = cleanStr(row.payment_sender_number);
   const paymentTrxIdRaw = cleanStr(row.payment_trx_id);
