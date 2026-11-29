@@ -1,15 +1,15 @@
 /**
  * Store support-contact configuration.
  * ---------------------------------------------------------------------------
- * Jersey Valley ships with ZERO invented contact details (see Footer). The
- * WhatsApp help trigger therefore stays hidden until a real number is placed
- * in this one constant — the single, documented place to configure it.
- *
- * Set `STORE_WHATSAPP_NUMBER` to the store's WhatsApp number in international
- * format WITHOUT the leading "+" (e.g. "8801712345678"). Leave it empty (the
- * default) to keep the floating button unrendered everywhere.
+ * Configured with Jersey Valley's official store WhatsApp number (`01701454828`,
+ * international `wa.me` format `8801701454828`). May be overridden via the
+ * optional `NEXT_PUBLIC_WHATSAPP_NUMBER` environment variable.
  */
-export const STORE_WHATSAPP_NUMBER = "";
+const DEFAULT_STORE_WHATSAPP_NUMBER = "8801701454828";
+
+export const STORE_WHATSAPP_NUMBER =
+  process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.trim() ||
+  DEFAULT_STORE_WHATSAPP_NUMBER;
 
 /** Default message used outside product pages. */
 const DEFAULT_WHATSAPP_MESSAGE =
