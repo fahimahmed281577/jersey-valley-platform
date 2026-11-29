@@ -116,8 +116,16 @@ export function formatPaymentStatusLabel(
  * - In Demo Mode (`isDemoMode = true`), clearly labeled demo placeholders allow
  *   full end-to-end UI and validation testing without fabricating real numbers.
  */
+export type PaymentCmsOverrides = {
+  bkashNumber?: string;
+  bkashAccountType?: PaymentAccountType;
+  nagadNumber?: string;
+  nagadAccountType?: PaymentAccountType;
+};
+
 export function getAvailablePaymentMethods(
   isDemoMode: boolean,
+  cmsOverrides?: PaymentCmsOverrides,
 ): PaymentMethodConfig[] {
   const methods: PaymentMethodConfig[] = [
     {
@@ -129,9 +137,12 @@ export function getAvailablePaymentMethods(
     },
   ];
 
-  const bkashNumber = process.env.NEXT_PUBLIC_BKASH_NUMBER?.trim() ?? "";
+  const bkashNumber =
+    cmsOverrides?.bkashNumber?.trim() ||
+    process.env.NEXT_PUBLIC_BKASH_NUMBER?.trim() ||
+    "";
   const bkashType = normalizeAccountType(
-    process.env.NEXT_PUBLIC_BKASH_ACCOUNT_TYPE,
+    cmsOverrides?.bkashAccountType ?? process.env.NEXT_PUBLIC_BKASH_ACCOUNT_TYPE,
   );
   if (bkashNumber) {
     methods.push({
@@ -157,9 +168,12 @@ export function getAvailablePaymentMethods(
     });
   }
 
-  const nagadNumber = process.env.NEXT_PUBLIC_NAGAD_NUMBER?.trim() ?? "";
+  const nagadNumber =
+    cmsOverrides?.nagadNumber?.trim() ||
+    process.env.NEXT_PUBLIC_NAGAD_NUMBER?.trim() ||
+    "";
   const nagadType = normalizeAccountType(
-    process.env.NEXT_PUBLIC_NAGAD_ACCOUNT_TYPE,
+    cmsOverrides?.nagadAccountType ?? process.env.NEXT_PUBLIC_NAGAD_ACCOUNT_TYPE,
   );
   if (nagadNumber) {
     methods.push({

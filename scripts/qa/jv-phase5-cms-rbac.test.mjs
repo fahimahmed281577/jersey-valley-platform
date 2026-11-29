@@ -1,0 +1,345 @@
+/**
+ * PHASE 5 — STOREFRONT CMS & MULTI-MODERATOR RBAC QA SUITE
+ *
+ * Covers:
+ * 1. Permission registry: Owner holds ALL permissions; ASSIGNABLE_MODERATOR_PERMISSIONS
+ *    strictly excludes `team:manage`; `sanitizeModeratorPermissions` strips `team:manage`
+ *    and unknown strings.
+ * 2. Server-side API RBAC (`guardAdminApiPermission`):
+ *    - Moderator with only `orders:view` is blocked with HTTP 403 (`ADMIN_PERMISSION_DENIED`)
+ *      from `products:manage`, `cms:manage`, and `team:manage`.
+ *    - Owner passes all permission checks with zero database queries.
+ * 3. Instant moderator revocation (`resolveAdminActorFromToken`):
+ *    - Suspended moderator (`is_active: false`) returns 401 immediately.
+ *    - Stale `token_version` mismatch returns 401 immediately.
+ * 4. Storefront CMS graceful fallback (`fetchSiteSettings` + `mergeSiteSettingsConfig`):
+ *    - Returns complete, valid `DEFAULT_SITE_SETTINGS` when Supabase is unconfigured
+ *      or the `site_settings` table/row does not exist yet.
+ *    - Rejects unsafe non-HTTPS / `javascript:` image URLs during merge.
+ * 5. Salted `scrypt` + timing-safe verifier round-trip for moderator passwords.
+ * 6. SQL migration integrity (`supabase/migrations/20261129_phase5_cms_and_moderators.sql`)
+ *    verifies `site_settings`, `admin_moderators`, `site-assets` (no SVG), and schema reload.
+ */
+
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { createRunner, installFetchMock } from "./harness.mjs";
+
+const permissions = await import("@/lib/admin-permissions");
+const siteDefaults = await import("@/lib/site-settings-defaults");
+const siteSettingsService = await import("@/lib/server/site-settings-service");
+const moderatorsService = await import("@/lib/server/moderators-service");
+const rbac = await import("@/lib/server/admin/rbac");
+const session = await import("@/lib/server/admin/session");
+const values = await import("@/lib/server/admin/values");
+
+const runner = createRunner();
+const run = runner.test;
+
+const MOCK_OWNER = "phase5-owner";
+const MOCK_PASS = "phase5-owner-pass-2026!";
+const MOCK_HASH = values.deriveStoredValue(MOCK_PASS);
+const MOCK_SECRET = "p".repeat(48);
+const MOCK_ORIGIN = "https://admin.jerseyvalley.test";
+const MOCK_MOD_ID = "44444444-4444-4444-8444-444444444401";
+
+async function withPhase5Env(overrides, fn) {
+  const keys = [
+    "NODE_ENV",
+    "ADMIN_USERNAME",
+    "ADMIN_PASSWORD_HASH",
+    "ADMIN_SESSION_SECRET",
+    "ADMIN_TRUSTED_ORIGIN",
+    "ADMIN_WRITES_ENABLED",
+    "NEXT_PUBLIC_SUPABASE_URL",
+    "SUPABASE_SERVICE_ROLE_KEY",
+  ];
+  const prev = {};
+  for (const k of keys) prev[k] = process.env[k];
+
+  const base = {
+    NODE_ENV: "production",
+    ADMIN_USERNAME: MOCK_OWNER,
+    ADMIN_PASSWORD_HASH: MOCK_HASH,
+    ADMIN_SESSION_SECRET: MOCK_SECRET,
+    ADMIN_TRUSTED_ORIGIN: MOCK_ORIGIN,
+    ADMIN_WRITES_ENABLED: "true",
+    NEXT_PUBLIC_SUPABASE_URL: "https://phase5.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "sb_secret_phase5_test_key_000001",
+    ...overrides,
+  };
+  for (const [k, v] of Object.entries(base)) {
+    if (v === undefined) delete process.env[k];
+    else process.env[k] = v;
+  }
+
+  try {
+    return await fn();
+  } finally {
+    for (const k of keys) {
+      if (prev[k] === undefined) delete process.env[k];
+      else process.env[k] = prev[k];
+    }
+  }
+}
+
+await run("1. Permission registry strictly reserves team:manage for Owner and sanitizes moderator scopes", async () => {
+  assert.equal(
+    permissions.ASSIGNABLE_MODERATOR_PERMISSIONS.includes("team:manage"),
+    false,
+    "team:manage must never be assignable to moderators",
+  );
+  assert.equal(
+    permissions.ALL_ADMIN_PERMISSIONS.includes("team:manage"),
+    true,
+  );
+
+  // Sanitizer strips team:manage and unknown strings
+  const cleaned = permissions.sanitizeModeratorPermissions([
+    "orders:view",
+    "team:manage",
+    "unknown:perm",
+    "orders:view",
+  ]);
+  assert.deepEqual(cleaned, ["orders:view"]);
+
+  // Owner always has every permission
+  assert.equal(permissions.hasAdminPermission("owner", [], "team:manage"), true);
+  assert.equal(permissions.hasAdminPermission("owner", [], "cms:manage"), true);
+
+  // Moderator is strictly limited to granted permissions (never team:manage)
+  assert.equal(
+    permissions.hasAdminPermission("moderator", ["orders:view"], "orders:view"),
+    true,
+  );
+  assert.equal(
+    permissions.hasAdminPermission("moderator", ["orders:view"], "products:manage"),
+    false,
+  );
+  assert.equal(
+    permissions.hasAdminPermission("moderator", ["team:manage"], "team:manage"),
+    false,
+  );
+});
+
+await run("2. guardAdminApiPermission blocks unauthorized moderators with 403 and allows Owner with 0 DB queries", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    await withPhase5Env({}, async () => {
+      // Owner check -> 0 DB queries
+      const ownerFetchCalls = installFetchMock([]);
+      const ownerToken = session.createAdminSessionToken({
+        username: MOCK_OWNER,
+        signingKey: MOCK_SECRET,
+      });
+      const ownerReq = new Request(`${MOCK_ORIGIN}/api/admin/moderators`, {
+        method: "GET",
+        headers: { cookie: `${session.ADMIN_SESSION_COOKIE}=${ownerToken}` },
+      });
+      const ownerGuard = await rbac.guardAdminApiPermission(ownerReq, "team:manage");
+      assert.equal(ownerGuard.ok, true);
+      if (ownerGuard.ok) {
+        assert.equal(ownerGuard.actor.role, "owner");
+      }
+      assert.equal(ownerFetchCalls.length, 0, "Owner auth must make 0 DB calls");
+
+      // Moderator with only `orders:view` -> allowed for orders:view, 403 for products:manage / cms:manage / team:manage
+      installFetchMock([
+        {
+          match: (url) => url.includes("/rest/v1/admin_moderators?id=eq."),
+          respond: () => ({
+            status: 200,
+            body: [
+              {
+                id: MOCK_MOD_ID,
+                name: "Order Clerk",
+                email: "clerk@jerseyvalley.test",
+                permissions: ["orders:view"],
+                is_active: true,
+                token_version: 1,
+                created_at: "2026-11-29T00:00:00.000Z",
+                updated_at: "2026-11-29T00:00:00.000Z",
+                last_login_at: null,
+              },
+            ],
+          }),
+        },
+      ]);
+
+      const modToken = session.createAdminSessionToken({
+        username: moderatorsService.buildModeratorSessionSubject(MOCK_MOD_ID, 1),
+        signingKey: MOCK_SECRET,
+      });
+
+      const makeModReq = (url) =>
+        new Request(url, {
+          method: "GET",
+          headers: { cookie: `${session.ADMIN_SESSION_COOKIE}=${modToken}` },
+        });
+
+      const allowedRes = await rbac.guardAdminApiPermission(
+        makeModReq(`${MOCK_ORIGIN}/api/admin/orders`),
+        "orders:view",
+      );
+      assert.equal(allowedRes.ok, true);
+
+      for (const deniedPerm of ["products:manage", "cms:manage", "team:manage"]) {
+        const deniedRes = await rbac.guardAdminApiPermission(
+          makeModReq(`${MOCK_ORIGIN}/api/admin/restricted`),
+          deniedPerm,
+        );
+        assert.equal(deniedRes.ok, false);
+        if (!deniedRes.ok) {
+          assert.equal(deniedRes.response.status, 403);
+          const payload = await deniedRes.response.json();
+          assert.equal(payload.error, "ADMIN_PERMISSION_DENIED");
+        }
+      }
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+await run("3. Instant moderator revocation: suspended account or bumped token_version returns 401 immediately", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    await withPhase5Env({}, async () => {
+      const modTokenV1 = session.createAdminSessionToken({
+        username: moderatorsService.buildModeratorSessionSubject(MOCK_MOD_ID, 1),
+        signingKey: MOCK_SECRET,
+      });
+
+      // Case A: Suspended (`is_active: false`)
+      installFetchMock([
+        {
+          match: (url) => url.includes("/rest/v1/admin_moderators?id=eq."),
+          respond: () => ({
+            status: 200,
+            body: [
+              {
+                id: MOCK_MOD_ID,
+                name: "Suspended Mod",
+                email: "suspended@jerseyvalley.test",
+                permissions: ["orders:view"],
+                is_active: false,
+                token_version: 1,
+                created_at: "2026-11-29T00:00:00.000Z",
+                updated_at: "2026-11-29T00:00:00.000Z",
+              },
+            ],
+          }),
+        },
+      ]);
+      const suspendedResult = await rbac.resolveAdminActorFromToken(modTokenV1);
+      assert.equal(suspendedResult.ok, false);
+      if (!suspendedResult.ok) {
+        assert.equal(suspendedResult.status, 401);
+      }
+
+      // Case B: Active, but `token_version` bumped to 2 after password reset
+      installFetchMock([
+        {
+          match: (url) => url.includes("/rest/v1/admin_moderators?id=eq."),
+          respond: () => ({
+            status: 200,
+            body: [
+              {
+                id: MOCK_MOD_ID,
+                name: "Reset Mod",
+                email: "reset@jerseyvalley.test",
+                permissions: ["orders:view"],
+                is_active: true,
+                token_version: 2,
+                created_at: "2026-11-29T00:00:00.000Z",
+                updated_at: "2026-11-29T00:00:00.000Z",
+              },
+            ],
+          }),
+        },
+      ]);
+      const staleVersionResult = await rbac.resolveAdminActorFromToken(modTokenV1);
+      assert.equal(staleVersionResult.ok, false);
+      if (!staleVersionResult.ok) {
+        assert.equal(staleVersionResult.status, 401);
+      }
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+await run("4. Storefront CMS gracefully falls back to defaults when DB is unconfigured or table missing, and strips unsafe URLs", async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    // Unconfigured Supabase -> returns defaults with 0 fetch calls
+    await withPhase5Env(
+      { NEXT_PUBLIC_SUPABASE_URL: undefined, SUPABASE_SERVICE_ROLE_KEY: undefined },
+      async () => {
+        const calls = installFetchMock([]);
+        const settings = await siteSettingsService.fetchSiteSettings();
+        assert.equal(calls.length, 0);
+        assert.equal(settings.branding.brandName, "JERSEY VALLEY");
+        assert.equal(settings.operations.sizeGuideRows.length, 5);
+      },
+    );
+
+    // Table not migrated yet (404 / PGRST205) -> still returns valid defaults
+    await withPhase5Env({}, async () => {
+      installFetchMock([
+        {
+          match: (url) => url.includes("/rest/v1/site_settings"),
+          respond: () => ({
+            status: 404,
+            body: { code: "PGRST205", message: "Could not find the table" },
+          }),
+        },
+      ]);
+      const settings = await siteSettingsService.fetchSiteSettings();
+      assert.equal(settings.homepage.retroImageUrl, "/images/retro-showcase.jpg");
+    });
+
+    // Unsafe URLs rejected by sanitizer
+    const merged = siteDefaults.mergeSiteSettingsConfig({
+      branding: {
+        logoUrl: "javascript:alert(1)",
+        brandName: "CUSTOM VALLEY",
+      },
+      homepage: {
+        retroImageUrl: "http://insecure.example/evil.png",
+      },
+    });
+    assert.equal(merged.branding.logoUrl, null);
+    assert.equal(merged.branding.brandName, "CUSTOM VALLEY");
+    assert.equal(merged.homepage.retroImageUrl, "/images/retro-showcase.jpg");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+await run("5. Moderator password hashing uses salted scrypt with timing-safe verification", async () => {
+  const h1 = values.deriveStoredValue("ModPass2026!");
+  const h2 = values.deriveStoredValue("ModPass2026!");
+  assert.notEqual(h1, h2, "each password hash must use a unique random salt");
+  assert.match(h1, /^scrypt\$/);
+  assert.equal(values.verifyStoredValue("ModPass2026!", h1), true);
+  assert.equal(values.verifyStoredValue("WrongPass!", h1), false);
+});
+
+await run("6. Phase 5 SQL migration creates site_settings, admin_moderators, and safe site-assets bucket (no SVG)", async () => {
+  const sql = readFileSync(
+    path.join(
+      process.cwd(),
+      "supabase/migrations/20261129_phase5_cms_and_moderators.sql",
+    ),
+    "utf8",
+  );
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.site_settings/i);
+  assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.admin_moderators/i);
+  assert.match(sql, /'site-assets'/);
+  assert.equal(sql.includes("image/svg+xml"), false, "SVG uploads must remain disallowed");
+  assert.match(sql, /NOTIFY pgrst, 'reload schema'/i);
+});
+
+runner.summary("Phase 5 — Storefront CMS & Multi-Moderator RBAC");

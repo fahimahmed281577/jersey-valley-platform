@@ -2,6 +2,13 @@ import "server-only";
 
 import { PRODUCT_SIZES, type ProductSize } from "@/lib/brand";
 import { getDeliveryZoneLabel, isValidDeliveryZone } from "@/lib/delivery";
+import {
+  isManualMfsMethod,
+  isValidPaymentMethod,
+  isValidPaymentStatus,
+  type PaymentMethodCode,
+  type PaymentStatus,
+} from "@/lib/payment-config";
 import { requireAdminPanelAccess } from "@/lib/server/admin/page-guard";
 import {
   logSupabaseDiagnostic,
@@ -71,6 +78,8 @@ type RawRecentOrderRow = {
   customer_name: unknown;
   order_phone: unknown;
   delivery_zone: unknown;
+  payment_method?: unknown;
+  payment_status?: unknown;
   total_bdt: unknown;
   status: unknown;
   stock_deducted: unknown;
@@ -252,6 +261,17 @@ export function mapRecentOrderRows(
       continue;
     }
 
+    const rawMethod = cleanStr(row.payment_method);
+    const paymentMethod: PaymentMethodCode = isValidPaymentMethod(rawMethod)
+      ? rawMethod
+      : "COD";
+    const rawPayStatus = cleanStr(row.payment_status);
+    const paymentStatus: PaymentStatus = isValidPaymentStatus(rawPayStatus)
+      ? rawPayStatus
+      : isManualMfsMethod(paymentMethod)
+        ? "pending_verification"
+        : "unpaid";
+
     recentOrders.push({
       id,
       orderNumber,
@@ -262,6 +282,8 @@ export function mapRecentOrderRows(
       totalBDT,
       status,
       stockDeducted: row.stock_deducted === true,
+      paymentMethod,
+      paymentStatus,
       createdAt,
     });
   }
@@ -593,7 +615,7 @@ export async function fetchAdminDashboardOverview(): Promise<AdminDashboardResul
       { headers: EXACT_COUNT_HEADERS },
     ),
     supabaseRestRequest<RawRecentOrderRow[]>(
-      `orders?select=id,order_number,customer_name,order_phone,delivery_zone,total_bdt,status,stock_deducted,created_at&order=created_at.desc,id.desc&limit=${RECENT_ORDERS_LIMIT}`,
+      `orders?select=id,order_number,customer_name,order_phone,delivery_zone,payment_method,total_bdt,status,stock_deducted,created_at&order=created_at.desc,id.desc&limit=${RECENT_ORDERS_LIMIT}`,
     ),
     fetchDeliveredOrdersPaginatedSummary(),
   ]);

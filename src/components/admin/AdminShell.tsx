@@ -5,6 +5,8 @@ import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 
 export type AdminShellProps = {
   writesEnabled: boolean;
+  role?: "owner" | "moderator";
+  permissions?: readonly string[];
   children: ReactNode;
 };
 
@@ -15,11 +17,16 @@ export type AdminShellProps = {
  * session verification succeeds. Receives boolean operational flags only —
  * never secrets, verifiers, or raw session tokens.
  */
-export function AdminShell({ writesEnabled, children }: AdminShellProps) {
+export function AdminShell({
+  writesEnabled,
+  role = "owner",
+  permissions,
+  children,
+}: AdminShellProps) {
   return (
     <div className="min-h-screen w-full bg-bone text-ink">
-      <AdminSidebar writesEnabled={writesEnabled} />
-      <AdminMobileNav writesEnabled={writesEnabled} />
+      <AdminSidebar writesEnabled={writesEnabled} role={role} permissions={permissions} />
+      <AdminMobileNav writesEnabled={writesEnabled} role={role} permissions={permissions} />
 
       <div className="flex min-h-screen min-w-0 flex-col lg:pl-64">
         {/* Desktop Top Operational Strip */}
@@ -30,7 +37,11 @@ export function AdminShell({ writesEnabled, children }: AdminShellProps) {
               Jersey Valley · Private Operator Console
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <AdminStatusBadge
+              label={role === "owner" ? "OWNER" : "MODERATOR"}
+              tone={role === "owner" ? "cyan" : "neutral"}
+            />
             <AdminStatusBadge
               label={
                 writesEnabled

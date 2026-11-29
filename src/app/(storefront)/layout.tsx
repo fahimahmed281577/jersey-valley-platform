@@ -7,6 +7,7 @@ import { CartProvider } from "@/components/cart/CartProvider";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { IntroLoaderOverlay } from "@/components/intro/IntroLoaderOverlay";
 import { SmoothScrollProvider } from "@/components/storefront/SmoothScrollProvider";
+import { SiteSettingsProvider } from "@/components/storefront/SiteSettingsProvider";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { MetaPixel } from "@/components/analytics/MetaPixel";
 import { WhatsAppFloat } from "@/components/support/WhatsAppFloat";
@@ -15,6 +16,7 @@ import {
   HOME_TITLE,
   resolveStorefrontRobots,
 } from "@/lib/seo-metadata";
+import { fetchSiteSettings } from "@/lib/server/site-settings-service";
 import { resolveMetadataBase } from "@/lib/site-url";
 
 /** Fonts are the Phase 1 design-system font pairing (owner decision): Anton
@@ -58,7 +60,13 @@ export const viewport: Viewport = {
  */
 const INTRO_SESSION_GATE_SCRIPT = `try{if(sessionStorage.getItem("jv-intro-shown")==="1"){document.documentElement.dataset.jvIntro="skip"}}catch(e){}`;
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const siteSettings = await fetchSiteSettings();
+
   return (
     // suppressHydrationWarning: the inline intro-gate script below sets
     // `data-jv-intro` on <html> BEFORE hydration (pre-paint CSS skip), so the
@@ -73,21 +81,23 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: INTRO_SESSION_GATE_SCRIPT }} />
       </head>
       <body className="min-h-0 bg-paper text-ink font-sans antialiased">
-        <MotionProvider>
-          <IntroLoaderOverlay />
-          <CartProvider>
-            <SmoothScrollProvider>
-              <div className="flex min-h-screen flex-col">
-                <Header />
-                <main className="flex-1">{children}</main>
-                <Footer />
-              </div>
-            <CartDrawer />
-            <WhatsAppFloat />
-            <MetaPixel />
-          </SmoothScrollProvider>
-        </CartProvider>
-        </MotionProvider>
+        <SiteSettingsProvider settings={siteSettings}>
+          <MotionProvider>
+            <IntroLoaderOverlay />
+            <CartProvider>
+              <SmoothScrollProvider>
+                <div className="flex min-h-screen flex-col">
+                  <Header />
+                  <main className="flex-1">{children}</main>
+                  <Footer />
+                </div>
+                <CartDrawer />
+                <WhatsAppFloat />
+                <MetaPixel />
+              </SmoothScrollProvider>
+            </CartProvider>
+          </MotionProvider>
+        </SiteSettingsProvider>
       </body>
     </html>
   );

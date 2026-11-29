@@ -204,7 +204,7 @@ export function AdminLoginForm({ adminConfigured }: AdminLoginFormProps) {
           htmlFor="admin-username"
           className="text-sm font-semibold text-ink"
         >
-          Operator Username
+          Username or Email
         </label>
         <input
           id="admin-username"
@@ -219,7 +219,7 @@ export function AdminLoginForm({ adminConfigured }: AdminLoginFormProps) {
           disabled={!adminConfigured || submitting || isLockedByCooldown}
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          placeholder="Enter operator username"
+          placeholder="Enter username or email"
           className="h-11 w-full rounded-md border border-line-strong bg-white px-3.5 text-base text-ink placeholder:text-placeholder focus:border-accent-text focus:outline-none focus:ring-2 focus:ring-accent-text disabled:cursor-not-allowed disabled:bg-bone disabled:opacity-65"
         />
       </div>

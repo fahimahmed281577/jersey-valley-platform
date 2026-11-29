@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { PRODUCT_SIZES } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 import { acquireScrollLock, releaseScrollLock } from "@/lib/scroll-lock";
+import { useSiteSettings } from "@/components/storefront/SiteSettingsProvider";
 
 type UnitMode = "cm" | "in";
 
@@ -44,8 +45,22 @@ export type SizeGuideModalProps = {
  *   Esc to close, close button auto-focused.
  */
 export function SizeGuideModal({ open, onClose }: SizeGuideModalProps) {
-  const [unit, setUnit] = useState<UnitMode>("cm");
+  const [unit, setUnit] = useState<UnitMode>("in");
   const closeRef = useRef<HTMLButtonElement>(null);
+  const siteSettings = useSiteSettings();
+  const cmsRowsBySize = new Map(
+    siteSettings.operations.sizeGuideRows.map((row) => [row.size, row]),
+  );
+
+  function formatMeasurement(rawInches: string | undefined): string {
+    if (!rawInches) return `TBC (${unitLabel})`;
+    const num = Number(rawInches);
+    if (!Number.isFinite(num) || num <= 0) return rawInches;
+    if (unit === "cm") {
+      return `${Math.round(num * 2.54)} cm`;
+    }
+    return `${rawInches}"`;
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -157,26 +172,11 @@ export function SizeGuideModal({ open, onClose }: SizeGuideModalProps) {
                 </div>
               </div>
 
-              {/* Fit callout note (Phase 2) */}
+              {/* Fit callout note (CMS-editable) */}
               <div className="mt-4 rounded-xl border border-cyan/35 bg-cyan/10 p-3.5">
                 <p className="border-l-2 border-cyan pl-3 text-xs font-medium leading-relaxed text-ink">
                   <strong className="font-bold text-ink">Fit Guide:</strong>{" "}
-                  Player Version kits are cut for an{" "}
-                  <span className="font-bold text-ink">athletic slim fit</span>.
-                  Between sizes, or if you prefer a relaxed everyday fit, size
-                  up. Fan versions run true to size.
-                </p>
-              </div>
-
-              {/* Explicit TBC disclosure banner */}
-              <div className="mt-3 rounded-xl border border-line/50 bg-bone/70 p-3.5">
-                <p className="border-l-2 border-line-strong pl-3 text-xs font-medium leading-relaxed text-ink-soft">
-                  <strong className="font-bold text-ink">TBC Notice:</strong> Actual
-                  garment measurement values have not yet been provided. All cells
-                  below display clearly marked{" "}
-                  <span className="font-bold text-ink">TBC ({unitLabel})</span>{" "}
-                  placeholders. Verified garment measurements will be added once
-                  physical studio specifications are confirmed.
+                  {siteSettings.operations.sizeGuideFitNote}
                 </p>
               </div>
 
@@ -203,31 +203,36 @@ export function SizeGuideModal({ open, onClose }: SizeGuideModalProps) {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line/35 bg-white">
-                    {PRODUCT_SIZES.map((sz, idx) => (
-                      <tr
-                        key={sz}
-                        className={idx % 2 === 1 ? "bg-bone/35" : "bg-white"}
-                      >
-                        <th
-                          scope="row"
-                          className="px-3.5 py-3 font-bold text-ink"
+                    {PRODUCT_SIZES.map((sz, idx) => {
+                      const cmsRow = cmsRowsBySize.get(
+                        sz as "S" | "M" | "L" | "XL" | "XXL",
+                      );
+                      return (
+                        <tr
+                          key={sz}
+                          className={idx % 2 === 1 ? "bg-bone/35" : "bg-white"}
                         >
-                          {sz}
-                        </th>
-                        <td className="px-3.5 py-3 font-medium text-muted">
-                          TBC ({unitLabel})
-                        </td>
-                        <td className="px-3.5 py-3 font-medium text-muted">
-                          TBC ({unitLabel})
-                        </td>
-                        <td className="px-3.5 py-3 font-medium text-muted">
-                          TBC ({unitLabel})
-                        </td>
-                        <td className="px-3.5 py-3 font-medium text-muted">
-                          TBC ({unitLabel})
-                        </td>
-                      </tr>
-                    ))}
+                          <th
+                            scope="row"
+                            className="px-3.5 py-3 font-bold text-ink"
+                          >
+                            {sz}
+                          </th>
+                          <td className="px-3.5 py-3 font-medium text-ink">
+                            {formatMeasurement(cmsRow?.chestInches)}
+                          </td>
+                          <td className="px-3.5 py-3 font-medium text-ink">
+                            {formatMeasurement(cmsRow?.lengthInches)}
+                          </td>
+                          <td className="px-3.5 py-3 font-medium text-muted">
+                            TBC ({unitLabel})
+                          </td>
+                          <td className="px-3.5 py-3 font-medium text-muted">
+                            TBC ({unitLabel})
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

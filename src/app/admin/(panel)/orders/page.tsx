@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { AdminAccessDenied } from "@/components/admin/AdminAccessDenied";
 import { AdminDataUnavailablePanel } from "@/components/admin/AdminDataUnavailablePanel";
 import { AdminOrdersLedger } from "@/components/admin/AdminOrdersLedger";
 import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 import { fetchAdminOrdersList } from "@/lib/server/admin/orders-service";
-import { requireAdminPanelAccess } from "@/lib/server/admin/page-guard";
+import { requireAdminPermission } from "@/lib/server/admin/rbac";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,16 @@ type AdminOrdersPageProps = {
 export default async function AdminOrdersPage({
   searchParams,
 }: AdminOrdersPageProps) {
-  const { writesEnabled } = await requireAdminPanelAccess();
+  const gate = await requireAdminPermission("orders:view");
+  if (!gate.allowed) {
+    return (
+      <AdminAccessDenied
+        requiredPermission="View Orders"
+        fallbackHref={gate.firstAllowedRoute}
+      />
+    );
+  }
+  const { writesEnabled } = gate;
   const resolvedParams = await searchParams;
   const result = await fetchAdminOrdersList(resolvedParams);
 

@@ -10,6 +10,7 @@ import { RetroSpotlight } from "@/components/home/RetroSpotlight";
 import { WhySection } from "@/components/home/WhySection";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { buildHomepageMetadata } from "@/lib/seo-metadata";
+import { fetchSiteSettings } from "@/lib/server/site-settings-service";
 import {
   buildOrganizationJsonLd,
   buildWebSiteJsonLd,
@@ -27,12 +28,14 @@ export function generateMetadata(): Metadata {
   return buildHomepageMetadata();
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  const siteSettings = await fetchSiteSettings();
+
   return (
     <>
       <JsonLd data={buildOrganizationJsonLd()} />
       <JsonLd data={buildWebSiteJsonLd()} />
-      <Reveal><Hero /></Reveal>
+      <Reveal><Hero cms={siteSettings.homepage} /></Reveal>
       <Reveal delay={80}><CategorySection /></Reveal>
       {/* Catalogue sections stream in over a pulsing shimmer skeleton while
           the live Supabase query resolves. */}
@@ -46,7 +49,7 @@ export default function HomePage() {
           <NewArrivalsSection />
         </Suspense>
       </Reveal>
-      <Reveal delay={320}><RetroSpotlight /></Reveal>
+      <Reveal delay={320}><RetroSpotlight cms={siteSettings.homepage} /></Reveal>
       <Reveal delay={400}><WhySection /></Reveal>
     </>
   );

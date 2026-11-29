@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 
 export type AdminProductCreatePanelProps = {
   writesEnabled: boolean;
+  initialOpen?: boolean;
 };
 
 function toSlug(name: string): string {
@@ -18,9 +19,10 @@ function toSlug(name: string): string {
 
 export function AdminProductCreatePanel({
   writesEnabled,
+  initialOpen = false,
 }: AdminProductCreatePanelProps) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen && writesEnabled);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});

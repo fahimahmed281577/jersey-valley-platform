@@ -54,6 +54,8 @@ export type AdminRecentOrderRow = {
   totalBDT: number;
   status: OrderStatus;
   stockDeducted: boolean;
+  paymentMethod?: PaymentMethodCode;
+  paymentStatus?: PaymentStatus;
   createdAt: string;
 };
 

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AdminAccessDenied } from "@/components/admin/AdminAccessDenied";
 import { AdminDataUnavailablePanel } from "@/components/admin/AdminDataUnavailablePanel";
 import { AdminProductDetailView } from "@/components/admin/AdminProductDetailView";
 import { AdminProductEditorPanel } from "@/components/admin/AdminProductEditorPanel";
@@ -7,6 +8,7 @@ import { AdminProductGalleryManager } from "@/components/admin/AdminProductGalle
 import { AdminProductStorageCleanupPanel } from "@/components/admin/AdminProductStorageCleanupPanel";
 import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 import { requireAdminPanelAccess } from "@/lib/server/admin/page-guard";
+import { requireAdminPermission } from "@/lib/server/admin/rbac";
 import { fetchAdminProductDetail } from "@/lib/server/admin/products-service";
 import { fetchAdminProductPhaseAMetadata } from "@/lib/server/admin/products-write-service";
 import { listProductStorageCleanupJobs } from "@/lib/server/admin/storage-cleanup-service";
@@ -25,6 +27,15 @@ export default async function AdminProductDetailPage({
   params,
 }: AdminProductDetailPageProps) {
   const { writesEnabled } = await requireAdminPanelAccess();
+  const gate = await requireAdminPermission("products:manage");
+  if (!gate.allowed) {
+    return (
+      <AdminAccessDenied
+        requiredPermission="Manage Products"
+        fallbackHref={gate.firstAllowedRoute}
+      />
+    );
+  }
   const { id } = await params;
   const result = await fetchAdminProductDetail(id);
 

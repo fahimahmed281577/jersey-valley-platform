@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { AdminAccessDenied } from "@/components/admin/AdminAccessDenied";
 import { AdminDataUnavailablePanel } from "@/components/admin/AdminDataUnavailablePanel";
 import { AdminInventoryOverview } from "@/components/admin/AdminInventoryOverview";
 import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 import { fetchAdminInventoryOverview } from "@/lib/server/admin/inventory-service";
-import { requireAdminPanelAccess } from "@/lib/server/admin/page-guard";
+import { requireAdminPermission } from "@/lib/server/admin/rbac";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,16 @@ type AdminInventoryPageProps = {
 export default async function AdminInventoryPage({
   searchParams,
 }: AdminInventoryPageProps) {
-  const { writesEnabled } = await requireAdminPanelAccess();
+  const gate = await requireAdminPermission("products:view");
+  if (!gate.allowed) {
+    return (
+      <AdminAccessDenied
+        requiredPermission="View Products & Inventory"
+        fallbackHref={gate.firstAllowedRoute}
+      />
+    );
+  }
+  const { writesEnabled } = gate;
   const resolvedParams = await searchParams;
   const result = await fetchAdminInventoryOverview(resolvedParams);
 

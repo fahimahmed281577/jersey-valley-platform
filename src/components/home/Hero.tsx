@@ -8,6 +8,10 @@ import { ImageSettle } from "@/components/motion/ImageSettle";
 import { BreathingGlow } from "@/components/motion/BreathingGlow";
 import { SectionDash } from "@/components/motion/SectionDash";
 import { HeroSlideDots } from "@/components/motion/HeroSlideDots";
+import {
+  DEFAULT_SITE_SETTINGS,
+  type SiteSettingsConfig,
+} from "@/lib/site-settings-defaults";
 
 function ArrowRight({ className }: { className?: string }) {
   return (
@@ -40,7 +44,12 @@ const HERO_SLIDE_COUNT = 1;
  * right wearing an abstract custom Jersey Valley kit, seamlessly blended into
  * the dark Storm Green stadium atmosphere with cyan stadium lighting.
  */
-export function Hero() {
+export function Hero({
+  cms = DEFAULT_SITE_SETTINGS.homepage,
+}: {
+  cms?: SiteSettingsConfig["homepage"];
+}) {
+  const heroImageSrc = cms.heroImageUrl || "/images/hero-player.jpg";
   return (
     <section
       aria-labelledby="hero-heading"
@@ -84,7 +93,7 @@ export function Hero() {
       >
         <ImageSettle className="absolute inset-0" delay={0.2}>
           <Image
-            src="/images/hero-player.jpg"
+            src={heroImageSrc}
             alt=""
             fill
             priority
@@ -120,8 +129,8 @@ export function Hero() {
               id="hero-heading"
               className="font-display text-[clamp(3.6rem,9.2vw,7.6rem)] uppercase leading-[0.88] tracking-[-0.02em] text-white -skew-x-6"
               lines={[
-                { text: "WEAR YOUR" },
-                { text: "IDENTITY.", className: "text-cyan" },
+                { text: cms.heroHeadlineLine1 },
+                { text: cms.heroHeadlineLine2, className: "text-cyan" },
               ]}
               delay={0.08}
               stagger={0.1}
@@ -132,7 +141,7 @@ export function Hero() {
                 Represent your colours. Own your game.
               </p>
               <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-white/75 sm:text-base">
-                Football jerseys in Bangladesh — club football jerseys, national team jerseys, and retro football kits with Cash on Delivery nationwide.
+                {cms.heroSubtitle}
               </p>
             </FadeUp>
 
@@ -146,7 +155,7 @@ export function Hero() {
                     size="lg"
                     className="h-13 w-full px-8 text-sm font-bold uppercase tracking-[0.08em] sm:w-auto sm:text-base"
                   >
-                    <span>EXPLORE COLLECTION</span>
+                    <span>{cms.heroPrimaryCta}</span>
                     <ArrowRight className="h-4 w-4 shrink-0" />
                   </ButtonLink>
                   <span aria-hidden="true" className="jv-sheen__beam" />
@@ -157,7 +166,7 @@ export function Hero() {
                   size="lg"
                   className="h-13 w-full border-white/60 px-8 text-sm font-bold uppercase tracking-[0.08em] sm:w-auto sm:text-base"
                 >
-                  DISCOVER YOUR JERSEY
+                  {cms.heroSecondaryCta}
                 </ButtonLink>
               </div>
             </FadeUp>
@@ -173,7 +182,7 @@ export function Hero() {
         <Parallax offset={40} className="relative aspect-[16/13] w-full sm:aspect-[16/11]">
           <ImageSettle className="absolute inset-0" delay={0.2}>
             <Image
-              src="/images/hero-player.jpg"
+              src={heroImageSrc}
               alt="Footballer wearing an abstract custom Jersey Valley kit in a night stadium illuminated by cyan floodlights"
               fill
               priority

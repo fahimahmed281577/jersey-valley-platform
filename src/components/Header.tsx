@@ -10,6 +10,7 @@ import {
   useScroll,
 } from "framer-motion";
 import { useCart } from "@/components/cart/CartProvider";
+import { useSiteSettings } from "@/components/storefront/SiteSettingsProvider";
 import { SearchOverlay } from "@/components/search/SearchOverlay";
 import { ScrollProgressHairline } from "@/components/motion/ScrollProgressHairline";
 import {
@@ -306,6 +307,7 @@ function MobileNavLinksWithSearch({
 
 export function Header() {
   const pathname = usePathname() ?? "/";
+  const siteSettings = useSiteSettings();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -329,6 +331,12 @@ export function Header() {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [menuOpen, closeMenu]);
 
+  const showAnnouncement =
+    siteSettings.branding.announcementEnabled &&
+    siteSettings.branding.announcementText.trim().length > 0;
+  const customLogoUrl = siteSettings.branding.logoUrl;
+  const brandWords = siteSettings.branding.brandName.trim().split(/\s+/);
+
   return (
     <header
       className={cn(
@@ -338,6 +346,11 @@ export function Header() {
           : "border-white/[0.06] bg-[#07181E]",
       )}
     >
+      {showAnnouncement ? (
+        <div className="bg-cyan px-4 py-1.5 text-center text-[11px] font-bold uppercase tracking-[0.12em] text-storm">
+          {siteSettings.branding.announcementText}
+        </div>
+      ) : null}
       <div
         className={cn(
           "mx-auto flex w-full max-w-[var(--layout-max)] items-center justify-between gap-4 px-4 transition-[height] duration-300 ease-out sm:px-8 lg:px-12",
@@ -349,15 +362,26 @@ export function Header() {
           className="group flex shrink-0 items-center gap-2.5 transition-opacity duration-200 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan focus-visible:rounded-xs"
           aria-label="Jersey Valley — home"
         >
-          <JVLogoMark className="h-7 w-9 shrink-0 transition-transform duration-200 group-hover:scale-[1.04]" />
-          <span
-            aria-hidden="true"
-            className="h-5 w-px shrink-0 bg-white/15"
-          />
-          <span className="flex flex-col font-display text-[15px] uppercase leading-[0.88] tracking-[0.04em] text-white -skew-x-6">
-            <span>JERSEY</span>
-            <span>VALLEY</span>
-          </span>
+          {customLogoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={customLogoUrl}
+              alt={siteSettings.branding.brandName}
+              className="h-8 max-w-[132px] object-contain"
+            />
+          ) : (
+            <>
+              <JVLogoMark className="h-7 w-9 shrink-0 transition-transform duration-200 group-hover:scale-[1.04]" />
+              <span
+                aria-hidden="true"
+                className="h-5 w-px shrink-0 bg-white/15"
+              />
+              <span className="flex flex-col font-display text-[15px] uppercase leading-[0.88] tracking-[0.04em] text-white -skew-x-6">
+                <span>{brandWords[0] ?? "JERSEY"}</span>
+                <span>{brandWords.slice(1).join(" ") || "VALLEY"}</span>
+              </span>
+            </>
+          )}
         </Link>
 
         <nav aria-label="Primary" className="hidden items-center gap-7 lg:flex">

@@ -14,6 +14,8 @@ import { AdminLogoutButton } from "@/components/admin/AdminLogoutButton";
 
 export type AdminMobileNavProps = {
   writesEnabled: boolean;
+  role?: "owner" | "moderator";
+  permissions?: readonly string[];
 };
 
 const DRAWER_ID = "admin-mobile-drawer";
@@ -89,8 +91,30 @@ function isDesktopViewport(): boolean {
   );
 }
 
-export function AdminMobileNav({ writesEnabled }: AdminMobileNavProps) {
+export function AdminMobileNav({
+  writesEnabled,
+  role = "owner",
+  permissions,
+}: AdminMobileNavProps) {
   const pathname = usePathname() ?? "/admin";
+  const visibleNavItems = ADMIN_NAV_ITEMS.filter((item) => {
+    if (role === "owner" || !permissions) return true;
+    if (item.id === "overview") return permissions.includes("dashboard:view");
+    if (item.id === "orders") {
+      return (
+        permissions.includes("orders:view") ||
+        permissions.includes("orders:manage")
+      );
+    }
+    if (item.id === "products" || item.id === "inventory") {
+      return (
+        permissions.includes("products:view") ||
+        permissions.includes("products:manage")
+      );
+    }
+    if (item.id === "settings") return permissions.includes("cms:manage");
+    return false;
+  });
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -333,30 +357,66 @@ export function AdminMobileNav({ writesEnabled }: AdminMobileNavProps) {
                 JV ADMIN
               </span>
             </Link>
-            <span aria-hidden="true" className="text-white/35">
+            <span aria-hidden="true" className="text-white/35 md:hidden">
               /
             </span>
-            <span className="truncate text-xs font-semibold uppercase tracking-[var(--tracking-wide-caps)] text-cyan">
+            <span className="truncate text-xs font-semibold uppercase tracking-[var(--tracking-wide-caps)] text-cyan md:hidden">
               {sectionLabel}
             </span>
           </div>
 
-          <button
-            ref={triggerRef}
-            type="button"
-            aria-label={
-              drawerOpen
-                ? "Close admin navigation menu"
-                : "Open admin navigation menu"
-            }
-            aria-haspopup="dialog"
-            aria-expanded={drawerOpen}
-            aria-controls={DRAWER_ID}
-            onClick={(event) =>
-              drawerOpen ? closeDrawer(true) : openDrawer(event.currentTarget)
-            }
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-white/20 text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan"
+          {/* Inline Tablet Navigation (md..lg-1) */}
+          <nav
+            aria-label="Admin workspace"
+            className="hidden items-center gap-1 md:flex"
           >
+            {visibleNavItems.filter((item) => item.enabled).map((item) => {
+              const active = isAdminNavItemActive(item.href, pathname);
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "rounded-md px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
+                    active
+                      ? "bg-cyan text-storm"
+                      : "text-white/80 hover:bg-white/10 hover:text-white",
+                  )}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden items-center gap-1 rounded-md border border-white/20 px-2.5 py-1.5 text-xs font-semibold text-white/85 transition-colors hover:border-cyan hover:text-cyan focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan md:inline-flex"
+            >
+              <span>View Storefront</span>
+              <span aria-hidden="true">↗</span>
+            </Link>
+
+            <button
+              ref={triggerRef}
+              type="button"
+              aria-label={
+                drawerOpen
+                  ? "Close admin navigation menu"
+                  : "Open admin navigation menu"
+              }
+              aria-haspopup="dialog"
+              aria-expanded={drawerOpen}
+              aria-controls={DRAWER_ID}
+              onClick={(event) =>
+                drawerOpen ? closeDrawer(true) : openDrawer(event.currentTarget)
+              }
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-white/20 text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan md:hidden"
+            >
             <svg
               aria-hidden="true"
               viewBox="0 0 24 24"
@@ -370,6 +430,7 @@ export function AdminMobileNav({ writesEnabled }: AdminMobileNavProps) {
               <path d="M4 7h16M4 12h16M4 17h16" />
             </svg>
           </button>
+          </div>
         </div>
       </header>
 

@@ -8,6 +8,8 @@ import {
 import { checkMutationOrigin } from "@/lib/server/admin/guard";
 import { getAdminClientIdentity } from "@/lib/server/admin/rate-limit";
 import { attemptAdminLogin } from "@/lib/server/admin/login-service";
+import { attemptModeratorLogin } from "@/lib/server/moderators-service";
+import { isSupabaseConfigured } from "@/lib/supabase/server";
 import {
   ADMIN_MAX_BODY_BYTES,
   jsonError,
@@ -100,11 +102,24 @@ export async function POST(request: Request): Promise<Response> {
 
     const identity = getAdminClientIdentity(request);
 
-    const result = attemptAdminLogin({
+    let result = attemptAdminLogin({
       username: normalizedUsername,
       password: body.value.password,
       ip: identity.key,
     });
+
+    // If Owner credentials did not match (401) and Supabase is configured,
+    // attempt active Moderator login (scrypt + timingSafeEqual).
+    if (!result.ok && result.status === 401 && isSupabaseConfigured()) {
+      const modResult = await attemptModeratorLogin({
+        email: normalizedUsername,
+        password: body.value.password,
+        ip: identity.key,
+      });
+      if (modResult.ok) {
+        result = modResult;
+      }
+    }
 
     if (!result.ok) {
       if (result.status === 429) {

@@ -6,16 +6,53 @@ import { cn } from "@/lib/cn";
 import {
   ADMIN_NAV_ITEMS,
   isAdminNavItemActive,
+  type AdminNavItem,
 } from "@/lib/admin-nav";
 import { AdminBrandMark, AdminNavIcon } from "@/components/admin/AdminIcons";
 import { AdminLogoutButton } from "@/components/admin/AdminLogoutButton";
 
 export type AdminSidebarProps = {
   writesEnabled: boolean;
+  role?: "owner" | "moderator";
+  permissions?: readonly string[];
 };
 
-export function AdminSidebar({ writesEnabled }: AdminSidebarProps) {
+function canViewAdminNavItem(
+  item: AdminNavItem,
+  role: "owner" | "moderator",
+  permissions?: readonly string[],
+): boolean {
+  if (role === "owner" || !permissions) return true;
+  switch (item.id) {
+    case "overview":
+      return permissions.includes("dashboard:view");
+    case "orders":
+      return (
+        permissions.includes("orders:view") ||
+        permissions.includes("orders:manage")
+      );
+    case "products":
+    case "inventory":
+      return (
+        permissions.includes("products:view") ||
+        permissions.includes("products:manage")
+      );
+    case "settings":
+      return permissions.includes("cms:manage");
+    default:
+      return false;
+  }
+}
+
+export function AdminSidebar({
+  writesEnabled,
+  role = "owner",
+  permissions,
+}: AdminSidebarProps) {
   const pathname = usePathname() ?? "/admin";
+  const visibleItems = ADMIN_NAV_ITEMS.filter((item) =>
+    canViewAdminNavItem(item, role, permissions),
+  );
 
   return (
     <aside
@@ -47,7 +84,7 @@ export function AdminSidebar({ writesEnabled }: AdminSidebarProps) {
           Workspace
         </p>
         <ul className="flex flex-col gap-1">
-          {ADMIN_NAV_ITEMS.map((item) => {
+          {visibleItems.map((item) => {
             const active = item.enabled && isAdminNavItemActive(item.href, pathname);
 
             if (!item.enabled) {

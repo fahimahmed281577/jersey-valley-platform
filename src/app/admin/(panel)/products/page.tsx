@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { AdminAccessDenied } from "@/components/admin/AdminAccessDenied";
 import { AdminDataUnavailablePanel } from "@/components/admin/AdminDataUnavailablePanel";
 import { AdminProductCreatePanel } from "@/components/admin/AdminProductCreatePanel";
 import { AdminProductsCatalogue } from "@/components/admin/AdminProductsCatalogue";
 import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
-import { requireAdminPanelAccess } from "@/lib/server/admin/page-guard";
+import { requireAdminPermission } from "@/lib/server/admin/rbac";
 import { fetchAdminProductsList } from "@/lib/server/admin/products-service";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,16 @@ type AdminProductsPageProps = {
 export default async function AdminProductsPage({
   searchParams,
 }: AdminProductsPageProps) {
-  const { writesEnabled } = await requireAdminPanelAccess();
+  const gate = await requireAdminPermission("products:manage");
+  if (!gate.allowed) {
+    return (
+      <AdminAccessDenied
+        requiredPermission="Manage Products"
+        fallbackHref={gate.firstAllowedRoute}
+      />
+    );
+  }
+  const { writesEnabled } = gate;
   const resolvedParams = await searchParams;
   const result = await fetchAdminProductsList(resolvedParams);
 
@@ -47,7 +57,10 @@ export default async function AdminProductsPage({
         </div>
       </header>
 
-      <AdminProductCreatePanel writesEnabled={writesEnabled} />
+      <AdminProductCreatePanel
+        writesEnabled={writesEnabled}
+        initialOpen={resolvedParams.create === "1"}
+      />
 
       {!result.ok ? (
         <AdminDataUnavailablePanel

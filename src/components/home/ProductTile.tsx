@@ -201,7 +201,11 @@ export function ProductTile({ product, variant = "featured" }: ProductTileProps)
         <Link
           href={productHref}
           aria-label={`View details for ${product.name}`}
-          className="jv-card__media absolute inset-0 block p-[9%] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan"
+          className={cn(
+            "jv-card__media absolute inset-0 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-cyan",
+            !(typeof product.imageUrl === "string" && product.imageUrl.trim().length > 0) &&
+              "p-[9%]",
+          )}
         >
           {typeof product.imageUrl === "string" && product.imageUrl.trim().length > 0 ? (
             <div className="relative h-full w-full">
@@ -214,7 +218,7 @@ export function ProductTile({ product, variant = "featured" }: ProductTileProps)
                     ? "(max-width: 640px) 50vw, 25vw"
                     : "(max-width: 1024px) 50vw, 25vw"
                 }
-                className="object-contain drop-shadow-[0_16px_28px_rgba(0,0,0,0.55)]"
+                className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.04]"
               />
             </div>
           ) : (

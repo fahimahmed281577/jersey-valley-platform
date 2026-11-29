@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { buildWhatsAppLink } from "@/lib/contact";
+import { useSiteSettings } from "@/components/storefront/SiteSettingsProvider";
 import { usePathname } from "next/navigation";
 
 function WhatsAppGlyph({ className }: { className?: string }) {
@@ -32,6 +33,8 @@ function WhatsAppGlyph({ className }: { className?: string }) {
  */
 export function WhatsAppFloat() {
   const pathname = usePathname() ?? "/";
+  const siteSettings = useSiteSettings();
+  const cmsWhatsApp = siteSettings.operations.whatsappNumber;
   const [mounted, setMounted] = useState(false);
   const [revealed, setRevealed] = useState(false);
 
@@ -43,7 +46,7 @@ export function WhatsAppFloat() {
 
   if (!mounted) return null;
 
-  const href = buildWhatsAppLink();
+  const href = buildWhatsAppLink(undefined, cmsWhatsApp);
   if (href === null) return null;
 
   const isProductPage = pathname.startsWith("/products/");
@@ -67,7 +70,7 @@ export function WhatsAppFloat() {
         }. ${url}`;
       }
     }
-    const resolved = buildWhatsAppLink(message);
+    const resolved = buildWhatsAppLink(message, cmsWhatsApp);
     if (resolved === null) return;
     event.preventDefault();
     window.open(resolved, "_blank", "noopener,noreferrer");

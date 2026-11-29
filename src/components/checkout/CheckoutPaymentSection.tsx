@@ -15,6 +15,7 @@ import {
   getAvailablePaymentMethods,
   type PaymentMethodCode,
 } from "@/lib/payment-config";
+import { useSiteSettings } from "@/components/storefront/SiteSettingsProvider";
 
 export type UploadedPaymentProofState = {
   previewUrl: string;
@@ -60,7 +61,13 @@ export function CheckoutPaymentSection({
   displayTotalBDT,
 }: CheckoutPaymentSectionProps) {
   const prefersReducedMotion = useReducedMotion();
-  const availableMethods = getAvailablePaymentMethods(isDemoMode);
+  const siteSettings = useSiteSettings();
+  const availableMethods = getAvailablePaymentMethods(isDemoMode, {
+    bkashNumber: siteSettings.operations.bkashNumber,
+    bkashAccountType: siteSettings.operations.bkashAccountType,
+    nagadNumber: siteSettings.operations.nagadNumber,
+    nagadAccountType: siteSettings.operations.nagadAccountType,
+  });
   const activeMethodConfig =
     availableMethods.find((m) => m.code === paymentMethod) ??
     availableMethods[0];

@@ -13,6 +13,12 @@ import {
   ADMIN_SESSION_COOKIE,
   MAX_SESSION_LIFETIME_SECONDS,
 } from "@/lib/server/admin/session";
+import {
+  parseModeratorSessionSubject,
+  verifyLiveModeratorSession,
+} from "@/lib/server/moderators-service";
+import { getAdminConfig } from "@/lib/server/admin/config";
+import { verifyAdminSessionToken } from "@/lib/server/admin/session";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 import { DELIVERY_ZONES } from "@/lib/delivery";
 
@@ -98,7 +104,24 @@ export function evaluateAdminPanelAccess(
  *   instance and `WeakMap` holds no strong or global keys, results can NEVER be
  *   shared across independent requests or retained after a request completes.
  */
+const requestCookieValueMemo = new WeakMap<object, string | null>();
 const requestCookieStoreMemo = new WeakMap<object, AdminPanelAccess>();
+
+/**
+ * Reads `jv_admin_session` at most once per `cookieStore` instance so
+ * `requireAdminPanelAccess()`, `getRequestAdminActor()`, and `requireAdminPermission()`
+ * deduplicate to a single cookie lookup within a server request.
+ */
+export function readMemoizedAdminCookieValue(
+  cookieStore: AdminCookieJar,
+): string | null {
+  if (requestCookieValueMemo.has(cookieStore)) {
+    return requestCookieValueMemo.get(cookieStore) ?? null;
+  }
+  const raw = cookieStore.get(ADMIN_SESSION_COOKIE)?.value ?? null;
+  requestCookieValueMemo.set(cookieStore, raw);
+  return raw;
+}
 
 const readRequestAdminPanelAccess = cache(async (): Promise<AdminPanelAccess> => {
   const cookieStore = await cookies();
@@ -107,7 +130,13 @@ const readRequestAdminPanelAccess = cache(async (): Promise<AdminPanelAccess> =>
     if (existing !== undefined) {
       return existing;
     }
-    const evaluated = evaluateAdminPanelAccess(cookieStore);
+    const rawToken = readMemoizedAdminCookieValue(cookieStore);
+    const evaluated = evaluateAdminPanelAccess({
+      get: (name) =>
+        name === ADMIN_SESSION_COOKIE && rawToken !== null
+          ? { value: rawToken }
+          : undefined,
+    });
     requestCookieStoreMemo.set(cookieStore, evaluated);
     return evaluated;
   }
@@ -134,6 +163,30 @@ export async function requireAdminPanelAccess(): Promise<VerifiedAdminPanelAcces
   }
 
   if (access.status === "unauthenticated") {
+    // Allow live-verified Moderator tokens (`mod:<uuid>:v<n>`) without affecting
+    // Owner fast-path or triggering DB calls for invalid/non-moderator tokens.
+    const config = getAdminConfig();
+    const cookieStore = await cookies();
+    const rawToken = readMemoizedAdminCookieValue(cookieStore);
+    if (config && rawToken && rawToken.trim().length > 0) {
+      const verified = verifyAdminSessionToken(rawToken.trim(), config.signingKey);
+      if (verified.ok) {
+        const modRef = parseModeratorSessionSubject(verified.session.sub);
+        if (modRef) {
+          const liveMod = await verifyLiveModeratorSession(
+            modRef.moderatorId,
+            modRef.tokenVersion,
+          );
+          if (liveMod) {
+            return Object.freeze({
+              status: "authenticated" as const,
+              writesEnabled: areAdminWritesEnabled(),
+            });
+          }
+        }
+      }
+    }
+
     redirect("/admin/login");
     throw new AdminUnauthenticatedError();
   }

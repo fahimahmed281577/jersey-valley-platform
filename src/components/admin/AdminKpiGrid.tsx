@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatBDT } from "@/lib/money";
 import { LOW_STOCK_THRESHOLD } from "@/types/catalogue";
 import type { AdminDashboardKpis } from "@/types/admin";
@@ -23,6 +24,7 @@ export function AdminKpiGrid({
 
   const cards: ReadonlyArray<{
     id: string;
+    href: string;
     eyebrow: string;
     primaryValue: string;
     secondaryLine: string;
@@ -32,6 +34,7 @@ export function AdminKpiGrid({
   }> = [
     {
       id: "pending-confirmation",
+      href: "/admin/orders?status=Order+Placed",
       eyebrow: "Pending Confirmation",
       primaryValue: String(kpis.pendingConfirmationCount),
       secondaryLine: "Orders at 'Order Placed' (stock not deducted)",
@@ -41,6 +44,7 @@ export function AdminKpiGrid({
     },
     {
       id: "confirmed-in-transit",
+      href: "/admin/orders?status=Confirmed",
       eyebrow: "Confirmed / In Transit",
       primaryValue: String(kpis.confirmedOrInTransitCount),
       secondaryLine: "Orders in 'Confirmed' or 'Shipped' status",
@@ -49,6 +53,7 @@ export function AdminKpiGrid({
     },
     {
       id: "delivered-cod",
+      href: "/admin/orders?status=Delivered",
       eyebrow: "Delivered COD",
       primaryValue: isDeliveredIncomplete
         ? "Incomplete"
@@ -67,6 +72,7 @@ export function AdminKpiGrid({
     },
     {
       id: "active-products",
+      href: "/admin/products?active=active",
       eyebrow: "Active Products",
       primaryValue: String(kpis.activeProductCount),
       secondaryLine: `${kpis.inactiveProductCount} inactive / hidden in catalogue`,
@@ -75,6 +81,7 @@ export function AdminKpiGrid({
     },
     {
       id: "low-stock-variants",
+      href: "/admin/inventory",
       eyebrow: "Low / Zero Stock Variants",
       primaryValue: String(kpis.lowOrZeroStockVariantCount),
       secondaryLine: `Available sizes on active kits with ≤ ${LOW_STOCK_THRESHOLD} units`,
@@ -88,28 +95,36 @@ export function AdminKpiGrid({
     <section aria-label="Operational key performance indicators" className="flex flex-col gap-2.5">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {cards.map((card) => (
-          <article
-            key={card.id}
-            className={
-              card.highlight
-                ? "flex min-w-0 flex-col justify-between rounded-lg border-2 border-storm bg-paper p-5"
-                : "flex min-w-0 flex-col justify-between rounded-lg border border-line/50 bg-paper p-5"
-            }
-          >
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <p className="min-w-0 text-2xs font-semibold uppercase tracking-[var(--tracking-wide-caps)] text-muted break-words">
-                {card.eyebrow}
+          <article key={card.id} className="min-w-0">
+            <Link
+              href={card.href}
+              className={
+                card.highlight
+                  ? "group flex h-full min-w-0 flex-col justify-between rounded-lg border-2 border-storm bg-paper p-5 transition-all hover:-translate-y-0.5 hover:border-cyan hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
+                  : "group flex h-full min-w-0 flex-col justify-between rounded-lg border border-line/50 bg-paper p-5 transition-all hover:-translate-y-0.5 hover:border-storm hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
+              }
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <p className="min-w-0 text-2xs font-semibold uppercase tracking-[var(--tracking-wide-caps)] text-muted break-words group-hover:text-ink">
+                  {card.eyebrow}
+                </p>
+                <AdminStatusBadge label={card.badgeLabel} tone={card.badgeTone} />
+              </div>
+
+              <p className="mt-4 min-w-0 max-w-full font-display text-3xl leading-tight tracking-tight text-ink tabular-nums break-words [overflow-wrap:anywhere] sm:text-4xl xl:text-3xl">
+                {card.primaryValue}
               </p>
-              <AdminStatusBadge label={card.badgeLabel} tone={card.badgeTone} />
-            </div>
 
-            <p className="mt-4 min-w-0 max-w-full font-display text-3xl leading-tight tracking-tight text-ink tabular-nums break-words [overflow-wrap:anywhere] sm:text-4xl xl:text-3xl">
-              {card.primaryValue}
-            </p>
-
-            <p className="mt-3 border-t border-line/25 pt-2.5 text-xs leading-snug text-muted break-words">
-              {card.secondaryLine}
-            </p>
+              <div className="mt-3 flex items-end justify-between gap-2 border-t border-line/25 pt-2.5 text-xs leading-snug text-muted">
+                <span className="min-w-0 break-words">{card.secondaryLine}</span>
+                <span
+                  aria-hidden="true"
+                  className="shrink-0 font-semibold text-accent-text transition-transform duration-150 group-hover:translate-x-0.5"
+                >
+                  →
+                </span>
+              </div>
+            </Link>
           </article>
         ))}
       </div>

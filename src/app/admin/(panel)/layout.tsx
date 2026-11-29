@@ -4,7 +4,17 @@ import Link from "next/link";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { AdminBrandMark } from "@/components/admin/AdminIcons";
 import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
-import { evaluateAdminPanelAccess } from "@/lib/server/admin/page-guard";
+import {
+  ALL_ADMIN_PERMISSIONS,
+  type AdminPermission,
+  type AdminRole,
+} from "@/lib/admin-permissions";
+import {
+  evaluateAdminPanelAccess,
+  readMemoizedAdminCookieValue,
+} from "@/lib/server/admin/page-guard";
+import { getRequestAdminActor } from "@/lib/server/admin/rbac";
+import { ADMIN_SESSION_COOKIE } from "@/lib/server/admin/session";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +24,13 @@ export default async function AdminPanelLayout({
   children: React.ReactNode;
 }) {
   const cookieStore = await cookies();
-  const access = evaluateAdminPanelAccess(cookieStore);
+  const rawToken = readMemoizedAdminCookieValue(cookieStore);
+  const access = evaluateAdminPanelAccess({
+    get: (name) =>
+      name === ADMIN_SESSION_COOKIE && rawToken !== null
+        ? { value: rawToken }
+        : undefined,
+  });
 
   if (access.status === "not_configured") {
     return (
@@ -50,11 +66,31 @@ export default async function AdminPanelLayout({
     );
   }
 
-  if (access.status === "unauthenticated") {
-    redirect("/admin/login");
+  let writesEnabled = false;
+  let role: AdminRole = "owner";
+  let permissions: readonly AdminPermission[] = ALL_ADMIN_PERMISSIONS;
+
+  if (access.status === "authenticated") {
+    // Fast-path for env-configured Owner (Super Admin — zero DB queries)
+    writesEnabled = access.writesEnabled;
+  } else {
+    // Fallback for database-backed Moderators (live revocation + granular RBAC)
+    const resolved = await getRequestAdminActor();
+    if (!resolved.ok) {
+      redirect("/admin/login");
+    }
+    writesEnabled = resolved.writesEnabled;
+    role = resolved.actor.role;
+    permissions = resolved.actor.permissions;
   }
 
   return (
-    <AdminShell writesEnabled={access.writesEnabled}>{children}</AdminShell>
+    <AdminShell
+      writesEnabled={writesEnabled}
+      role={role}
+      permissions={permissions}
+    >
+      {children}
+    </AdminShell>
   );
 }

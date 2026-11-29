@@ -4,6 +4,10 @@ import { Container } from "@/components/ui/Container";
 import { CurtainReveal } from "@/components/motion/CurtainReveal";
 import { Parallax } from "@/components/motion/Parallax";
 import { FadeUp } from "@/components/motion/FadeUp";
+import {
+  DEFAULT_SITE_SETTINGS,
+  type SiteSettingsConfig,
+} from "@/lib/site-settings-defaults";
 
 function ArrowRight({ className }: { className?: string }) {
   return (
@@ -30,7 +34,12 @@ function ArrowRight({ className }: { className?: string }) {
  * CTA: EXPLORE RETRO COLLECTION
  * Design: Vintage football editorial styling with heritage-inspired imagery.
  */
-export function RetroSpotlight() {
+export function RetroSpotlight({
+  cms = DEFAULT_SITE_SETTINGS.homepage,
+}: {
+  cms?: SiteSettingsConfig["homepage"];
+}) {
+  const retroImageSrc = cms.retroImageUrl || "/images/retro-showcase.jpg";
   return (
     <section
       id="retro-collection"
@@ -64,7 +73,7 @@ export function RetroSpotlight() {
             <FadeUp delay={0}>
               <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.26em] text-white/90">
                 <span aria-hidden="true" className="h-0.5 w-6 bg-cyan" />
-                <span>RETRO COLLECTION</span>
+                <span>{cms.retroEyebrow}</span>
                 <span aria-hidden="true" className="h-0.5 w-6 bg-cyan" />
               </p>
             </FadeUp>
@@ -74,16 +83,14 @@ export function RetroSpotlight() {
                 id="retro-heading"
                 className="mt-4 font-display text-[clamp(3rem,6.5vw,5.4rem)] uppercase leading-[0.88] tracking-[-0.02em] text-white -skew-x-6"
               >
-                <span className="block">LEGENDS</span>
-                <span className="mt-1 block text-cyan">NEVER FADE.</span>
+                <span className="block">{cms.retroHeadlineLine1}</span>
+                <span className="mt-1 block text-cyan">{cms.retroHeadlineLine2}</span>
               </h2>
             </FadeUp>
 
             <FadeUp delay={0.16}>
               <p className="mt-5 max-w-md text-base leading-relaxed text-white/85 sm:text-lg">
-                Iconic jerseys from football&apos;s golden eras.
-                <br />
-                Relive the history, wear the legacy.
+                {cms.retroDescription}
               </p>
             </FadeUp>
 
@@ -95,7 +102,7 @@ export function RetroSpotlight() {
                   size="lg"
                   className="w-full font-bold uppercase tracking-[0.06em] sm:w-auto"
                 >
-                  <span>EXPLORE RETRO COLLECTION</span>
+                  <span>{cms.retroCtaText}</span>
                   <ArrowRight className="h-4 w-4" />
                 </ButtonLink>
               </div>
@@ -108,7 +115,7 @@ export function RetroSpotlight() {
             <CurtainReveal className="relative aspect-[608/523] w-full overflow-hidden rounded-2xl border border-white/15 bg-storm shadow-2xl">
               <Parallax offset={-30} className="absolute -inset-y-8 inset-x-0">
                 <Image
-                  src="/images/retro-showcase.jpg"
+                  src={retroImageSrc}
                   alt="Heritage football jerseys hanging on a wooden rack alongside archival black-and-white match photographs and a vintage leather football"
                   fill
                   sizes="(max-width: 1024px) 92vw, 680px"

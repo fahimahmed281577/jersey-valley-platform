@@ -19,8 +19,15 @@ const DEFAULT_WHATSAPP_MESSAGE =
  * Builds a `https://wa.me/<number>?text=<message>` deep link, or `null` when
  * no store WhatsApp number is configured (callers must not render the trigger).
  */
-export function buildWhatsAppLink(message?: string): string | null {
-  const digits = STORE_WHATSAPP_NUMBER.replace(/\D/g, "");
+export function buildWhatsAppLink(
+  message?: string,
+  overrideNumber?: string,
+): string | null {
+  const effectiveNumber =
+    overrideNumber && overrideNumber.trim().length > 0
+      ? overrideNumber.trim()
+      : STORE_WHATSAPP_NUMBER;
+  const digits = effectiveNumber.replace(/\D/g, "");
   if (digits.length === 0) return null;
   const text = encodeURIComponent(
     message && message.trim().length > 0

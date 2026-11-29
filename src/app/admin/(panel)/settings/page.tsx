@@ -1,20 +1,31 @@
 import type { Metadata } from "next";
-import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
+import { AdminAccessDenied } from "@/components/admin/AdminAccessDenied";
+import { AdminSiteSettingsEditor } from "@/components/admin/AdminSiteSettingsEditor";
 import { formatBDT } from "@/lib/money";
-import {
-  getAdminSystemStatusSnapshot,
-  requireAdminPanelAccess,
-} from "@/lib/server/admin/page-guard";
+import { getAdminSystemStatusSnapshot } from "@/lib/server/admin/page-guard";
+import { requireAdminPermission } from "@/lib/server/admin/rbac";
+import { fetchSiteSettings } from "@/lib/server/site-settings-service";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "System Status",
+  title: "Storefront Settings & System Status",
 };
 
 export default async function AdminSettingsPage() {
-  await requireAdminPanelAccess();
+  const gate = await requireAdminPermission("cms:manage");
+  if (!gate.allowed) {
+    return (
+      <AdminAccessDenied
+        requiredPermission="Storefront CMS & Settings"
+        fallbackHref={gate.firstAllowedRoute}
+      />
+    );
+  }
+
   const snapshot = getAdminSystemStatusSnapshot();
+  const config = await fetchSiteSettings();
+  const updatedAt: string | null = null;
 
   const insideSylhet = snapshot.deliveryZones.find(
     (z) => z.id === "inside_sylhet",
@@ -80,44 +91,11 @@ export default async function AdminSettingsPage() {
   ];
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="rounded-lg border border-line/50 bg-paper p-6 sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[var(--tracking-wide-caps)] text-accent-text">
-          Diagnostics · Local Configuration Only
-        </p>
-        <h1 className="mt-2 font-display text-3xl uppercase tracking-tight text-ink sm:text-4xl">
-          System Status
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-          Read-only posture check evaluated in memory on the server. Secret
-          values, hashes, signing keys, and session tokens are never read into
-          this view, and no external network or database connection is opened.
-        </p>
-      </header>
-
-      <section
-        aria-label="Operational configuration status"
-        className="overflow-hidden rounded-lg border border-line/50 bg-paper"
-      >
-        <dl className="divide-y divide-line/35">
-          {rows.map((row) => (
-            <div
-              key={row.label}
-              className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6"
-            >
-              <div className="min-w-0">
-                <dt className="text-sm font-semibold text-ink">{row.label}</dt>
-                <dd className="mt-0.5 text-xs leading-relaxed text-muted">
-                  {row.description}
-                </dd>
-              </div>
-              <dd className="shrink-0">
-                <AdminStatusBadge label={row.value} tone={row.tone} />
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-    </div>
+    <AdminSiteSettingsEditor
+      initialConfig={config}
+      writesEnabled={gate.writesEnabled}
+      systemStatusRows={rows}
+      updatedAt={updatedAt}
+    />
   );
 }
