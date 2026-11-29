@@ -156,8 +156,9 @@ function extractPostgrestMessage(body: unknown): string {
 }
 export async function supabaseRestRequest<T>(
   pathAndQuery: string,
-  init: RequestInit = {},
+  init: RequestInit & { quietMissingTable?: boolean } = {},
 ): Promise<SupabaseRestResult<T>> {
+  const { quietMissingTable, ...fetchInit } = init;
   const config = getSupabaseServerConfig();
   if (!config) {
     return {
@@ -170,7 +171,7 @@ export async function supabaseRestRequest<T>(
     };
   }
   const endpoint = `${config.url}/rest/v1/${pathAndQuery.replace(/^\/+/, "")}`;
-  const headers = new Headers(init.headers);
+  const headers = new Headers(fetchInit.headers);
   headers.set("apikey", config.serviceRoleKey);
   headers.set("Authorization", `Bearer ${config.serviceRoleKey}`);
   headers.set("Content-Type", "application/json");
@@ -181,7 +182,7 @@ export async function supabaseRestRequest<T>(
   let text: string;
   try {
     response = await fetch(endpoint, {
-      ...init,
+      ...fetchInit,
       headers,
       cache: "no-store",
     });
@@ -214,11 +215,13 @@ export async function supabaseRestRequest<T>(
   if (!response.ok) {
     const postgrestCode = extractPostgrestCode(parsed);
     const detailMessage = extractPostgrestMessage(parsed) || "no error message";
-    logSupabaseDiagnostic(init.method === "POST" ? "write" : "read", {
-      status: response.status,
-      postgrestCode,
-      message: detailMessage,
-    });
+    if (!(quietMissingTable && postgrestCode === "PGRST205")) {
+      logSupabaseDiagnostic(fetchInit.method === "POST" ? "write" : "read", {
+        status: response.status,
+        postgrestCode,
+        message: detailMessage,
+      });
+    }
     return {
       data: null,
       error: SUPABASE_ERROR_REQUEST_FAILED,

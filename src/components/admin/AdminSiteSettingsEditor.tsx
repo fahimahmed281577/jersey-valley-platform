@@ -723,11 +723,11 @@ export function AdminSiteSettingsEditor({
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <label className="flex flex-col gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-soft">
-                  WhatsApp Number (880...)
+                  WhatsApp Number (017... or 880...)
                   <input
                     type="text"
                     maxLength={24}
-                    placeholder="8801701454828"
+                    placeholder="01701454828"
                     value={config.operations.whatsappNumber}
                     onChange={(e) =>
                       setConfig((prev) => ({

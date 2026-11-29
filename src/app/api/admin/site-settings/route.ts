@@ -35,7 +35,15 @@ export async function PUT(request: Request): Promise<Response> {
     return jsonError(parsed.status, parsed.error);
   }
 
-  const saved = await saveSiteSettings(parsed.value, gate.actor.username);
+  const rawPayload =
+    parsed.value &&
+    typeof parsed.value === "object" &&
+    !Array.isArray(parsed.value) &&
+    "config" in parsed.value
+      ? (parsed.value as { config: unknown }).config
+      : parsed.value;
+
+  const saved = await saveSiteSettings(rawPayload, gate.actor.username);
   if (!saved.ok) {
     return jsonError(saved.status, saved.error);
   }

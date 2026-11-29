@@ -32,6 +32,7 @@ export async function fetchSiteSettings(): Promise<SiteSettingsConfig> {
   try {
     const res = await supabaseRestRequest<RawSiteSettingsRow[]>(
       "site_settings?id=eq.default&select=id,config,updated_at,updated_by&limit=1",
+      { quietMissingTable: true },
     );
 
     if (res.error || !Array.isArray(res.data) || res.data.length === 0) {
@@ -84,6 +85,14 @@ export async function saveSiteSettings(
       postgrestCode: res.postgrestCode,
       message: res.error,
     });
+    if (res.postgrestCode === "PGRST205") {
+      return {
+        ok: false,
+        error:
+          "Database table public.site_settings is missing. Run the Phase 5 SQL migration in Supabase SQL Editor and click Save again.",
+        status: 503,
+      };
+    }
     return { ok: false, error: "ADMIN_DB_UNAVAILABLE", status: 502 };
   }
 

@@ -200,14 +200,17 @@ export async function listAdminModerators(): Promise<
 
   const res = await supabaseRestRequest<RawModeratorRow[]>(
     "admin_moderators?select=id,name,email,permissions,is_active,token_version,created_at,updated_at,last_login_at&order=created_at.desc&limit=100",
+    { quietMissingTable: true },
   );
 
   if (res.error || !Array.isArray(res.data)) {
-    logSupabaseDiagnostic("admin-moderators-list", {
-      status: res.status,
-      postgrestCode: res.postgrestCode,
-      message: res.error ?? "failed to list moderators",
-    });
+    if (res.postgrestCode !== "PGRST205") {
+      logSupabaseDiagnostic("admin-moderators-list", {
+        status: res.status,
+        postgrestCode: res.postgrestCode,
+        message: res.error ?? "failed to list moderators",
+      });
+    }
     return { ok: false, error: "ADMIN_DB_UNAVAILABLE", status: 502 };
   }
 

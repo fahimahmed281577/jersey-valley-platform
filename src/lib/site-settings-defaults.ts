@@ -120,6 +120,23 @@ function cleanOptionalText(raw: unknown, maxLen = 200): string {
   return raw.trim().replace(/[\u0000-\u001F\u007F]/g, "").slice(0, maxLen);
 }
 
+/**
+ * Normalizes Bangladesh WhatsApp numbers so entering local format (`01701454828`)
+ * automatically converts to international `wa.me` format (`8801701454828`).
+ */
+export function normalizeBangladeshWhatsAppNumber(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length === 0) return "";
+  if (/^01[3-9]\d{8}$/.test(digits)) {
+    return `88${digits}`;
+  }
+  if (/^8801[3-9]\d{8}$/.test(digits)) {
+    return digits;
+  }
+  return digits.slice(0, 20);
+}
+
 function cleanSafeImageUrl(raw: unknown, fallback: string | null): string | null {
   if (raw === null || raw === "") return null;
   if (typeof raw !== "string") return fallback;
@@ -297,7 +314,7 @@ export function mergeSiteSettingsConfig(raw: unknown): SiteSettingsConfig {
       ),
     },
     operations: {
-      whatsappNumber: cleanOptionalText(o.whatsappNumber, 24),
+      whatsappNumber: normalizeBangladeshWhatsAppNumber(o.whatsappNumber),
       insideSylhetChargeBDT: cleanCharge(
         o.insideSylhetChargeBDT,
         DEFAULT_SITE_SETTINGS.operations.insideSylhetChargeBDT,

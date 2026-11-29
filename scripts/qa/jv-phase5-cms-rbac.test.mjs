@@ -313,6 +313,16 @@ await run("4. Storefront CMS gracefully falls back to defaults when DB is unconf
     assert.equal(merged.branding.logoUrl, null);
     assert.equal(merged.branding.brandName, "CUSTOM VALLEY");
     assert.equal(merged.homepage.retroImageUrl, "/images/retro-showcase.jpg");
+
+    // Bangladesh WhatsApp normalization: 01701454828 -> 8801701454828
+    assert.equal(
+      siteDefaults.normalizeBangladeshWhatsAppNumber("01701454828"),
+      "8801701454828",
+    );
+    assert.equal(
+      siteDefaults.normalizeBangladeshWhatsAppNumber("+880 1701-454828"),
+      "8801701454828",
+    );
   } finally {
     globalThis.fetch = originalFetch;
   }
