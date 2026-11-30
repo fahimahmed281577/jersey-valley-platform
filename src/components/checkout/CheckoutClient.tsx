@@ -590,7 +590,7 @@ export function CheckoutClient() {
                     name="orderPhone"
                     type="tel"
                     inputMode="tel"
-                    label="Phone Number (order_phone) *"
+                    label="Phone Number *"
                     placeholder="017XXXXXXXX"
                     value={orderPhone}
                     onChange={(e) => {
@@ -1134,7 +1134,7 @@ export function CheckoutClient() {
 
                 <p className="mt-3 text-center text-[11px] leading-normal text-muted">
                   {isConceptualMode
-                    ? "Conceptual Demo Mode: Generates a complete Order Summary & order_phone tracking preview without creating a real commercial charge."
+                    ? "Conceptual Demo Mode: Generates a complete Order Summary & phone tracking preview without creating a real commercial charge."
                     : "Your order will be placed with status 'Order Placed' and confirmed via phone."}
                 </p>
               </div>

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { revalidatePath } from "next/cache";
+
 import { jsonError, jsonOk } from "@/lib/server/admin/http";
 import { isValidUuid } from "@/lib/server/admin/orders-service";
 import { guardAdminApiPermission } from "@/lib/server/admin/rbac";
@@ -80,6 +82,8 @@ export async function POST(request: Request): Promise<Response> {
     });
   }
 
+  revalidatePath("/cart");
+  revalidatePath("/checkout");
   return jsonOk({ coupon: created.coupon }, { status: 201 });
 }
 
@@ -134,6 +138,8 @@ export async function PATCH(request: Request): Promise<Response> {
     });
   }
 
+  revalidatePath("/cart");
+  revalidatePath("/checkout");
   return jsonOk({ coupon: updated.coupon });
 }
 
@@ -157,5 +163,7 @@ export async function DELETE(request: Request): Promise<Response> {
     });
   }
 
+  revalidatePath("/cart");
+  revalidatePath("/checkout");
   return jsonOk({ deleted: true });
 }

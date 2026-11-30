@@ -25,6 +25,10 @@ import {
   upsertCartItem,
   type CartProductRef,
 } from "@/lib/cart-storage";
+import {
+  computeCartPromotions,
+  DEFAULT_PROMOTIONS_CONFIG,
+} from "@/lib/promotions";
 import { MAX_QTY_PER_LINE } from "@/lib/validation";
 import type { CartItem, CustomPrintSpec, GuestCartEnvelope } from "@/types/cart";
 
@@ -39,7 +43,13 @@ export type CartContextValue = {
   deliveryChargeBDT: number;
   /** Numeric subtotal in BDT when all items carry numeric prices; null in Conceptual Demo Mode. */
   subtotalBDT: number | null;
-  /** Numeric total (subtotal + delivery) when subtotal is numeric; null in Conceptual Demo Mode. */
+  /** Numeric bundle discount applied to subtotal (BDT); 0 when no bundle qualifies. */
+  bundleDiscountBDT: number;
+  /** Effective delivery charge after free-delivery unlock (BDT). */
+  effectiveDeliveryChargeBDT: number;
+  /** True when free delivery is unlocked by item count threshold. */
+  freeDeliveryUnlocked: boolean;
+  /** Numeric total (subtotal − bundle discount + effective delivery) when subtotal is numeric; null in Conceptual Demo Mode. */
   totalBDT: number | null;
   isConceptualMode: boolean;
   isHydrated: boolean;
@@ -288,10 +298,32 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const deliveryChargeBDT = getDeliveryChargeBDT(envelope.deliveryZone);
 
+  // Client-side bundle & free-delivery promotions mirroring server
+  // (computeCartPromotions is the shared source of truth).
+  const promotions = useMemo(() => {
+    if (subtotalBDT === null) {
+      return {
+        bundleDiscountBDT: 0,
+        freeDeliveryUnlocked: false,
+        effectiveDeliveryChargeBDT: deliveryChargeBDT,
+      };
+    }
+    return computeCartPromotions({
+      itemCount,
+      subtotalBDT,
+      baseDeliveryChargeBDT: deliveryChargeBDT,
+      config: DEFAULT_PROMOTIONS_CONFIG,
+    });
+  }, [subtotalBDT, itemCount, deliveryChargeBDT]);
+
+  const bundleDiscountBDT = promotions.bundleDiscountBDT;
+  const effectiveDeliveryChargeBDT = promotions.effectiveDeliveryChargeBDT;
+  const freeDeliveryUnlocked = promotions.freeDeliveryUnlocked;
+
   const totalBDT = useMemo(() => {
     if (subtotalBDT === null) return null;
-    return subtotalBDT + deliveryChargeBDT;
-  }, [subtotalBDT, deliveryChargeBDT]);
+    return subtotalBDT - bundleDiscountBDT + effectiveDeliveryChargeBDT;
+  }, [subtotalBDT, bundleDiscountBDT, effectiveDeliveryChargeBDT]);
 
   const value = useMemo<CartContextValue>(
     () => ({
@@ -303,6 +335,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       itemCount,
       deliveryZone: envelope.deliveryZone,
       deliveryChargeBDT,
+      bundleDiscountBDT,
+      effectiveDeliveryChargeBDT,
+      freeDeliveryUnlocked,
       subtotalBDT,
       totalBDT,
       isConceptualMode,
@@ -324,6 +359,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       envelope,
       itemCount,
       deliveryChargeBDT,
+      bundleDiscountBDT,
+      effectiveDeliveryChargeBDT,
+      freeDeliveryUnlocked,
       subtotalBDT,
       totalBDT,
       isConceptualMode,

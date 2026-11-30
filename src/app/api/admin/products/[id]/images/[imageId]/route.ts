@@ -1,5 +1,7 @@
 import "server-only";
 
+import { revalidatePath } from "next/cache";
+
 import {
   ADMIN_MAX_BODY_BYTES,
   jsonError,
@@ -52,6 +54,8 @@ export async function PATCH(
       return jsonError(result.status, result.code);
     }
 
+    revalidatePath("/");
+    revalidatePath("/shop");
     return jsonOk({ ok: true, image: result.data });
   } catch {
     return jsonError(500, "ADMIN_INTERNAL_ERROR");
@@ -78,6 +82,8 @@ export async function DELETE(
       return jsonError(result.status, result.code);
     }
 
+    revalidatePath("/");
+    revalidatePath("/shop");
     return jsonOk({ ok: true, ...result.data });
   } catch {
     return jsonError(500, "ADMIN_INTERNAL_ERROR");

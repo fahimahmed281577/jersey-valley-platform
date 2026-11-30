@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { formatBDT } from "@/lib/money";
 import { MAX_QTY_PER_LINE } from "@/lib/validation";
@@ -115,14 +116,24 @@ export function CartItemRow({
               "radial-gradient(80% 80% at 50% 30%, rgba(2,239,240,0.22), rgba(8,32,38,0) 70%)",
           }}
         />
-        <JerseyMock
-          uid={`cart-item-${item.lineKey}`}
-          colourway={item.colourway}
-          view={hasCustomPrint ? "back" : "front"}
-          customName={item.customPrint?.name}
-          customNumber={item.customPrint?.number}
-          className="relative z-10 drop-shadow-[0_8px_14px_rgba(0,0,0,0.5)]"
-        />
+        {item.imageUrl ? (
+          <Image
+            src={item.imageUrl}
+            alt={`${item.name} ${item.size}`}
+            fill
+            sizes="(max-width: 768px) 200px, 300px"
+            className="object-contain drop-shadow-[0_8px_14px_rgba(0,0,0,0.5)]"
+          />
+        ) : (
+          <JerseyMock
+            uid={`cart-item-${item.lineKey}`}
+            colourway={item.colourway}
+            view={hasCustomPrint ? "back" : "front"}
+            customName={item.customPrint?.name}
+            customNumber={item.customPrint?.number}
+            className="relative z-10 drop-shadow-[0_8px_14px_rgba(0,0,0,0.5)]"
+          />
+        )}
       </Link>
 
       {/* Item Details & Controls */}

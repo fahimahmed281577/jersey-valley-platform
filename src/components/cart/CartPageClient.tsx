@@ -16,6 +16,9 @@ export function CartPageClient() {
     itemCount,
     deliveryZone,
     deliveryChargeBDT,
+    bundleDiscountBDT,
+    effectiveDeliveryChargeBDT,
+    freeDeliveryUnlocked,
     subtotalBDT,
     totalBDT,
     isConceptualMode,
@@ -255,6 +258,9 @@ export function CartPageClient() {
               <CartSummary
                 itemCount={itemCount}
                 subtotalBDT={authoritativeSubtotalBDT ?? subtotalBDT}
+                bundleDiscountBDT={bundleDiscountBDT}
+                effectiveDeliveryChargeBDT={effectiveDeliveryChargeBDT}
+                freeDeliveryUnlocked={freeDeliveryUnlocked}
                 deliveryZone={deliveryZone}
                 deliveryChargeBDT={authoritativeDeliveryChargeBDT}
                 totalBDT={authoritativeTotalBDT ?? totalBDT}

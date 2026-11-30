@@ -36,7 +36,7 @@ export function CategorySection() {
     <section
       id="shop-by-category"
       aria-labelledby="category-heading"
-      className="relative scroll-mt-20 bg-white pt-14 pb-16 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24"
+      className="relative scroll-mt-20 bg-white pt-14 pb-16 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24 content-visibility-auto"
     >
       {/* Seam accent: a 2px cyan rule that ties the dark hero plate to the white
           section. It dims to 30% at both edges rather than fading to nothing, so

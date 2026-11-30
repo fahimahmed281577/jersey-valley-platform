@@ -135,30 +135,32 @@ export function LiveSearchDropdown({
     };
   }, [rawQuery]);
 
-  useEffect(() => {
-    if (!open) return;
+  const fetchCatalogueData = useCallback(async () => {
     if (catalogueRef.current) {
       setProducts(catalogueRef.current);
       return;
     }
-    let cancelled = false;
-    fetch(CATALOGUE_ENDPOINT, { headers: { Accept: "application/json" } })
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
-      .then((data: { ok: boolean; products?: SearchProduct[] }) => {
-        if (cancelled) return;
-        if (data.ok && Array.isArray(data.products)) {
-          catalogueRef.current = data.products;
-          setProducts(data.products);
-        } else {
-          setLoadFailed(true);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setLoadFailed(true);
+    try {
+      const res = await fetch(CATALOGUE_ENDPOINT, {
+        headers: { Accept: "application/json" },
       });
-    return () => {
-      cancelled = true;
-    };
+      const data = await res.json();
+      if (data.ok && Array.isArray(data.products)) {
+        catalogueRef.current = data.products;
+        setProducts(data.products);
+      } else {
+        setLoadFailed(true);
+      }
+    } catch {
+      setLoadFailed(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    if (catalogueRef.current) {
+      setProducts(catalogueRef.current);
+    }
   }, [open]);
 
   useEffect(() => {
@@ -238,6 +240,23 @@ export function LiveSearchDropdown({
     [onClose],
   );
 
+  const handleSearchSubmit = useCallback(
+    (event: React.FormEvent) => {
+      event.preventDefault();
+      const target = results[0];
+      if (target) {
+        navigateTo(target.slug);
+      } else if (query.trim().length > 0) {
+        onClose();
+        window.location.href = `/shop?q=${encodeURIComponent(query.trim())}`;
+      } else {
+        onClose();
+        window.location.href = "/shop";
+      }
+    },
+    [results, query, navigateTo, onClose],
+  );
+
   const onPanelKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -293,7 +312,10 @@ export function LiveSearchDropdown({
         transition={{ duration: JV_DURATION.fast, ease: JV_EASE }}
         className="mt-1 flex max-h-[480px] w-full flex-col overflow-hidden rounded-2xl border border-white/15 bg-obsidian/92 text-white shadow-[0_32px_80px_-24px_rgba(0,0,0,0.7)] backdrop-blur-md"
       >
-        <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3">
+        <form
+          onSubmit={handleSearchSubmit}
+          className="flex items-center gap-3 border-b border-white/10 px-4 py-3"
+        >
           <SearchGlyphIcon className="h-5 w-5 shrink-0 text-cyan-bright" />
           <input
             ref={inputRef}
@@ -303,7 +325,23 @@ export function LiveSearchDropdown({
             aria-controls="live-search-results-list"
             aria-label="Search jerseys by name, team or category"
             value={rawQuery}
+            onFocus={() => fetchCatalogueData()}
             onChange={(event) => setRawQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                const target = results[0];
+                if (target) {
+                  navigateTo(target.slug);
+                } else if (rawQuery.trim().length > 0) {
+                  onClose();
+                  window.location.href = `/shop?q=${encodeURIComponent(rawQuery.trim())}`;
+                } else {
+                  onClose();
+                  window.location.href = "/shop";
+                }
+              }
+            }}
             placeholder="Search jerseys, teams, collections…"
             autoComplete="off"
             spellCheck={false}
@@ -317,7 +355,7 @@ export function LiveSearchDropdown({
           >
             <CloseIcon className="h-4 w-4" />
           </button>
-        </div>
+        </form>
 
         <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-4 py-3">
           {QUICK_CHIPS.map((c) => (

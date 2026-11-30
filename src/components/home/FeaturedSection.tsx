@@ -23,7 +23,7 @@ export async function FeaturedSection() {
     <section
       id="featured-jerseys"
       aria-labelledby="featured-heading"
-      className="scroll-mt-20 border-t border-line/30 bg-white py-16 sm:py-20 lg:py-24"
+      className="scroll-mt-20 border-t border-line/30 bg-white py-16 sm:py-20 lg:py-24 content-visibility-auto"
     >
       <Container>
         <SectionHeading

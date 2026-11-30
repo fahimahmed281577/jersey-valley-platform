@@ -52,6 +52,9 @@ export function CartDrawer() {
     itemCount,
     deliveryZone,
     deliveryChargeBDT,
+    bundleDiscountBDT,
+    effectiveDeliveryChargeBDT,
+    freeDeliveryUnlocked,
     subtotalBDT,
     totalBDT,
     isConceptualMode,
@@ -245,6 +248,9 @@ export function CartDrawer() {
               <CartSummary
                 itemCount={itemCount}
                 subtotalBDT={subtotalBDT}
+                bundleDiscountBDT={bundleDiscountBDT}
+                effectiveDeliveryChargeBDT={effectiveDeliveryChargeBDT}
+                freeDeliveryUnlocked={freeDeliveryUnlocked}
                 deliveryZone={deliveryZone}
                 deliveryChargeBDT={deliveryChargeBDT}
                 totalBDT={totalBDT}

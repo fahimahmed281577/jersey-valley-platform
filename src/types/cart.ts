@@ -33,6 +33,11 @@ export type CartItem = {
   isConceptual: boolean;
   customPrint?: CustomPrintSpec;
   colourway: JerseyColourway;
+  /**
+   * Product photograph URL from the catalogue (null when no photo exists;
+   * falls back to the JerseyMock illustration in cart rows).
+   */
+  imageUrl?: string | null;
   addedAt: number;
 };
 

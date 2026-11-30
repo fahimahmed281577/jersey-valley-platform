@@ -45,7 +45,7 @@ export function RetroSpotlight({
     <section
       id="retro-collection"
       aria-labelledby="retro-heading"
-      className="scroll-mt-20 jv-grain relative isolate overflow-hidden bg-ink-deep py-16 text-white sm:py-20 lg:py-24"
+      className="scroll-mt-20 jv-grain relative isolate overflow-hidden bg-ink-deep py-16 text-white sm:py-20 lg:py-24 content-visibility-auto"
     >
       {/* Vintage editorial atmosphere & subtle heritage glow */}
       <div

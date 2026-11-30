@@ -1,5 +1,7 @@
 import "server-only";
 
+import { revalidatePath } from "next/cache";
+
 import { jsonError, jsonOk } from "@/lib/server/admin/http";
 import { guardAdminMutationRequest } from "@/lib/server/admin/mutation-guard";
 import { isValidUuid } from "@/lib/server/admin/products-service";
@@ -25,6 +27,10 @@ export async function POST(
     if (!result.ok) {
       return jsonError(result.status, result.code);
     }
+
+    revalidatePath("/");
+    revalidatePath("/shop");
+    revalidatePath(`/products/${result.data.slug}`);
 
     return jsonOk({ ok: true, product: result.data });
   } catch {

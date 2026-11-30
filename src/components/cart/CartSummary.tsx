@@ -12,6 +12,9 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 export type CartSummaryProps = {
   itemCount: number;
   subtotalBDT: number | null;
+  bundleDiscountBDT: number;
+  effectiveDeliveryChargeBDT: number;
+  freeDeliveryUnlocked: boolean;
   deliveryZone: DeliveryZone;
   deliveryChargeBDT: number;
   totalBDT: number | null;
@@ -24,6 +27,9 @@ export type CartSummaryProps = {
 export function CartSummary({
   itemCount,
   subtotalBDT,
+  bundleDiscountBDT,
+  effectiveDeliveryChargeBDT,
+  freeDeliveryUnlocked,
   deliveryZone,
   deliveryChargeBDT,
   totalBDT,
@@ -94,15 +100,30 @@ export function CartSummary({
           </dd>
         </div>
 
+        {bundleDiscountBDT > 0 ? (
+          <div className="flex items-center justify-between">
+            <dt className="font-medium text-muted text-accent-text">
+              Bundle Savings
+            </dt>
+            <dd
+              key="bundle-discount"
+              className="jv-value-bump font-bold tabular-nums text-accent-text"
+            >
+              −{formatBDT(bundleDiscountBDT)}
+            </dd>
+          </div>
+        ) : null}
+
         <div className="flex items-center justify-between">
           <dt className="font-medium text-muted">
             Delivery ({getDeliveryZoneLabel(deliveryZone)})
+            {freeDeliveryUnlocked ? " — FREE" : ""}
           </dt>
           <dd
-            key={`delivery-${deliveryChargeBDT}`}
+            key={`delivery-${effectiveDeliveryChargeBDT}`}
             className="jv-value-bump font-bold tabular-nums text-ink"
           >
-            {formatBDT(deliveryChargeBDT)}
+            {effectiveDeliveryChargeBDT === 0 ? "FREE" : formatBDT(effectiveDeliveryChargeBDT)}
           </dd>
         </div>
 

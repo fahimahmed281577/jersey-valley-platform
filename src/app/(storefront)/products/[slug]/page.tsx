@@ -27,7 +27,7 @@ type ProductPageProps = {
  * `generateStaticParams` is intentionally absent: there is no build-time
  * catalogue to prerender, and stale slugs must never be baked into the build.
  */
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export async function generateMetadata({
   params,

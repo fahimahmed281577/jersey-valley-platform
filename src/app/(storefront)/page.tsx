@@ -24,7 +24,7 @@ import {
  * Six approved sections, dynamically ordered & toggleable via SPS-CMS
  * (`public.site_settings`). Product sections read the live Supabase catalogue.
  */
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export function generateMetadata(): Metadata {
   return buildHomepageMetadata();

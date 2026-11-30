@@ -129,6 +129,11 @@
   }
 }
 
+@utility content-visibility-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 500px;
+}
+
 @layer utilities {
   /* Progressive-enhancement reveal: visible by default so SSR / no-JS /
      unsupported IntersectionObserver never hide content. JS arms off-screen

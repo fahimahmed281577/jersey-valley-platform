@@ -271,7 +271,7 @@ export function TrackOrderClient() {
                 </span>
               </div>
                 <p className="mt-2 text-xs leading-relaxed text-white/85 sm:text-sm">
-                  Order ID + order_phone Verification Active — During Conceptual Demo Mode, you can verify any demonstration reference (<code className="text-cyan">JV-DEMO-...</code>) generated from the Guest Checkout preview using both its Order ID and your 11-digit phone number.
+                  Order ID + Phone Verification Active — During Conceptual Demo Mode, you can verify any demonstration reference (<code className="text-cyan">JV-DEMO-...</code>) generated from the Guest Checkout preview using both its Order ID and your 11-digit phone number.
                 </p>
             </div>
           ) : null}

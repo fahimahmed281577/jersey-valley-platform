@@ -11,7 +11,7 @@ import { parseShopFilterParams } from "@/lib/shop-filters";
  * Catalogue data is read per request from Supabase so stock and pricing are
  * always live. Nothing is statically prerendered from a build-time snapshot.
  */
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export function generateMetadata(): Metadata {
   return buildShopMetadata();

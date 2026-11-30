@@ -108,7 +108,7 @@ export function OrderConfirmationClient() {
               NO RECENT ORDER SUMMARY FOUND
             </h2>
             <p className="mt-2.5 max-w-md text-sm text-muted">
-              You can look up an existing order using your Order ID and Phone Number (order_phone) on the Track Order page, or browse our jersey collection.
+              You can look up an existing order using your Order ID and Phone Number on the Track Order page, or browse our jersey collection.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <ButtonLink
@@ -151,7 +151,7 @@ export function OrderConfirmationClient() {
               </div>
             ) : null}
 
-            {/* Primary Order Tracking Reference Box (Order ID + order_phone) */}
+            {/* Primary Order Tracking Reference Box (Order ID + Phone Number) */}
             <div className="grid grid-cols-1 gap-4 rounded-2xl border border-line/50 bg-bone/50 p-5 sm:grid-cols-3 sm:p-6">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.08em] text-muted">
@@ -164,7 +164,7 @@ export function OrderConfirmationClient() {
 
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.08em] text-muted">
-                  Tracking Identifier (order_phone)
+                  Tracking Identifier (Phone Number)
                 </p>
                 <p className="mt-1 font-mono text-lg font-extrabold text-accent-text sm:text-xl">
                   {receipt.customer.orderPhone}
@@ -201,7 +201,7 @@ export function OrderConfirmationClient() {
                   </div>
                   <div>
                     <dt className="text-xs font-bold uppercase text-muted">
-                      Phone (order_phone)
+                      Phone Number
                     </dt>
                     <dd className="font-semibold text-ink">
                       {receipt.customer.orderPhone}

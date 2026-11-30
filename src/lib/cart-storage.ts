@@ -23,6 +23,8 @@ export type CartProductRef = {
   category: JerseyCategorySlug;
   categoryLabel: string;
   colourway: JerseyColourway;
+  /** Product photograph URL from the catalogue (null when no photo exists). */
+  imageUrl?: string | null;
 };
 
 export const GUEST_CART_STORAGE_KEY = "jv_guest_cart_v1";
@@ -218,7 +220,6 @@ export function upsertCartItem(
     customPrint,
     now = Date.now(),
   } = params;
-
   const printCheck = validateCustomPrint(customPrint?.name, customPrint?.number);
   const normalizedPrint =
     printCheck.cleanName || printCheck.cleanNumber
@@ -257,6 +258,7 @@ export function upsertCartItem(
     isConceptual: unitPriceBDT === null,
     customPrint: normalizedPrint,
     colourway: product.colourway,
+    imageUrl: product.imageUrl ?? null,
     addedAt: now,
   };
 

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { revalidatePath } from "next/cache";
+
 import { guardAdminRequest } from "@/lib/server/admin/guard";
 import {
   ADMIN_MAX_BODY_BYTES,
@@ -131,6 +133,9 @@ export async function POST(
         });
         return jsonError(saved.status, saved.code);
       }
+
+      revalidatePath("/");
+      revalidatePath("/shop");
       return jsonOk({ ok: true, image: saved.data }, { status: 201 });
     }
 
@@ -164,6 +169,8 @@ export async function POST(
       return jsonError(saved.status, saved.code);
     }
 
+    revalidatePath("/");
+    revalidatePath("/shop");
     return jsonOk({ ok: true, image: saved.data }, { status: 201 });
   } catch {
     return jsonError(500, "ADMIN_INTERNAL_ERROR");

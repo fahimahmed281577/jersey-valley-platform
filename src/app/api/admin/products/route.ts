@@ -1,5 +1,7 @@
 import "server-only";
 
+import { revalidatePath } from "next/cache";
+
 import {
   ADMIN_MAX_BODY_BYTES,
   jsonError,
@@ -57,6 +59,10 @@ export async function POST(request: Request): Promise<Response> {
         },
       );
     }
+
+    revalidatePath("/");
+    revalidatePath("/shop");
+    revalidatePath(`/products/${result.data.slug}`);
 
     return jsonOk({ ok: true, product: result.data }, { status: 201 });
   } catch {

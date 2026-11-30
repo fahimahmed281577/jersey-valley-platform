@@ -105,7 +105,7 @@ export function WhySection() {
     <section
       id="why-jersey-valley"
       aria-labelledby="why-heading"
-      className="scroll-mt-20 relative isolate overflow-hidden border-t border-line/30 bg-white pt-14 pb-8 sm:pt-20 sm:pb-10 lg:pt-24 lg:pb-12"
+      className="scroll-mt-20 relative isolate overflow-hidden border-t border-line/30 bg-white pt-14 pb-8 sm:pt-20 sm:pb-10 lg:pt-24 lg:pb-12 content-visibility-auto"
     >
       {/* Subtle top-right cyan accent wash */}
       <div
