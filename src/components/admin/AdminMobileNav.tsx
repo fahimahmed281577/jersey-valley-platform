@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
@@ -16,6 +16,7 @@ export type AdminMobileNavProps = {
   writesEnabled: boolean;
   role?: "owner" | "moderator";
   permissions?: readonly string[];
+  openIncompleteCount?: number;
 };
 
 const DRAWER_ID = "admin-mobile-drawer";
@@ -95,8 +96,23 @@ export function AdminMobileNav({
   writesEnabled,
   role = "owner",
   permissions,
+  openIncompleteCount = 0,
 }: AdminMobileNavProps) {
   const pathname = usePathname() ?? "/admin";
+  const showCustomersLink =
+    Array.isArray(permissions) &&
+    (role === "owner" || permissions.includes("customers:view"));
+  const showOrdersOpsLinks =
+    Array.isArray(permissions) &&
+    (role === "owner" ||
+      permissions.includes("orders:view") ||
+      permissions.includes("orders:manage"));
+  const customersActive = isAdminNavItemActive("/admin/customers", pathname);
+  const incompleteActive = isAdminNavItemActive(
+    "/admin/incomplete-orders",
+    pathname,
+  );
+  const printQueueActive = isAdminNavItemActive("/admin/print-queue", pathname);
   const visibleNavItems = ADMIN_NAV_ITEMS.filter((item) => {
     if (role === "owner" || !permissions) return true;
     if (item.id === "overview") return permissions.includes("dashboard:view");
@@ -515,28 +531,95 @@ export function AdminMobileNav({
                   }
 
                   return (
-                    <li key={item.id}>
-                      <Link
-                        href={item.href}
-                        onClick={() => closeDrawer(true)}
-                        aria-current={active ? "page" : undefined}
-                        className={cn(
-                          "flex items-center gap-3 rounded-md px-3 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
-                          active
-                            ? "bg-cyan font-semibold text-storm"
-                            : "text-white hover:bg-white/10",
-                        )}
-                      >
-                        <AdminNavIcon
-                          id={item.id}
+                    <Fragment key={item.id}>
+                      <li>
+                        <Link
+                          href={item.href}
+                          onClick={() => closeDrawer(true)}
+                          aria-current={active ? "page" : undefined}
                           className={cn(
-                            "h-4 w-4 shrink-0",
-                            active ? "text-storm" : "text-cyan",
+                            "flex items-center gap-3 rounded-md px-3 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
+                            active
+                              ? "bg-cyan font-semibold text-storm"
+                              : "text-white hover:bg-white/10",
                           )}
-                        />
-                        <span>{item.label}</span>
-                      </Link>
-                    </li>
+                        >
+                          <AdminNavIcon
+                            id={item.id}
+                            className={cn(
+                              "h-4 w-4 shrink-0",
+                              active ? "text-storm" : "text-cyan",
+                            )}
+                          />
+                          <span>{item.label}</span>
+                        </Link>
+                      </li>
+
+                      {item.id === "orders" && showCustomersLink ? (
+                        <li>
+                          <Link
+                            href="/admin/customers"
+                            onClick={() => closeDrawer(true)}
+                            aria-current={customersActive ? "page" : undefined}
+                            className={cn(
+                              "flex items-center gap-3 rounded-md px-3 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
+                              customersActive
+                                ? "bg-cyan font-semibold text-storm"
+                                : "text-white hover:bg-white/10",
+                            )}
+                          >
+                            <span>Customers</span>
+                          </Link>
+                        </li>
+                      ) : null}
+
+                      {item.id === "orders" && showOrdersOpsLinks ? (
+                        <>
+                          <li>
+                            <Link
+                              href="/admin/incomplete-orders"
+                              onClick={() => closeDrawer(true)}
+                              aria-current={incompleteActive ? "page" : undefined}
+                              className={cn(
+                                "flex items-center justify-between gap-2 rounded-md px-3 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
+                                incompleteActive
+                                  ? "bg-cyan font-semibold text-storm"
+                                  : "text-white hover:bg-white/10",
+                              )}
+                            >
+                              <span>Incomplete Orders</span>
+                              {openIncompleteCount > 0 ? (
+                                <span
+                                  className={cn(
+                                    "rounded-full px-1.5 py-0.5 text-2xs font-bold tabular-nums",
+                                    incompleteActive
+                                      ? "bg-storm text-cyan"
+                                      : "bg-cyan text-storm",
+                                  )}
+                                >
+                                  {openIncompleteCount}
+                                </span>
+                              ) : null}
+                            </Link>
+                          </li>
+                          <li>
+                            <Link
+                              href="/admin/print-queue"
+                              onClick={() => closeDrawer(true)}
+                              aria-current={printQueueActive ? "page" : undefined}
+                              className={cn(
+                                "flex items-center gap-3 rounded-md px-3 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
+                                printQueueActive
+                                  ? "bg-cyan font-semibold text-storm"
+                                  : "text-white hover:bg-white/10",
+                              )}
+                            >
+                              <span>Print Queue</span>
+                            </Link>
+                          </li>
+                        </>
+                      ) : null}
+                    </Fragment>
                   );
                 })}
               </ul>

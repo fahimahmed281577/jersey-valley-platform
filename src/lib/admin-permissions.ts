@@ -12,6 +12,7 @@ export const ASSIGNABLE_MODERATOR_PERMISSIONS = [
   "dashboard:view",
   "orders:view",
   "orders:manage",
+  "customers:view",
   "products:view",
   "products:manage",
   "cms:manage",
@@ -36,6 +37,31 @@ export type AdminModeratorRecord = {
   lastLoginAt: string | null;
 };
 
+export type CustomerOrderSummary = {
+  id: string;
+  orderNumber: string;
+  status: string;
+  totalBDT: number;
+  createdAt: string;
+};
+
+export type CustomerDirectoryRecord = {
+  id: string;
+  fullName: string;
+  phone: string;
+  phoneNormalized: string;
+  email: string | null;
+  address: string;
+  city: string;
+  district: string;
+  totalOrders: number;
+  totalSpentBDT: number;
+  lastOrderId: string | null;
+  lastOrderAt: string;
+  createdAt: string;
+  orders: CustomerOrderSummary[];
+};
+
 export const ALL_ADMIN_PERMISSIONS: readonly AdminPermission[] = [
   ...ASSIGNABLE_MODERATOR_PERMISSIONS,
   "team:manage",
@@ -57,6 +83,10 @@ export const PERMISSION_METADATA: Record<
     label: "Manage Orders & Payments",
     description: "Confirm orders (deduct stock) and verify/reject bKash & Nagad proofs.",
   },
+  "customers:view": {
+    label: "View Customers Directory",
+    description: "View customer names, phone numbers, addresses, order history, and export CSV.",
+  },
   "products:view": {
     label: "View Products & Inventory",
     description: "Browse product catalogue, pricing, and per-size variant stock.",
@@ -77,7 +107,7 @@ export const MODERATOR_PRESETS: Record<
 > = {
   order_operator: {
     label: "Order Operator",
-    permissions: ["dashboard:view", "orders:view", "orders:manage"],
+    permissions: ["dashboard:view", "orders:view", "orders:manage", "customers:view"],
   },
   catalog_manager: {
     label: "Catalog Manager",
@@ -131,6 +161,9 @@ export function resolveFirstPermittedAdminRoute(
   }
   if (permissions.includes("orders:view") || permissions.includes("orders:manage")) {
     return "/admin/orders";
+  }
+  if (permissions.includes("customers:view")) {
+    return "/admin/customers";
   }
   if (permissions.includes("products:view") || permissions.includes("products:manage")) {
     return "/admin/products";

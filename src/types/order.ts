@@ -48,6 +48,7 @@ export type OrderSubmissionItemInput = {
 
 export type CreateOrderRequestPayload = {
   idempotencyKey: string;
+  draftSessionToken?: string;
   cartId: string;
   cartCreatedAt: number;
   cartExpiresAt: number;
@@ -104,6 +105,11 @@ export type OrderReceipt = {
     subtotalBDT: number | null;
     deliveryChargeBDT: number;
     totalBDT: number | null;
+  };
+  courier?: {
+    name: string;
+    trackingCode: string;
+    status?: string;
   };
 };
 

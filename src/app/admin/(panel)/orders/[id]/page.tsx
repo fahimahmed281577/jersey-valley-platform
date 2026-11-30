@@ -5,6 +5,8 @@ import { AdminDataUnavailablePanel } from "@/components/admin/AdminDataUnavailab
 import { AdminOrderDetailView } from "@/components/admin/AdminOrderDetailView";
 import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
 import { hasAdminPermission } from "@/lib/admin-permissions";
+import { fetchCustomerTrustByPhone } from "@/lib/courier-service";
+import { isSteadfastConfigured } from "@/lib/steadfast";
 import { fetchAdminOrderDetail } from "@/lib/server/admin/orders-service";
 import { requireAdminPermission } from "@/lib/server/admin/rbac";
 
@@ -88,11 +90,18 @@ export default async function AdminOrderDetailPage({
     "orders:manage",
   );
 
+  const customerTrust = await fetchCustomerTrustByPhone(
+    result.order.customer.orderPhone,
+  );
+  const steadfastConfigured = isSteadfastConfigured();
+
   return (
     <AdminOrderDetailView
       order={result.order}
       writesEnabled={access.writesEnabled}
       canManageOrders={canManageOrders}
+      customerTrust={customerTrust}
+      steadfastConfigured={steadfastConfigured}
     />
   );
 }

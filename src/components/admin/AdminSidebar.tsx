@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
@@ -15,6 +16,7 @@ export type AdminSidebarProps = {
   writesEnabled: boolean;
   role?: "owner" | "moderator";
   permissions?: readonly string[];
+  openIncompleteCount?: number;
 };
 
 function canViewAdminNavItem(
@@ -48,11 +50,26 @@ export function AdminSidebar({
   writesEnabled,
   role = "owner",
   permissions,
+  openIncompleteCount = 0,
 }: AdminSidebarProps) {
   const pathname = usePathname() ?? "/admin";
   const visibleItems = ADMIN_NAV_ITEMS.filter((item) =>
     canViewAdminNavItem(item, role, permissions),
   );
+  const showCustomersLink =
+    Array.isArray(permissions) &&
+    (role === "owner" || permissions.includes("customers:view"));
+  const showOrdersOpsLinks =
+    Array.isArray(permissions) &&
+    (role === "owner" ||
+      permissions.includes("orders:view") ||
+      permissions.includes("orders:manage"));
+  const customersActive = isAdminNavItemActive("/admin/customers", pathname);
+  const incompleteActive = isAdminNavItemActive(
+    "/admin/incomplete-orders",
+    pathname,
+  );
+  const printQueueActive = isAdminNavItemActive("/admin/print-queue", pathname);
 
   return (
     <aside
@@ -108,27 +125,144 @@ export function AdminSidebar({
             }
 
             return (
-              <li key={item.id}>
-                <Link
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
-                    active
-                      ? "bg-cyan font-semibold text-storm"
-                      : "text-white hover:bg-white/10 hover:text-white",
-                  )}
-                >
-                  <AdminNavIcon
-                    id={item.id}
+              <Fragment key={item.id}>
+                <li>
+                  <Link
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
                     className={cn(
-                      "h-4 w-4 shrink-0",
-                      active ? "text-storm" : "text-cyan",
+                      "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
+                      active
+                        ? "bg-cyan font-semibold text-storm"
+                        : "text-white hover:bg-white/10 hover:text-white",
                     )}
-                  />
-                  <span>{item.label}</span>
-                </Link>
-              </li>
+                  >
+                    <AdminNavIcon
+                      id={item.id}
+                      className={cn(
+                        "h-4 w-4 shrink-0",
+                        active ? "text-storm" : "text-cyan",
+                      )}
+                    />
+                    <span>{item.label}</span>
+                  </Link>
+                </li>
+
+                {item.id === "orders" && showCustomersLink ? (
+                  <li>
+                    <Link
+                      href="/admin/customers"
+                      aria-current={customersActive ? "page" : undefined}
+                      className={cn(
+                        "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
+                        customersActive
+                          ? "bg-cyan font-semibold text-storm"
+                          : "text-white hover:bg-white/10 hover:text-white",
+                      )}
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className={cn(
+                          "h-4 w-4 shrink-0",
+                          customersActive ? "text-storm" : "text-cyan",
+                        )}
+                      >
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                      </svg>
+                      <span>Customers</span>
+                    </Link>
+                  </li>
+                ) : null}
+
+                {item.id === "orders" && showOrdersOpsLinks ? (
+                  <>
+                    <li>
+                      <Link
+                        href="/admin/incomplete-orders"
+                        aria-current={incompleteActive ? "page" : undefined}
+                        className={cn(
+                          "flex items-center justify-between gap-2 rounded-md px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
+                          incompleteActive
+                            ? "bg-cyan font-semibold text-storm"
+                            : "text-white hover:bg-white/10 hover:text-white",
+                        )}
+                      >
+                        <span className="flex items-center gap-3">
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            className={cn(
+                              "h-4 w-4 shrink-0",
+                              incompleteActive ? "text-storm" : "text-cyan",
+                            )}
+                          >
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="M12 7v5l3 2" />
+                          </svg>
+                          <span>Incomplete Orders</span>
+                        </span>
+                        {openIncompleteCount > 0 ? (
+                          <span
+                            className={cn(
+                              "rounded-full px-1.5 py-0.5 text-2xs font-bold tabular-nums",
+                              incompleteActive
+                                ? "bg-storm text-cyan"
+                                : "bg-cyan text-storm",
+                            )}
+                          >
+                            {openIncompleteCount}
+                          </span>
+                        ) : null}
+                      </Link>
+                    </li>
+                    <li>
+                      <Link
+                        href="/admin/print-queue"
+                        aria-current={printQueueActive ? "page" : undefined}
+                        className={cn(
+                          "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
+                          printQueueActive
+                            ? "bg-cyan font-semibold text-storm"
+                            : "text-white hover:bg-white/10 hover:text-white",
+                        )}
+                      >
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className={cn(
+                            "h-4 w-4 shrink-0",
+                            printQueueActive ? "text-storm" : "text-cyan",
+                          )}
+                        >
+                          <path d="M6 9V2h12v7" />
+                          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                          <rect x="6" y="14" width="12" height="8" />
+                        </svg>
+                        <span>Print Queue</span>
+                      </Link>
+                    </li>
+                  </>
+                ) : null}
+              </Fragment>
             );
           })}
         </ul>

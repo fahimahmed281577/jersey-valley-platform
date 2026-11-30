@@ -478,4 +478,108 @@ await run("7. Order Lifecycle API enforces orders:manage RBAC (403 for read-only
   assert.match(lifecycleSql, /notify pgrst, 'reload schema'/i);
 });
 
+await run("8. Customers Directory: BD phone deduplication, CSV formula neutralization, RBAC 403, and strict PII RLS SQL", async () => {
+  const customersService = await import("@/lib/customers-service");
+  const customersRoute = await import("@/app/api/admin/customers/route");
+  const exportRoute = await import("@/app/api/admin/customers/export/route");
+
+  // 1. BD phone normalization/deduplication
+  assert.equal(customersService.normalizeCustomerPhone("01712345678"), "8801712345678");
+  assert.equal(customersService.normalizeCustomerPhone("+880 1712-345678"), "8801712345678");
+  assert.equal(customersService.normalizeCustomerPhone("8801712345678"), "8801712345678");
+
+  // 2. CSV RFC-4180 escaping & formula-injection neutralization
+  assert.equal(customersService.sanitizeCsvCell("=CMD|' /C calc'!A0"), "'=CMD|' /C calc'!A0");
+  assert.equal(customersService.sanitizeCsvCell("+SUM(A1:A2)"), "'+SUM(A1:A2)");
+  assert.equal(customersService.sanitizeCsvCell("-1+1"), "'-1+1");
+  assert.equal(customersService.sanitizeCsvCell("@evil"), "'@evil");
+  assert.equal(customersService.sanitizeCsvCell('House "12", Sylhet'), '"House ""12"", Sylhet"');
+
+  const csv = customersService.buildCustomersCsv([
+    {
+      id: "c1",
+      fullName: "=FormulaName",
+      phone: "01712345678",
+      phoneNormalized: "8801712345678",
+      email: null,
+      address: "Zindabazar, Sylhet",
+      city: "Sylhet",
+      district: "inside_sylhet",
+      totalOrders: 2,
+      totalSpentBDT: 1068,
+      lastOrderId: null,
+      lastOrderAt: "2026-11-30T00:00:00.000Z",
+      createdAt: "2026-11-30T00:00:00.000Z",
+      orders: [],
+    },
+  ]);
+  assert.match(csv, /^Full Name,Phone,Normalized Phone,Address/);
+  assert.match(csv, /'=FormulaName,01712345678,8801712345678,"Zindabazar, Sylhet"/);
+
+  // 3. Moderator without `customers:view` receives 403 on BOTH /api/admin/customers and /api/admin/customers/export
+  const originalFetch = globalThis.fetch;
+  try {
+    await withPhase5Env({}, async () => {
+      installFetchMock([
+        {
+          match: (url) => url.includes("/rest/v1/admin_moderators?id=eq."),
+          respond: () => ({
+            status: 200,
+            body: [
+              {
+                id: MOCK_MOD_ID,
+                name: "Catalog Only Mod",
+                email: "catalog@jerseyvalley.test",
+                permissions: ["products:view"],
+                is_active: true,
+                token_version: 1,
+                created_at: "2026-11-30T00:00:00.000Z",
+                updated_at: "2026-11-30T00:00:00.000Z",
+              },
+            ],
+          }),
+        },
+      ]);
+
+      const modToken = session.createAdminSessionToken({
+        username: moderatorsService.buildModeratorSessionSubject(MOCK_MOD_ID, 1),
+        signingKey: MOCK_SECRET,
+      });
+
+      const listRes = await customersRoute.GET(
+        new Request(`${MOCK_ORIGIN}/api/admin/customers`, {
+          method: "GET",
+          headers: { cookie: `${session.ADMIN_SESSION_COOKIE}=${modToken}` },
+        }),
+      );
+      assert.equal(listRes.status, 403);
+
+      const expRes = await exportRoute.GET(
+        new Request(`${MOCK_ORIGIN}/api/admin/customers/export`, {
+          method: "GET",
+          headers: { cookie: `${session.ADMIN_SESSION_COOKIE}=${modToken}` },
+        }),
+      );
+      assert.equal(expRes.status, 403);
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  // 4. SQL migration enforces strict PII RLS + REVOKE + backfill + trigger
+  const custSql = readFileSync(
+    path.join(
+      process.cwd(),
+      "supabase/migrations/20261130_customers_directory.sql",
+    ),
+    "utf8",
+  );
+  assert.match(custSql, /create table if not exists public\.customers/i);
+  assert.match(custSql, /alter table public\.customers enable row level security/i);
+  assert.match(custSql, /revoke all on table public\.customers from public, anon, authenticated/i);
+  assert.match(custSql, /grant select, insert, update, delete on table public\.customers to service_role/i);
+  assert.match(custSql, /create trigger trg_orders_sync_customer/i);
+  assert.match(custSql, /notify pgrst, 'reload schema'/i);
+});
+
 runner.summary("Phase 5 — Storefront CMS & Multi-Moderator RBAC");

@@ -15,6 +15,7 @@ import {
 } from "@/lib/server/admin/page-guard";
 import { getRequestAdminActor } from "@/lib/server/admin/rbac";
 import { ADMIN_SESSION_COOKIE } from "@/lib/server/admin/session";
+import { fetchOpenIncompleteOrdersCount } from "@/lib/incomplete-orders-service";
 
 export const dynamic = "force-dynamic";
 
@@ -84,11 +85,20 @@ export default async function AdminPanelLayout({
     permissions = resolved.actor.permissions;
   }
 
+  const canViewOrders =
+    role === "owner" ||
+    permissions.includes("orders:view") ||
+    permissions.includes("orders:manage");
+  const openIncompleteCount = canViewOrders
+    ? await fetchOpenIncompleteOrdersCount()
+    : 0;
+
   return (
     <AdminShell
       writesEnabled={writesEnabled}
       role={role}
       permissions={permissions}
+      openIncompleteCount={openIncompleteCount}
     >
       {children}
     </AdminShell>

@@ -104,6 +104,73 @@ export function CheckoutClient() {
     [cartId, items.length, itemCount, deliveryZone],
   );
 
+  // Persistent per-tab checkout draft session token for abandoned checkout recovery
+  const draftSessionTokenRef = useRef<string>("");
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const storageKey = "jv_checkout_draft_token";
+    try {
+      let existing = window.sessionStorage.getItem(storageKey)?.trim() ?? "";
+      if (existing.length < 8) {
+        existing =
+          typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+            ? `jv-draft-${crypto.randomUUID()}`
+            : `jv-draft-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+        window.sessionStorage.setItem(storageKey, existing);
+      }
+      draftSessionTokenRef.current = existing;
+    } catch {
+      draftSessionTokenRef.current = `jv-draft-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    }
+  }, []);
+
+  // Silent debounced (~1.5s) abandoned checkout draft capture once a valid 11-digit BD phone is entered
+  useEffect(() => {
+    if (!isHydrated || isSubmitting || items.length === 0) return;
+    if (!isValidBangladeshPhone(orderPhone)) return;
+    const token = draftSessionTokenRef.current;
+    if (!token || token.length < 8) return;
+
+    const timer = window.setTimeout(() => {
+      if (submitLockRef.current) return;
+      void fetch("/api/checkout/draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        keepalive: true,
+        body: JSON.stringify({
+          sessionToken: token,
+          fullName: customerName.trim(),
+          phone: normalizeBangladeshPhone(orderPhone),
+          address: deliveryAddress.trim(),
+          city: getDeliveryZoneLabel(deliveryZone),
+          subtotalBDT: subtotalBDT ?? 0,
+          cartItems: items.map((item) => ({
+            productId: item.productId,
+            name: item.name,
+            size: item.size,
+            quantity: item.quantity,
+            unitPriceBDT: item.unitPriceBDT ?? 0,
+            customName: item.customPrint?.name || undefined,
+            customNumber: item.customPrint?.number || undefined,
+          })),
+        }),
+      }).catch(() => {
+        // Silent: never interrupt checkout
+      });
+    }, 1500);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    isHydrated,
+    isSubmitting,
+    customerName,
+    orderPhone,
+    deliveryAddress,
+    deliveryZone,
+    items,
+    subtotalBDT,
+  ]);
+
   // Use authoritative cart validation (JV-FIN-003)
   const {
     status,
@@ -198,6 +265,7 @@ export function CheckoutClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           idempotencyKey,
+          draftSessionToken: draftSessionTokenRef.current || undefined,
           cartId,
           cartCreatedAt: createdAt,
           cartExpiresAt: expiresAt,

@@ -210,6 +210,7 @@ await run("1 & 22: /admin/orders and /admin/orders/[id] stay inside authenticate
       foundRoutes.sort(),
       [
         "[id]/confirm/route.ts",
+        "[id]/courier/route.ts",
         "[id]/payment-proof/route.ts",
         "[id]/payment-status/route.ts",
       ],

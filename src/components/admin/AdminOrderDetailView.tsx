@@ -7,17 +7,24 @@ import { formatBDT } from "@/lib/money";
 import { formatPaymentMethodLabel } from "@/lib/payment-config";
 import type { AdminOrderDetail } from "@/types/admin";
 import { AdminOrderConfirmButton } from "@/components/admin/AdminOrderConfirmButton";
+import { AdminOrderCourierPanel } from "@/components/admin/AdminOrderCourierPanel";
 import { AdminOrderLifecyclePanel } from "@/components/admin/AdminOrderLifecyclePanel";
+import type { CustomerTrustSummary } from "@/types/operations";
+
 export type AdminOrderDetailViewProps = {
   order: AdminOrderDetail;
   writesEnabled?: boolean;
   canManageOrders?: boolean;
+  customerTrust?: CustomerTrustSummary;
+  steadfastConfigured?: boolean;
 };
 
 export function AdminOrderDetailView({
   order,
   writesEnabled = false,
   canManageOrders = true,
+  customerTrust,
+  steadfastConfigured = false,
 }: AdminOrderDetailViewProps) {
   return (
     <div className="flex flex-col gap-6">
@@ -49,6 +56,12 @@ export function AdminOrderDetailView({
           </div>
 
           <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+            <Link
+              href={`/admin/orders/${order.id}/label`}
+              className="inline-flex h-9 items-center justify-center rounded-md border border-line-strong bg-white px-3.5 text-xs font-semibold uppercase tracking-[0.06em] text-ink transition-colors hover:border-storm hover:bg-bone/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
+            >
+              Print Shipping Label
+            </Link>
             <AdminStatusBadge
               label={order.status}
               tone={orderStatusTone(order.status)}
@@ -86,12 +99,27 @@ export function AdminOrderDetailView({
           aria-labelledby="customer-info-heading"
           className="rounded-lg border border-line/50 bg-paper p-5 sm:p-6 lg:col-span-7"
         >
-          <h2
-            id="customer-info-heading"
-            className="font-display text-xl uppercase tracking-tight text-ink"
-          >
-            Customer & Delivery Information
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2
+              id="customer-info-heading"
+              className="font-display text-xl uppercase tracking-tight text-ink"
+            >
+              Customer & Delivery Information
+            </h2>
+            {customerTrust ? (
+              <span
+                className={
+                  customerTrust.level === "caution"
+                    ? "rounded-sm border border-red-300 bg-red-50 px-2.5 py-1 text-2xs font-bold uppercase tracking-wider text-red-800"
+                    : customerTrust.level === "trusted"
+                      ? "rounded-sm border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-2xs font-bold uppercase tracking-wider text-emerald-800"
+                      : "rounded-sm border border-line/60 bg-bone px-2.5 py-1 text-2xs font-bold uppercase tracking-wider text-storm"
+                }
+              >
+                {customerTrust.label}
+              </span>
+            ) : null}
+          </div>
 
           <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="min-w-0">
@@ -205,6 +233,24 @@ export function AdminOrderDetailView({
             paymentSenderNumber={order.paymentSenderNumber}
             paymentTrxId={order.paymentTrxId}
             paymentScreenshotUrl={order.paymentScreenshotUrl}
+            writesEnabled={writesEnabled}
+          />
+
+          <AdminOrderCourierPanel
+            orderId={order.id}
+            paymentStatus={order.paymentStatus}
+            totalBDT={order.totals.totalBDT}
+            initialCourier={
+              order.courier ?? {
+                courierName: null,
+                courierConsignmentId: null,
+                courierTrackingCode: null,
+                courierStatus: null,
+                courierDispatchedAt: null,
+              }
+            }
+            steadfastConfigured={steadfastConfigured}
+            canManageOrders={canManageOrders}
             writesEnabled={writesEnabled}
           />
 

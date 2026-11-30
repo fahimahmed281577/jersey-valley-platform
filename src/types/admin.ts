@@ -3,6 +3,7 @@ import type { JerseyCategorySlug } from "@/lib/concepts";
 import type { DeliveryZone } from "@/lib/delivery";
 import type { PaymentMethodCode, PaymentStatus } from "@/lib/payment-config";
 import type { OrderStatus } from "@/types/order";
+import type { OrderCourierInfo } from "@/types/operations";
 
 /**
  * Jersey Valley — Admin Operational DTOs (Stage 2 Read-Only).
@@ -220,6 +221,7 @@ export type AdminOrderDetail = {
   };
   items: AdminOrderDetailItem[];
   pendingDemand: AdminPendingDemandPreview;
+  courier?: OrderCourierInfo;
 };
 
 export type AdminOrderDetailResult =

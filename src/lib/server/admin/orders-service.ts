@@ -122,6 +122,11 @@ type RawOrderDetailRow = {
   created_at: unknown;
   confirmed_at: unknown;
   updated_at: unknown;
+  courier_name?: unknown;
+  courier_consignment_id?: unknown;
+  courier_tracking_code?: unknown;
+  courier_status?: unknown;
+  courier_dispatched_at?: unknown;
 };
 
 type RawOrderItemRow = {
@@ -1082,6 +1087,13 @@ export async function fetchAdminOrderDetail(
     },
     items,
     pendingDemand,
+    courier: {
+      courierName: cleanStr(row.courier_name) || null,
+      courierConsignmentId: cleanStr(row.courier_consignment_id) || null,
+      courierTrackingCode: cleanStr(row.courier_tracking_code) || null,
+      courierStatus: cleanStr(row.courier_status) || null,
+      courierDispatchedAt: cleanStr(row.courier_dispatched_at) || null,
+    },
   };
 
   return {

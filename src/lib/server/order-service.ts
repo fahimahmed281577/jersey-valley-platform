@@ -8,6 +8,8 @@ import {
 import { buildCartLineKey, isCartEnvelopeExpired } from "@/lib/cart-storage";
 import { isValidProductSize } from "@/lib/validation";
 import type { ProductSize } from "@/lib/brand";
+import { upsertCustomerFromOrder } from "@/lib/customers-service";
+import { markIncompleteOrderRecovered } from "@/lib/incomplete-orders-service";
 import {
   getDeliveryChargeBDT,
   getDeliveryZoneLabel,
@@ -277,6 +279,9 @@ type SupabaseOrderRow = {
   status: OrderStatus;
   stock_deducted: boolean;
   created_at: string;
+  courier_name?: string | null;
+  courier_tracking_code?: string | null;
+  courier_status?: string | null;
 };
 
 type SupabaseOrderItemRow = {
@@ -1367,6 +1372,26 @@ export async function processOrderSubmission(
       },
     };
 
+    // Non-blocking customer directory upsert (resilient: never breaks checkout)
+    await upsertCustomerFromOrder({
+      orderId: createdOrder.id ?? null,
+      fullName: sanitizedCustomer.customerName,
+      phone: sanitizedCustomer.orderPhone,
+      address: sanitizedCustomer.deliveryAddress,
+      deliveryZone: sanitizedCustomer.deliveryZone,
+      totalBDT,
+      createdAt: receipt.createdAt,
+    });
+
+    // Non-blocking abandoned checkout recovery mark
+    const draftSessionToken =
+      typeof body.draftSessionToken === "string" ? body.draftSessionToken : null;
+    await markIncompleteOrderRecovered({
+      sessionToken: draftSessionToken,
+      phone: sanitizedCustomer.orderPhone,
+      convertedOrderId: createdOrder.id ?? null,
+    });
+
     return { ok: true, status: 201, receipt };
   }
 
@@ -1575,6 +1600,15 @@ export async function lookupOrderByIdAndPhone(input: {
             deliveryChargeBDT: row.delivery_charge_bdt,
             totalBDT: row.total_bdt,
           },
+          ...(row.courier_tracking_code
+            ? {
+                courier: {
+                  name: row.courier_name?.trim() || "Courier",
+                  trackingCode: row.courier_tracking_code.trim(),
+                  status: row.courier_status?.trim() || undefined,
+                },
+              }
+            : {}),
         },
       };
     }

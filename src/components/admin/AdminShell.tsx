@@ -7,6 +7,7 @@ export type AdminShellProps = {
   writesEnabled: boolean;
   role?: "owner" | "moderator";
   permissions?: readonly string[];
+  openIncompleteCount?: number;
   children: ReactNode;
 };
 
@@ -21,12 +22,23 @@ export function AdminShell({
   writesEnabled,
   role = "owner",
   permissions,
+  openIncompleteCount = 0,
   children,
 }: AdminShellProps) {
   return (
     <div className="min-h-screen w-full bg-bone text-ink">
-      <AdminSidebar writesEnabled={writesEnabled} role={role} permissions={permissions} />
-      <AdminMobileNav writesEnabled={writesEnabled} role={role} permissions={permissions} />
+      <AdminSidebar
+        writesEnabled={writesEnabled}
+        role={role}
+        permissions={permissions}
+        openIncompleteCount={openIncompleteCount}
+      />
+      <AdminMobileNav
+        writesEnabled={writesEnabled}
+        role={role}
+        permissions={permissions}
+        openIncompleteCount={openIncompleteCount}
+      />
 
       <div className="flex min-h-screen min-w-0 flex-col lg:pl-64">
         {/* Desktop Top Operational Strip */}

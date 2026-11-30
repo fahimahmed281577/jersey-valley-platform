@@ -548,6 +548,24 @@ export function TrackOrderClient() {
               </div>
 
               {/* Delivery & Payment Summary */}
+              {trackedOrder.courier?.trackingCode ? (
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-storm/40 bg-storm px-4 py-3.5 text-white">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-cyan">
+                      Courier Dispatched · {trackedOrder.courier.name}
+                    </p>
+                    <p className="mt-0.5 font-mono text-base font-black tracking-wide text-white">
+                      Tracking Code: {trackedOrder.courier.trackingCode}
+                    </p>
+                  </div>
+                  {trackedOrder.courier.status ? (
+                    <span className="rounded-md bg-white/15 px-2.5 py-1 text-xs font-semibold uppercase tracking-wider text-white">
+                      {trackedOrder.courier.status.replace(/_/g, " ")}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+
               <div className="mt-6 grid grid-cols-1 gap-4 rounded-xl border border-line/40 bg-bone/35 p-4 sm:grid-cols-3">
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-muted">

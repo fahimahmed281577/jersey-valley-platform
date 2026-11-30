@@ -32,6 +32,11 @@ export default async function AdminOverviewPage() {
   const canViewOrders =
     hasAdminPermission(actor.role, actor.permissions, "orders:view") ||
     hasAdminPermission(actor.role, actor.permissions, "orders:manage");
+  const canViewCustomers = hasAdminPermission(
+    actor.role,
+    actor.permissions,
+    "customers:view",
+  );
   const canManageCms = hasAdminPermission(
     actor.role,
     actor.permissions,
@@ -103,11 +108,34 @@ export default async function AdminOverviewPage() {
           ) : null}
 
           {canViewOrders ? (
+            <>
+              <Link
+                href="/admin/orders"
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md bg-storm px-4 text-xs font-semibold uppercase tracking-[0.06em] text-white transition-colors hover:bg-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
+              >
+                <span>Manage Orders</span>
+              </Link>
+              <Link
+                href="/admin/incomplete-orders"
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md border border-line-strong bg-white px-4 text-xs font-semibold uppercase tracking-[0.06em] text-ink transition-colors hover:border-storm hover:bg-bone/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
+              >
+                <span>Incomplete Orders</span>
+              </Link>
+              <Link
+                href="/admin/print-queue"
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md border border-line-strong bg-white px-4 text-xs font-semibold uppercase tracking-[0.06em] text-ink transition-colors hover:border-storm hover:bg-bone/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
+              >
+                <span>Print Queue</span>
+              </Link>
+            </>
+          ) : null}
+
+          {canViewCustomers ? (
             <Link
-              href="/admin/orders"
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md bg-storm px-4 text-xs font-semibold uppercase tracking-[0.06em] text-white transition-colors hover:bg-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
+              href="/admin/customers"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-md border border-line-strong bg-white px-4 text-xs font-semibold uppercase tracking-[0.06em] text-ink transition-colors hover:border-storm hover:bg-bone/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
             >
-              <span>Manage Orders</span>
+              <span>Customers</span>
             </Link>
           ) : null}
 
