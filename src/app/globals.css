@@ -662,30 +662,6 @@
 
   /* === FLAGSHIP POLISH PACK — marquee, grain, watermark, card sheen, shimmer === */
 
-  /* Infinite kinetic marquee strip (pure translate3d loop, GPU-only).
-     The track holds two identical halves; translating -50% loops seamlessly. */
-  .jv-marquee {
-    overflow: hidden;
-    position: relative;
-  }
-
-  .jv-marquee__track {
-    display: inline-flex;
-    min-width: 200%;
-    white-space: nowrap;
-    will-change: transform;
-    animation: jv-marquee 26s linear infinite;
-  }
-
-  .jv-marquee:hover .jv-marquee__track {
-    animation-play-state: paused;
-  }
-
-  @keyframes jv-marquee {
-    from { transform: translate3d(0, 0, 0); }
-    to { transform: translate3d(-50%, 0, 0); }
-  }
-
   /* Inline film-grain / noise texture (no external asset → zero CSP risk). */
   .jv-grain::after {
     content: "";
@@ -762,32 +738,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .jv-marquee__track,
     .jv-bundle-fill::after,
     .jv-bundle-celebrate {
       animation: none;
-    }
-    .jv-marquee__track {
-      transform: none;
-      min-width: 0;
-      white-space: nowrap;
-      animation: none;
-      flex-wrap: nowrap;
-    }
-    /* Static fallback: a single, horizontally scrollable row (no animation,
-       no duplicated second row). */
-    .jv-marquee {
-      overflow-x: auto;
-      overflow-y: hidden;
-      scrollbar-width: none;
-    }
-    .jv-marquee::-webkit-scrollbar {
-      display: none;
-    }
-    /* The duplicated half exists only for the seamless loop — hide it entirely
-       when the animation is disabled so no second row of text appears. */
-    .jv-marquee__dup {
-      display: none;
     }
     .jv-card-sheen {
       display: none;

@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { Reveal } from "@/components/motion/Reveal";
 import { ProductGridSkeleton } from "@/components/motion/ProductGridSkeleton";
 import { Hero } from "@/components/home/Hero";
-import { KineticMarquee } from "@/components/home/KineticMarquee";
 import { CategorySection } from "@/components/home/CategorySection";
 import { FeaturedSection } from "@/components/home/FeaturedSection";
 import { NewArrivalsSection } from "@/components/home/NewArrivalsSection";
@@ -36,20 +35,7 @@ export default async function HomePage() {
   const hidden = new Set(siteSettings.sections.hidden);
 
   const sectionMap: Record<HomepageSectionId, ReactNode> = {
-    hero: (
-      <>
-        <Hero cms={siteSettings.homepage} />
-        <KineticMarquee
-          items={[
-            "Player Grade Fabric",
-            "Custom Name & Number",
-            "Flat ৳499",
-            "Cash on Delivery",
-            "Nationwide Delivery",
-          ]}
-        />
-      </>
-    ),
+    hero: <Hero cms={siteSettings.homepage} />,
     categories: <CategorySection />,
     featured: (
       <Suspense fallback={<ProductGridSkeleton className="mt-10" />}>
