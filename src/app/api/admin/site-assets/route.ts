@@ -16,6 +16,81 @@ const ALLOWED_ASSET_MIMES = new Set([
   "image/webp",
 ]);
 const MAX_SITE_ASSET_BYTES = 3 * 1024 * 1024; // 3 MB
+const ASSET_FOLDERS = ["logo", "hero", "retro", "asset"] as const;
+
+type StorageListItem = {
+  name?: unknown;
+  updated_at?: unknown;
+  created_at?: unknown;
+  metadata?: { size?: unknown; mimetype?: unknown } | null;
+};
+
+export async function GET(request: Request): Promise<Response> {
+  const gate = await guardAdminApiPermission(request, "cms:manage");
+  if (!gate.ok) return gate.response;
+
+  const supabase = getSupabaseServerConfig();
+  if (!supabase) {
+    return jsonError(503, "ADMIN_DB_NOT_CONFIGURED");
+  }
+
+  const assets: Array<{
+    path: string;
+    folder: string;
+    name: string;
+    url: string;
+    createdAt: string | null;
+    sizeBytes: number | null;
+  }> = [];
+
+  await Promise.all(
+    ASSET_FOLDERS.map(async (folder) => {
+      try {
+        const res = await fetch(`${supabase.url}/storage/v1/object/list/site-assets`, {
+          method: "POST",
+          headers: {
+            apikey: supabase.serviceRoleKey,
+            Authorization: `Bearer ${supabase.serviceRoleKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            prefix: folder,
+            limit: 50,
+            sortBy: { column: "created_at", order: "desc" },
+          }),
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const rows = (await res.json()) as StorageListItem[];
+        if (!Array.isArray(rows)) return;
+        for (const row of rows) {
+          const name = typeof row.name === "string" ? row.name.trim() : "";
+          if (!name || name.startsWith(".")) continue;
+          const objectPath = `${folder}/${name}`;
+          assets.push({
+            path: objectPath,
+            folder,
+            name,
+            url: `${supabase.url}/storage/v1/object/public/site-assets/${objectPath}`,
+            createdAt:
+              typeof row.created_at === "string"
+                ? row.created_at
+                : typeof row.updated_at === "string"
+                  ? row.updated_at
+                  : null,
+            sizeBytes:
+              typeof row.metadata?.size === "number" ? row.metadata.size : null,
+          });
+        }
+      } catch {
+        // ignore per-folder errors so Media Library still loads remaining folders
+      }
+    }),
+  );
+
+  assets.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
+  return jsonOk({ ok: true, assets });
+}
 
 function detectSafeImageExt(bytes: Uint8Array, mime: string): string | null {
   if (bytes.length < 12) return null;

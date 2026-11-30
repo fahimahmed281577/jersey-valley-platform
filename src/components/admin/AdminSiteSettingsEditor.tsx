@@ -1,11 +1,14 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
-import type {
-  SiteSettingsConfig,
-  SizeGuideRow,
+import {
+  DEFAULT_SITE_SETTINGS,
+  HOMEPAGE_SECTION_LABELS,
+  type HomepageSectionId,
+  type SiteSettingsConfig,
+  type SizeGuideRow,
 } from "@/lib/site-settings-defaults";
 
 type StatusRow = {
@@ -15,6 +18,15 @@ type StatusRow = {
   tone: "success" | "danger" | "neutral" | "warning" | "storm" | "cyan";
 };
 
+type MediaAsset = {
+  path: string;
+  folder: string;
+  name: string;
+  url: string;
+  createdAt: string | null;
+  sizeBytes: number | null;
+};
+
 type AdminSiteSettingsEditorProps = {
   initialConfig: SiteSettingsConfig;
   writesEnabled: boolean;
@@ -22,7 +34,7 @@ type AdminSiteSettingsEditorProps = {
   updatedAt: string | null;
 };
 
-type EditorTab = "branding" | "homepage" | "operations" | "system";
+type EditorTab = "branding" | "homepage" | "media" | "operations" | "system";
 
 const ACCOUNT_TYPES = ["Personal", "Merchant", "Agent"] as const;
 
@@ -41,8 +53,39 @@ export function AdminSiteSettingsEditor({
   const [success, setSuccess] = useState<string | null>(null);
   const [isRefreshing, startTransition] = useTransition();
 
+  // Media Library state (Supabase Storage `site-assets`)
+  const [mediaAssets, setMediaAssets] = useState<MediaAsset[]>([]);
+  const [mediaLoading, setMediaLoading] = useState(false);
+  const [mediaLoaded, setMediaLoaded] = useState(false);
+
+  const loadMediaLibrary = useCallback(async () => {
+    setMediaLoading(true);
+    try {
+      const res = await fetch("/api/admin/site-assets", {
+        method: "GET",
+        cache: "no-store",
+      });
+      const json = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        assets?: MediaAsset[];
+      };
+      if (res.ok && json.ok && Array.isArray(json.assets)) {
+        setMediaAssets(json.assets);
+      }
+    } finally {
+      setMediaLoading(false);
+      setMediaLoaded(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === "media" && !mediaLoaded) {
+      void loadMediaLibrary();
+    }
+  }, [activeTab, mediaLoaded, loadMediaLibrary]);
+
   async function handleAssetUpload(
-    slot: "logo" | "hero" | "retro",
+    slot: "logo" | "hero" | "retro" | "asset",
     file: File | null,
   ) {
     if (!file || !writesEnabled) return;
@@ -66,7 +109,10 @@ export function AdminSiteSettingsEditor({
       };
 
       if (!res.ok || !json.ok || !json.url) {
-        setError(json.error ?? "Asset upload failed. Ensure the site-assets bucket is migrated.");
+        setError(
+          json.error ??
+            "Asset upload failed. Ensure the site-assets bucket is migrated.",
+        );
         return;
       }
 
@@ -87,7 +133,15 @@ export function AdminSiteSettingsEditor({
         }));
       }
 
-      setSuccess("Image uploaded to Supabase Storage. Click Save Changes to publish live.");
+      if (mediaLoaded) {
+        void loadMediaLibrary();
+      }
+
+      setSuccess(
+        slot === "asset"
+          ? "Image uploaded to Supabase Storage Media Library."
+          : "Image uploaded to Supabase Storage. Click Save & Publish Changes to apply live.",
+      );
     } catch {
       setError("Network error while uploading image.");
     } finally {
@@ -133,6 +187,40 @@ export function AdminSiteSettingsEditor({
     }
   }
 
+  function handleResetToDefaults() {
+    setConfig(DEFAULT_SITE_SETTINGS);
+    setError(null);
+    setSuccess(
+      "Loaded built-in Jersey Valley defaults. Click Save & Publish Changes to apply.",
+    );
+  }
+
+  function moveSection(index: number, direction: -1 | 1) {
+    setConfig((prev) => {
+      const next = [...prev.sections.order];
+      const target = index + direction;
+      if (target < 0 || target >= next.length) return prev;
+      [next[index], next[target]] = [next[target], next[index]];
+      return {
+        ...prev,
+        sections: { ...prev.sections, order: next },
+      };
+    });
+  }
+
+  function toggleSectionVisibility(id: HomepageSectionId) {
+    setConfig((prev) => {
+      const isHidden = prev.sections.hidden.includes(id);
+      const nextHidden = isHidden
+        ? prev.sections.hidden.filter((item) => item !== id)
+        : [...prev.sections.hidden, id];
+      return {
+        ...prev,
+        sections: { ...prev.sections, hidden: nextHidden },
+      };
+    });
+  }
+
   function updateSizeRow(
     size: SizeGuideRow["size"],
     field: "chestInches" | "lengthInches",
@@ -150,8 +238,9 @@ export function AdminSiteSettingsEditor({
   }
 
   const tabs: { id: EditorTab; label: string }[] = [
-    { id: "branding", label: "Branding & Header" },
-    { id: "homepage", label: "Homepage Content" },
+    { id: "branding", label: "Branding & Theme" },
+    { id: "homepage", label: "Homepage & Sections" },
+    { id: "media", label: "Media Library" },
     { id: "operations", label: "Operations & Payments" },
     { id: "system", label: "System Status" },
   ];
@@ -162,16 +251,43 @@ export function AdminSiteSettingsEditor({
       <header className="flex flex-col justify-between gap-4 rounded-lg border border-line/50 bg-paper p-6 sm:flex-row sm:items-start sm:p-7">
         <div>
           <p className="text-2xs font-semibold uppercase tracking-[var(--tracking-wide-caps)] text-accent-text">
-            Storefront CMS &amp; Diagnostics
+            SPS-CMS Visual Studio · Supabase Backed
           </p>
           <h1 className="mt-1.5 font-display text-3xl uppercase tracking-tight text-ink sm:text-4xl">
             Storefront Settings
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted">
-            Customize live storefront branding, hero &amp; retro visuals,
-            WhatsApp support, bKash/Nagad payment instructions, and size guide
-            measurements. Changes publish immediately via revalidation.
+            WordPress-style visual CMS for Jersey Valley: customize brand logo,
+            theme colors, homepage sections &amp; ordering, Media Library
+            assets, WhatsApp support, bKash/Nagad payments, and size guide
+            measurements — published live with instant revalidation.
           </p>
+          <div className="mt-4 flex flex-wrap items-center gap-2.5">
+            <a
+              href="/?cms=edit"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-storm px-3.5 text-xs font-bold uppercase tracking-[0.06em] text-cyan transition-colors hover:bg-ink-soft"
+            >
+              <span>Open Live Visual Editor</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+            <a
+              href="/api/admin/cms/backup"
+              download="jersey-valley-cms-backup.json"
+              className="inline-flex h-9 items-center justify-center rounded-md border border-line-strong bg-white px-3.5 text-xs font-semibold uppercase tracking-[0.05em] text-ink transition-colors hover:border-storm"
+            >
+              Export JSON Backup
+            </a>
+            <button
+              type="button"
+              onClick={handleResetToDefaults}
+              disabled={!writesEnabled}
+              className="inline-flex h-9 items-center justify-center rounded-md border border-line/60 bg-bone px-3.5 text-xs font-semibold uppercase tracking-[0.05em] text-muted transition-colors hover:text-ink disabled:opacity-50"
+            >
+              Reset to Defaults
+            </button>
+          </div>
         </div>
         <div className="flex shrink-0 flex-col items-start gap-1.5 sm:items-end">
           <AdminStatusBadge
@@ -241,11 +357,12 @@ export function AdminSiteSettingsEditor({
             <section className="flex flex-col gap-5 rounded-lg border border-line/50 bg-paper p-6">
               <div>
                 <h2 className="font-display text-xl uppercase tracking-tight text-ink">
-                  Branding &amp; Header
+                  Branding, Header &amp; Theme Tokens
                 </h2>
                 <p className="mt-1 text-xs text-muted">
-                  Upload a custom logo (PNG, WebP, or JPG up to 3 MB) or use the
-                  default Jersey Valley emblem.
+                  Upload a custom logo (PNG, WebP, or JPG up to 3 MB), toggle
+                  the announcement banner, or customize storefront accent &amp;
+                  surface colors.
                 </p>
               </div>
 
@@ -354,6 +471,73 @@ export function AdminSiteSettingsEditor({
                 </label>
               </div>
 
+              {/* Theme Color Tokens */}
+              <div className="grid grid-cols-1 gap-4 rounded-md border border-line/50 bg-bone/30 p-4 sm:grid-cols-2">
+                <label className="flex flex-col gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-soft">
+                  Primary Accent Color (Default #02EFF0)
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={config.theme.accentColor}
+                      onChange={(e) =>
+                        setConfig((prev) => ({
+                          ...prev,
+                          theme: {
+                            ...prev.theme,
+                            accentColor: e.target.value.toUpperCase(),
+                          },
+                        }))
+                      }
+                      className="h-10 w-12 cursor-pointer rounded border border-line-strong bg-white p-1"
+                    />
+                    <input
+                      type="text"
+                      maxLength={7}
+                      value={config.theme.accentColor}
+                      onChange={(e) =>
+                        setConfig((prev) => ({
+                          ...prev,
+                          theme: { ...prev.theme, accentColor: e.target.value },
+                        }))
+                      }
+                      className="h-10 flex-1 rounded-md border border-line-strong bg-white px-3 font-mono text-sm text-ink focus:border-storm focus:outline-none"
+                    />
+                  </div>
+                </label>
+
+                <label className="flex flex-col gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-soft">
+                  Primary Dark Surface (Default #0F282F)
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={config.theme.surfaceColor}
+                      onChange={(e) =>
+                        setConfig((prev) => ({
+                          ...prev,
+                          theme: {
+                            ...prev.theme,
+                            surfaceColor: e.target.value.toUpperCase(),
+                          },
+                        }))
+                      }
+                      className="h-10 w-12 cursor-pointer rounded border border-line-strong bg-white p-1"
+                    />
+                    <input
+                      type="text"
+                      maxLength={7}
+                      value={config.theme.surfaceColor}
+                      onChange={(e) =>
+                        setConfig((prev) => ({
+                          ...prev,
+                          theme: { ...prev.theme, surfaceColor: e.target.value },
+                        }))
+                      }
+                      className="h-10 flex-1 rounded-md border border-line-strong bg-white px-3 font-mono text-sm text-ink focus:border-storm focus:outline-none"
+                    />
+                  </div>
+                </label>
+              </div>
+
               {/* Announcement Bar */}
               <div className="rounded-md border border-line/50 bg-bone/30 p-4">
                 <label className="flex items-center gap-2.5 text-sm font-semibold text-ink">
@@ -397,9 +581,75 @@ export function AdminSiteSettingsEditor({
 
           {activeTab === "homepage" ? (
             <section className="flex flex-col gap-6 rounded-lg border border-line/50 bg-paper p-6">
+              {/* WordPress-style Homepage Section Builder */}
+              <div className="rounded-md border border-line/50 bg-bone/35 p-4">
+                <h2 className="font-display text-lg uppercase tracking-tight text-ink">
+                  Homepage Section Builder (Order &amp; Visibility)
+                </h2>
+                <p className="mt-0.5 text-xs text-muted">
+                  Reorder homepage sections or toggle visibility on/off without
+                  touching code.
+                </p>
+                <ul className="mt-3 divide-y divide-line/35 rounded-md border border-line/50 bg-white">
+                  {config.sections.order.map((sectionId, idx) => {
+                    const isHidden = config.sections.hidden.includes(sectionId);
+                    return (
+                      <li
+                        key={sectionId}
+                        className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5"
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-bone text-xs font-bold text-ink">
+                            {idx + 1}
+                          </span>
+                          <span
+                            className={`text-sm font-semibold ${
+                              isHidden ? "text-muted line-through" : "text-ink"
+                            }`}
+                          >
+                            {HOMEPAGE_SECTION_LABELS[sectionId]}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={() => moveSection(idx, -1)}
+                            aria-label={`Move ${HOMEPAGE_SECTION_LABELS[sectionId]} up`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded border border-line-strong bg-white text-xs font-bold text-ink hover:border-storm disabled:opacity-40"
+                          >
+                            ↑
+                          </button>
+                          <button
+                            type="button"
+                            disabled={idx === config.sections.order.length - 1}
+                            onClick={() => moveSection(idx, 1)}
+                            aria-label={`Move ${HOMEPAGE_SECTION_LABELS[sectionId]} down`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded border border-line-strong bg-white text-xs font-bold text-ink hover:border-storm disabled:opacity-40"
+                          >
+                            ↓
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleSectionVisibility(sectionId)}
+                            className={`inline-flex h-8 items-center justify-center rounded px-3 text-xs font-semibold uppercase tracking-wide ${
+                              isHidden
+                                ? "border border-line/60 bg-bone text-muted"
+                                : "bg-storm text-cyan"
+                            }`}
+                          >
+                            {isHidden ? "Hidden" : "Visible"}
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+
               <div>
                 <h2 className="font-display text-xl uppercase tracking-tight text-ink">
-                  Homepage Hero &amp; Retro Spotlight
+                  Hero &amp; Retro Spotlight Copy &amp; Visuals
                 </h2>
                 <p className="mt-1 text-xs text-muted">
                   Edit headlines, descriptions, CTAs, and upload custom hero or
@@ -706,6 +956,142 @@ export function AdminSiteSettingsEditor({
                   />
                 </label>
               </div>
+            </section>
+          ) : null}
+
+          {activeTab === "media" ? (
+            <section className="flex flex-col gap-5 rounded-lg border border-line/50 bg-paper p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-xl uppercase tracking-tight text-ink">
+                    Supabase Storage Media Library (`site-assets`)
+                  </h2>
+                  <p className="mt-1 text-xs text-muted">
+                    Upload JPG, PNG, or WebP images (up to 3 MB, SVG disallowed)
+                    and apply them to your Logo, Hero Banner, or Retro Spotlight
+                    in one click.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <label
+                    className={`inline-flex h-9 cursor-pointer items-center justify-center rounded-md bg-cyan px-4 text-xs font-bold uppercase tracking-wide text-storm hover:brightness-95 ${
+                      !writesEnabled || uploadingSlot === "asset"
+                        ? "pointer-events-none opacity-50"
+                        : ""
+                    }`}
+                  >
+                    <span>
+                      {uploadingSlot === "asset"
+                        ? "Uploading..."
+                        : "+ Upload Image"}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={!writesEnabled || uploadingSlot !== null}
+                      onChange={(e) => {
+                        void handleAssetUpload("asset", e.target.files?.[0] ?? null);
+                        e.target.value = "";
+                      }}
+                      className="sr-only"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => void loadMediaLibrary()}
+                    disabled={mediaLoading}
+                    className="inline-flex h-9 items-center justify-center rounded-md border border-line-strong bg-white px-3 text-xs font-semibold text-ink hover:border-storm"
+                  >
+                    {mediaLoading ? "Loading..." : "Refresh"}
+                  </button>
+                </div>
+              </div>
+
+              {mediaLoading && !mediaLoaded ? (
+                <p className="py-8 text-center text-sm text-muted">
+                  Loading uploaded assets from Supabase Storage...
+                </p>
+              ) : mediaAssets.length === 0 ? (
+                <div className="rounded-md border border-dashed border-line-strong bg-bone/35 p-8 text-center">
+                  <p className="text-sm font-semibold text-ink">
+                    No uploaded CMS images yet
+                  </p>
+                  <p className="mt-1 text-xs text-muted">
+                    Click &ldquo;+ Upload Image&rdquo; above to add banners or
+                    logos to Supabase Storage.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {mediaAssets.map((asset) => (
+                    <div
+                      key={asset.path}
+                      className="flex flex-col overflow-hidden rounded-lg border border-line/50 bg-white"
+                    >
+                      <div className="relative h-36 w-full bg-storm">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={asset.url}
+                          alt={asset.name}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                      <div className="flex flex-col gap-2 p-3">
+                        <p className="truncate text-xs font-semibold text-ink">
+                          {asset.folder}/{asset.name}
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setConfig((prev) => ({
+                                ...prev,
+                                branding: { ...prev.branding, logoUrl: asset.url },
+                              }));
+                              setSuccess("Applied as Logo. Click Save & Publish Changes.");
+                            }}
+                            className="rounded border border-line-strong px-2 py-1 text-[11px] font-semibold text-ink hover:border-storm"
+                          >
+                            Use as Logo
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setConfig((prev) => ({
+                                ...prev,
+                                homepage: {
+                                  ...prev.homepage,
+                                  heroImageUrl: asset.url,
+                                },
+                              }));
+                              setSuccess("Applied as Hero Banner. Click Save & Publish Changes.");
+                            }}
+                            className="rounded border border-line-strong px-2 py-1 text-[11px] font-semibold text-ink hover:border-storm"
+                          >
+                            Use as Hero
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setConfig((prev) => ({
+                                ...prev,
+                                homepage: {
+                                  ...prev.homepage,
+                                  retroImageUrl: asset.url,
+                                },
+                              }));
+                              setSuccess("Applied as Retro Image. Click Save & Publish Changes.");
+                            }}
+                            className="rounded border border-line-strong px-2 py-1 text-[11px] font-semibold text-ink hover:border-storm"
+                          >
+                            Use as Retro
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </section>
           ) : null}
 

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Reveal } from "@/components/motion/Reveal";
@@ -11,6 +12,7 @@ import { WhySection } from "@/components/home/WhySection";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { buildHomepageMetadata } from "@/lib/seo-metadata";
 import { fetchSiteSettings } from "@/lib/server/site-settings-service";
+import type { HomepageSectionId } from "@/lib/site-settings-defaults";
 import {
   buildOrganizationJsonLd,
   buildWebSiteJsonLd,
@@ -19,8 +21,8 @@ import {
 /**
  * JERSEY VALLEY — HOMEPAGE
  * ---------------------------------------------------------------------------
- * Six approved sections, in order. Section 07 is intentionally not built.
- * Product sections read the live Supabase catalogue per request.
+ * Six approved sections, dynamically ordered & toggleable via SPS-CMS
+ * (`public.site_settings`). Product sections read the live Supabase catalogue.
  */
 export const dynamic = "force-dynamic";
 
@@ -30,27 +32,38 @@ export function generateMetadata(): Metadata {
 
 export default async function HomePage() {
   const siteSettings = await fetchSiteSettings();
+  const hidden = new Set(siteSettings.sections.hidden);
+
+  const sectionMap: Record<HomepageSectionId, ReactNode> = {
+    hero: <Hero cms={siteSettings.homepage} />,
+    categories: <CategorySection />,
+    featured: (
+      <Suspense fallback={<ProductGridSkeleton className="mt-10" />}>
+        <FeaturedSection />
+      </Suspense>
+    ),
+    newArrivals: (
+      <Suspense fallback={<ProductGridSkeleton className="mt-10" />}>
+        <NewArrivalsSection />
+      </Suspense>
+    ),
+    retro: <RetroSpotlight cms={siteSettings.homepage} />,
+    why: <WhySection />,
+  };
+
+  const orderedSections = siteSettings.sections.order.filter(
+    (id) => !hidden.has(id),
+  );
 
   return (
     <>
       <JsonLd data={buildOrganizationJsonLd()} />
       <JsonLd data={buildWebSiteJsonLd()} />
-      <Reveal><Hero cms={siteSettings.homepage} /></Reveal>
-      <Reveal delay={80}><CategorySection /></Reveal>
-      {/* Catalogue sections stream in over a pulsing shimmer skeleton while
-          the live Supabase query resolves. */}
-      <Reveal delay={160}>
-        <Suspense fallback={<ProductGridSkeleton className="mt-10" />}>
-          <FeaturedSection />
-        </Suspense>
-      </Reveal>
-      <Reveal delay={240}>
-        <Suspense fallback={<ProductGridSkeleton className="mt-10" />}>
-          <NewArrivalsSection />
-        </Suspense>
-      </Reveal>
-      <Reveal delay={320}><RetroSpotlight cms={siteSettings.homepage} /></Reveal>
-      <Reveal delay={400}><WhySection /></Reveal>
+      {orderedSections.map((sectionId, idx) => (
+        <Reveal key={sectionId} delay={idx * 80}>
+          {sectionMap[sectionId]}
+        </Reveal>
+      ))}
     </>
   );
 }

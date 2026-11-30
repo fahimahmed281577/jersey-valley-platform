@@ -73,7 +73,12 @@ export function RetroSpotlight({
             <FadeUp delay={0}>
               <p className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.26em] text-white/90">
                 <span aria-hidden="true" className="h-0.5 w-6 bg-cyan" />
-                <span>{cms.retroEyebrow}</span>
+                <span
+                  data-sps-key="homepage.retroEyebrow"
+                  data-sps-label="Retro Eyebrow"
+                >
+                  {cms.retroEyebrow}
+                </span>
                 <span aria-hidden="true" className="h-0.5 w-6 bg-cyan" />
               </p>
             </FadeUp>
@@ -83,13 +88,29 @@ export function RetroSpotlight({
                 id="retro-heading"
                 className="mt-4 font-display text-[clamp(3rem,6.5vw,5.4rem)] uppercase leading-[0.88] tracking-[-0.02em] text-white -skew-x-6"
               >
-                <span className="block">{cms.retroHeadlineLine1}</span>
-                <span className="mt-1 block text-cyan">{cms.retroHeadlineLine2}</span>
+                <span
+                  data-sps-key="homepage.retroHeadlineLine1"
+                  data-sps-label="Retro Headline Line 1"
+                  className="block"
+                >
+                  {cms.retroHeadlineLine1}
+                </span>
+                <span
+                  data-sps-key="homepage.retroHeadlineLine2"
+                  data-sps-label="Retro Headline Line 2"
+                  className="mt-1 block text-cyan"
+                >
+                  {cms.retroHeadlineLine2}
+                </span>
               </h2>
             </FadeUp>
 
             <FadeUp delay={0.16}>
-              <p className="mt-5 max-w-md text-base leading-relaxed text-white/85 sm:text-lg">
+              <p
+                data-sps-key="homepage.retroDescription"
+                data-sps-label="Retro Description"
+                className="mt-5 max-w-md text-base leading-relaxed text-white/85 sm:text-lg"
+              >
                 {cms.retroDescription}
               </p>
             </FadeUp>
@@ -102,7 +123,12 @@ export function RetroSpotlight({
                   size="lg"
                   className="w-full font-bold uppercase tracking-[0.06em] sm:w-auto"
                 >
-                  <span>{cms.retroCtaText}</span>
+                  <span
+                    data-sps-key="homepage.retroCtaText"
+                    data-sps-label="Retro CTA"
+                  >
+                    {cms.retroCtaText}
+                  </span>
                   <ArrowRight className="h-4 w-4" />
                 </ButtonLink>
               </div>
@@ -113,15 +139,23 @@ export function RetroSpotlight({
               Curtained open on first reveal; the framed image drifts against the scroll for editorial depth. */}
           <div className="relative lg:col-span-7">
             <CurtainReveal className="relative aspect-[608/523] w-full overflow-hidden rounded-2xl border border-white/15 bg-storm shadow-2xl">
-              <Parallax offset={-30} className="absolute -inset-y-8 inset-x-0">
-                <Image
-                  src={retroImageSrc}
-                  alt="Heritage football jerseys hanging on a wooden rack alongside archival black-and-white match photographs and a vintage leather football"
-                  fill
-                  sizes="(max-width: 1024px) 92vw, 680px"
-                  className="object-cover object-center"
-                />
-              </Parallax>
+              <div
+                data-sps-key="homepage.retroImageUrl"
+                data-sps-type="image"
+                data-sps-label="Retro Showcase Image"
+                data-sps-image={retroImageSrc}
+                className="absolute inset-0"
+              >
+                <Parallax offset={-30} className="absolute -inset-y-8 inset-x-0">
+                  <Image
+                    src={retroImageSrc}
+                    alt="Heritage football jerseys hanging on a wooden rack alongside archival black-and-white match photographs and a vintage leather football"
+                    fill
+                    sizes="(max-width: 1024px) 92vw, 680px"
+                    className="object-cover object-center"
+                  />
+                </Parallax>
+              </div>
               {/* Soft edge vignette blending into the dark Storm Green plate */}
               <div
                 aria-hidden="true"

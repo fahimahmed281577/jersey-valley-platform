@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import type { CSSProperties } from "react";
+import { cookies } from "next/headers";
 import { Anton, Outfit } from "next/font/google";
 import "../globals.css";
 import { Header } from "@/components/Header";
@@ -8,15 +10,20 @@ import { CartDrawer } from "@/components/cart/CartDrawer";
 import { IntroLoaderOverlay } from "@/components/intro/IntroLoaderOverlay";
 import { SmoothScrollProvider } from "@/components/storefront/SmoothScrollProvider";
 import { SiteSettingsProvider } from "@/components/storefront/SiteSettingsProvider";
+import { SpsLiveEditorOverlay } from "@/components/storefront/SpsLiveEditorOverlay";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { MetaPixel } from "@/components/analytics/MetaPixel";
 import { WhatsAppFloat } from "@/components/support/WhatsAppFloat";
+import { hasAdminPermission } from "@/lib/admin-permissions";
 import {
   HOME_DESCRIPTION,
   HOME_TITLE,
   resolveStorefrontRobots,
 } from "@/lib/seo-metadata";
+import { getRequestAdminActor } from "@/lib/server/admin/rbac";
+import { ADMIN_SESSION_COOKIE } from "@/lib/server/admin/session";
 import { fetchSiteSettings } from "@/lib/server/site-settings-service";
+import { DEFAULT_SITE_SETTINGS } from "@/lib/site-settings-defaults";
 import { resolveMetadataBase } from "@/lib/site-url";
 
 /** Fonts are the Phase 1 design-system font pairing (owner decision): Anton
@@ -67,6 +74,39 @@ export default async function RootLayout({
 }) {
   const siteSettings = await fetchSiteSettings();
 
+  let canEditCms = false;
+  try {
+    const cookieStore = await cookies();
+    if (cookieStore.has(ADMIN_SESSION_COOKIE)) {
+      const resolved = await getRequestAdminActor();
+      if (resolved.ok) {
+        canEditCms = hasAdminPermission(
+          resolved.actor.role,
+          resolved.actor.permissions,
+          "cms:manage",
+        );
+      }
+    }
+  } catch {
+    canEditCms = false;
+  }
+
+  const themeOverrides: Record<string, string> = {};
+  if (
+    siteSettings.theme.accentColor !== DEFAULT_SITE_SETTINGS.theme.accentColor
+  ) {
+    themeOverrides["--color-cyan"] = siteSettings.theme.accentColor;
+  }
+  if (
+    siteSettings.theme.surfaceColor !== DEFAULT_SITE_SETTINGS.theme.surfaceColor
+  ) {
+    themeOverrides["--color-storm"] = siteSettings.theme.surfaceColor;
+  }
+  const bodyStyle =
+    Object.keys(themeOverrides).length > 0
+      ? (themeOverrides as CSSProperties)
+      : undefined;
+
   return (
     // suppressHydrationWarning: the inline intro-gate script below sets
     // `data-jv-intro` on <html> BEFORE hydration (pre-paint CSS skip), so the
@@ -80,7 +120,10 @@ export default async function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: INTRO_SESSION_GATE_SCRIPT }} />
       </head>
-      <body className="min-h-0 bg-paper text-ink font-sans antialiased">
+      <body
+        style={bodyStyle}
+        className="min-h-0 bg-paper text-ink font-sans antialiased"
+      >
         <SiteSettingsProvider settings={siteSettings}>
           <MotionProvider>
             <IntroLoaderOverlay />
@@ -93,6 +136,7 @@ export default async function RootLayout({
                 </div>
                 <CartDrawer />
                 <WhatsAppFloat />
+                <SpsLiveEditorOverlay canEditCms={canEditCms} />
                 <MetaPixel />
               </SmoothScrollProvider>
             </CartProvider>

@@ -9,6 +9,26 @@ export type SizeGuideRow = {
   lengthInches: string;
 };
 
+export const HOMEPAGE_SECTION_IDS = [
+  "hero",
+  "categories",
+  "featured",
+  "newArrivals",
+  "retro",
+  "why",
+] as const;
+
+export type HomepageSectionId = (typeof HOMEPAGE_SECTION_IDS)[number];
+
+export const HOMEPAGE_SECTION_LABELS: Record<HomepageSectionId, string> = {
+  hero: "Hero Campaign Banner",
+  categories: "Shop by Category Cards",
+  featured: "Featured Jerseys Grid",
+  newArrivals: "New Arrivals Grid",
+  retro: "Retro Collection Spotlight",
+  why: "Why Jersey Valley Section",
+};
+
 export type SiteSettingsConfig = {
   branding: {
     logoUrl: string | null;
@@ -16,6 +36,14 @@ export type SiteSettingsConfig = {
     tagline: string;
     announcementEnabled: boolean;
     announcementText: string;
+  };
+  theme: {
+    accentColor: string;
+    surfaceColor: string;
+  };
+  sections: {
+    order: HomepageSectionId[];
+    hidden: HomepageSectionId[];
   };
   homepage: {
     heroEyebrow: string;
@@ -68,6 +96,14 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsConfig = {
     tagline: "Official-Grade Football Jerseys in Bangladesh",
     announcementEnabled: false,
     announcementText: "",
+  },
+  theme: {
+    accentColor: "#02EFF0",
+    surfaceColor: "#0F282F",
+  },
+  sections: {
+    order: [...HOMEPAGE_SECTION_IDS],
+    hidden: [],
   },
   homepage: {
     heroEyebrow: "2025/26 MATCHDAY COLLECTION",
@@ -170,6 +206,49 @@ function cleanAccountType(
   return fallback;
 }
 
+function cleanHexColor(raw: unknown, fallback: string): string {
+  if (typeof raw !== "string") return fallback;
+  const trimmed = raw.trim();
+  return /^#[0-9A-Fa-f]{6}$/.test(trimmed) ? trimmed.toUpperCase() : fallback;
+}
+
+function cleanSectionOrder(raw: unknown): HomepageSectionId[] {
+  const validSet = new Set<string>(HOMEPAGE_SECTION_IDS);
+  const seen = new Set<HomepageSectionId>();
+  const out: HomepageSectionId[] = [];
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (typeof item === "string" && validSet.has(item)) {
+        const id = item as HomepageSectionId;
+        if (!seen.has(id)) {
+          seen.add(id);
+          out.push(id);
+        }
+      }
+    }
+  }
+  for (const id of HOMEPAGE_SECTION_IDS) {
+    if (!seen.has(id)) out.push(id);
+  }
+  return out;
+}
+
+function cleanHiddenSections(raw: unknown): HomepageSectionId[] {
+  const validSet = new Set<string>(HOMEPAGE_SECTION_IDS);
+  const out: HomepageSectionId[] = [];
+  if (!Array.isArray(raw)) return out;
+  for (const item of raw) {
+    if (
+      typeof item === "string" &&
+      validSet.has(item) &&
+      !out.includes(item as HomepageSectionId)
+    ) {
+      out.push(item as HomepageSectionId);
+    }
+  }
+  return out;
+}
+
 /**
  * Deep-merges partial/untrusted JSONB config from `public.site_settings`
  * with `DEFAULT_SITE_SETTINGS` so callers ALWAYS receive a complete, valid
@@ -183,6 +262,14 @@ export function mergeSiteSettingsConfig(raw: unknown): SiteSettingsConfig {
   const b =
     root.branding && typeof root.branding === "object"
       ? (root.branding as Record<string, unknown>)
+      : {};
+  const t =
+    root.theme && typeof root.theme === "object"
+      ? (root.theme as Record<string, unknown>)
+      : {};
+  const s =
+    root.sections && typeof root.sections === "object"
+      ? (root.sections as Record<string, unknown>)
       : {};
   const h =
     root.homepage && typeof root.homepage === "object"
@@ -215,6 +302,20 @@ export function mergeSiteSettingsConfig(raw: unknown): SiteSettingsConfig {
       tagline: cleanText(b.tagline, DEFAULT_SITE_SETTINGS.branding.tagline, 140),
       announcementEnabled: b.announcementEnabled === true,
       announcementText: cleanOptionalText(b.announcementText, 180),
+    },
+    theme: {
+      accentColor: cleanHexColor(
+        t.accentColor,
+        DEFAULT_SITE_SETTINGS.theme.accentColor,
+      ),
+      surfaceColor: cleanHexColor(
+        t.surfaceColor,
+        DEFAULT_SITE_SETTINGS.theme.surfaceColor,
+      ),
+    },
+    sections: {
+      order: cleanSectionOrder(s.order),
+      hidden: cleanHiddenSections(s.hidden),
     },
     homepage: {
       heroEyebrow: cleanText(h.heroEyebrow, DEFAULT_SITE_SETTINGS.homepage.heroEyebrow, 80),

@@ -323,6 +323,24 @@ await run("4. Storefront CMS gracefully falls back to defaults when DB is unconf
       siteDefaults.normalizeBangladeshWhatsAppNumber("+880 1701-454828"),
       "8801701454828",
     );
+
+    // SPS-CMS Theme & Section Builder sanitization
+    const themed = siteDefaults.mergeSiteSettingsConfig({
+      theme: {
+        accentColor: "javascript:alert(1)",
+        surfaceColor: "#112233",
+      },
+      sections: {
+        order: ["retro", "hero", "unknown_section"],
+        hidden: ["why", "bad_id"],
+      },
+    });
+    assert.equal(themed.theme.accentColor, "#02EFF0");
+    assert.equal(themed.theme.surfaceColor, "#112233");
+    assert.equal(themed.sections.order[0], "retro");
+    assert.equal(themed.sections.order[1], "hero");
+    assert.equal(themed.sections.order.length, 6);
+    assert.deepEqual(themed.sections.hidden, ["why"]);
   } finally {
     globalThis.fetch = originalFetch;
   }

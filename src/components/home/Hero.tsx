@@ -140,7 +140,11 @@ export function Hero({
               <p className="mt-5 max-w-xl text-lg font-normal leading-relaxed text-white/90 sm:mt-6 sm:text-2xl">
                 Represent your colours. Own your game.
               </p>
-              <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-white/75 sm:text-base">
+              <p
+                data-sps-key="homepage.heroSubtitle"
+                data-sps-label="Hero Subtitle"
+                className="mt-2.5 max-w-lg text-sm leading-relaxed text-white/75 sm:text-base"
+              >
                 {cms.heroSubtitle}
               </p>
             </FadeUp>
@@ -155,7 +159,12 @@ export function Hero({
                     size="lg"
                     className="h-13 w-full px-8 text-sm font-bold uppercase tracking-[0.08em] sm:w-auto sm:text-base"
                   >
-                    <span>{cms.heroPrimaryCta}</span>
+                    <span
+                      data-sps-key="homepage.heroPrimaryCta"
+                      data-sps-label="Hero Primary CTA"
+                    >
+                      {cms.heroPrimaryCta}
+                    </span>
                     <ArrowRight className="h-4 w-4 shrink-0" />
                   </ButtonLink>
                   <span aria-hidden="true" className="jv-sheen__beam" />
@@ -166,7 +175,12 @@ export function Hero({
                   size="lg"
                   className="h-13 w-full border-white/60 px-8 text-sm font-bold uppercase tracking-[0.08em] sm:w-auto sm:text-base"
                 >
-                  {cms.heroSecondaryCta}
+                  <span
+                    data-sps-key="homepage.heroSecondaryCta"
+                    data-sps-label="Hero Secondary CTA"
+                  >
+                    {cms.heroSecondaryCta}
+                  </span>
                 </ButtonLink>
               </div>
             </FadeUp>
