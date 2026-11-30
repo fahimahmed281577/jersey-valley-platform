@@ -36,8 +36,15 @@ export function CategorySection() {
     <section
       id="shop-by-category"
       aria-labelledby="category-heading"
-      className="scroll-mt-20 bg-white py-16 sm:py-20 lg:py-24"
+      className="relative scroll-mt-20 bg-white pt-14 pb-16 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24"
     >
+      {/* Seam accent: hairline gradient that ties the dark hero plate to the
+          white section without adding height or a separate band. Pure
+          decoration — 1px, aria-hidden, fades to transparent at both edges. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-cyan to-transparent opacity-80"
+      />
       <Container>
         <SectionHeading
           headingId="category-heading"
