@@ -200,7 +200,10 @@ export function AdminIncompleteOrdersClient({
             Phase 6 SQL migration pending (`public.incomplete_orders` not created yet)
           </p>
           <p className="mt-1 text-xs leading-relaxed text-amber-900">
-            Run <code>supabase/migrations/20261130_phase6_operations_pack.sql</code>{" "}
+            Run{" "}
+            <code className="break-all">
+              supabase/migrations/20261130_phase6_operations_pack.sql
+            </code>{" "}
             in Supabase SQL Editor to start capturing live abandoned checkouts.
             Checkout remains 100% unaffected in the meantime.
           </p>
