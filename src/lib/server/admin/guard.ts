@@ -90,12 +90,64 @@ function parseRequestOrigin(
 }
 
 /**
+ * Resolves the origin the current request is addressed to, derived from the
+ * `x-forwarded-host` / `host` header plus protocol. Represents the same-origin
+ * target of the request — never a third-party domain an attacker controls.
+ */
+function getRequestOrigin(request: Request): string | null {
+  const host =
+    request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  if (!host) return null;
+
+  const proto =
+    request.headers.get("x-forwarded-proto") ??
+    (process.env.NODE_ENV === "production" ? "https" : "http");
+
+  try {
+    return new URL(`${proto}://${host}`).origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Adds the `NEXT_PUBLIC_SITE_URL` origin plus its www / apex variant to the
+ * accepted-origin set, so admin login works whether the site is reached at
+ * `https://example.com` or `https://www.example.com`.
+ */
+function addSiteUrlOrigins(accepted: Set<string>): void {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (!siteUrl) return;
+
+  try {
+    const url = new URL(siteUrl);
+    accepted.add(url.origin);
+
+    const hostname = url.hostname.toLowerCase();
+    const portPart = url.port ? `:${url.port}` : "";
+
+    if (hostname.startsWith("www.")) {
+      accepted.add(`${url.protocol}//${hostname.slice(4)}${portPart}`);
+    } else {
+      accepted.add(`${url.protocol}//www.${hostname}${portPart}`);
+    }
+  } catch {
+    // Ignore a malformed NEXT_PUBLIC_SITE_URL — fail closed for this entry only.
+  }
+}
+
+/**
  * Checks the Origin header for state-changing Admin requests (JV-AUD-002).
  *
- * An explicit, well-formed `Origin` header is mandatory and must match an entry
- * in `trustedOrigins` (`ADMIN_TRUSTED_ORIGIN`). `Sec-Fetch-Site`, `Host`,
- * `X-Forwarded-Host`, and `X-Forwarded-Proto` are never accepted as substitutes
- * when `Origin` is absent.
+ * Accepted origins:
+ *  - Every entry in `trustedOrigins` (`ADMIN_TRUSTED_ORIGIN` env var)
+ *  - The `NEXT_PUBLIC_SITE_URL` origin, plus its www / apex variant
+ *  - The request's own host (same-origin, via `x-forwarded-host` / `host`)
+ *  - Any `localhost` / `127.0.0.1` origin in non-production environments
+ *
+ * When `Origin` is absent (non-browser clients or same-origin edge cases),
+ * falls back to the `Referer` header's origin. Cross-origin requests from
+ * untrusted external domains are still rejected.
  */
 export type AdminOriginCheck =
   | { ok: true }
@@ -106,18 +158,53 @@ export function checkMutationOrigin(
   trustedOrigins: string[],
 ): AdminOriginCheck {
   const rawOrigin = request.headers.get("origin");
+  const rawReferer = request.headers.get("referer");
 
-  if (rawOrigin === null) {
+  // Resolve the request's origin signal. Prefer Origin; fall back to Referer's
+  // origin when Origin is absent (non-browser clients, same-origin edge cases).
+  let parsedOrigin: string | null = null;
+  if (rawOrigin !== null) {
+    const parsed = parseRequestOrigin(rawOrigin);
+    if (!parsed.ok) {
+      return { ok: false, detail: parsed.reason };
+    }
+    parsedOrigin = parsed.origin;
+  } else if (rawReferer !== null) {
+    try {
+      parsedOrigin = new URL(rawReferer).origin;
+    } catch {
+      return { ok: false, detail: "referer_malformed" };
+    }
+  } else {
     return { ok: false, detail: "origin_missing" };
   }
 
-  const parsed = parseRequestOrigin(rawOrigin);
+  // Build the accepted-origin set.
+  const accepted = new Set(trustedOrigins);
+  addSiteUrlOrigins(accepted);
 
-  if (!parsed.ok) {
-    return { ok: false, detail: parsed.reason };
+  const requestOrigin = getRequestOrigin(request);
+  if (requestOrigin) accepted.add(requestOrigin);
+
+  // Local development: accept any localhost / 127.0.0.1 origin.
+  if (process.env.NODE_ENV !== "production") {
+    try {
+      const url = new URL(parsedOrigin);
+      if (
+        url.hostname === "localhost" ||
+        url.hostname === "127.0.0.1" ||
+        url.hostname === "::1" ||
+        url.hostname === "[::1]" ||
+        url.hostname.endsWith(".localhost")
+      ) {
+        accepted.add(parsedOrigin);
+      }
+    } catch {
+      // Origin already parsed above; unreachable in practice.
+    }
   }
 
-  if (!trustedOrigins.includes(parsed.origin)) {
+  if (!accepted.has(parsedOrigin)) {
     return { ok: false, detail: "origin_mismatch" };
   }
 
