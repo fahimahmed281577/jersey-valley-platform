@@ -128,169 +128,82 @@
 }
 
 /* ==========================================================================
-   STOREFRONT INTRO LOADER (src/components/intro)
-   Storm Green plate, white Anton wordmark, restrained cyan rule + indicator.
-   Fixed overlay → never affects layout. Base styles are the FINAL visible
-   state; animations only run "from" hidden, so with motion disabled the brand
-   is always visible.
-   Timeline: plate 0–500ms · brand reveal 200–1700ms (1.5s: JERSEY
-   200–1400, VALLEY 500–1700) · cyan underline 1100–2100ms (1s) ·
-   indicator from 1700ms (continuous) · exit 500ms.
+   STOREFRONT PRELOADER (src/components/StorefrontPreloader.tsx)
+   Luxury obsidian & electric-cyan football-drop preloader.
+   GPU-only transforms (scaleX + translateY) for 60 FPS; zero layout shift;
+   pointer-events-none immediately on exit; no hydration warnings.
+   Once-per-session via sessionStorage "jv_intro_seen".
+   Skipped under prefers-reduced-motion: reduce.
    ========================================================================== */
 @layer components {
-  .jv-intro {
+  .jv-preloader {
     position: fixed;
     inset: 0;
     z-index: 1000;
-    display: grid;
-    place-items: center;
-    padding: 1.5rem;
-    background-color: var(--color-storm);
-    color: var(--color-white);
-    opacity: 1;
-    transition: opacity 500ms cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 500ms;
-    /* Plate settles from deep ink to Storm Green, then the CSS-only fail-safe
-       hides the overlay even if JavaScript never runs (JS cap is 6s). */
-    animation:
-      jv-intro-plate 500ms ease-out both,
-      jv-intro-failsafe 400ms ease 7.5s forwards;
-  }
-
-  .jv-intro[data-phase="exiting"] {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-  }
-
-  /* Once-per-session gate: the inline <head> script sets
-     `data-jv-intro="skip"` BEFORE first paint when the intro already ran this
-     session (sessionStorage "jv-intro-shown"), so repeat loads never flash it. */
-  :root[data-jv-intro="skip"] .jv-intro {
-    display: none;
-  }
-
-  .jv-intro__inner {
     display: flex;
     flex-direction: column;
     align-items: center;
-    transition: transform 500ms cubic-bezier(0.4, 0, 0.2, 1);
+    justify-content: center;
+    background-color: #070B0E;
+    color: #FFFFFF;
+    opacity: 1;
+    pointer-events: auto;
   }
 
-  .jv-intro[data-phase="exiting"] .jv-intro__inner {
-    transform: translateY(-0.75rem);
+  .jv-preloader[data-phase="exiting"] {
+    pointer-events: none;
   }
 
-  .jv-intro__wordmark {
-    margin: 0;
-    font-size: clamp(2.5rem, 12vw, 7.5rem);
-    line-height: 1;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-    color: var(--color-white);
-  }
-
-  .jv-intro__mask {
-    display: inline-block;
-    overflow: hidden;
-    vertical-align: bottom;
-    padding-block: 0.06em;
-  }
-
-  .jv-intro__word {
-    display: inline-block;
-    animation: jv-intro-rise 600ms cubic-bezier(0.16, 1, 0.3, 1) 100ms both;
-  }
-
-  .jv-intro__word--late {
-    animation-delay: 260ms;
-  }
-
-  .jv-intro__rule {
-    display: block;
-    align-self: stretch;
-    height: 3px;
-    margin-top: 0.75rem;
-    background-color: var(--color-cyan);
-    transform-origin: left center;
-    animation: jv-intro-rule 450ms cubic-bezier(0.65, 0, 0.35, 1) 520ms both;
-  }
-
-  .jv-intro__track {
-    position: relative;
-    display: block;
-    width: clamp(6rem, 18vw, 9rem);
-    height: 2px;
-    margin-top: 2rem;
-    overflow: hidden;
-    background-color: rgb(255 255 255 / 0.14);
-    animation: jv-intro-fade 380ms ease 660ms both;
-  }
-
-  .jv-intro__bar {
+  .jv-preloader__glow {
     position: absolute;
-    inset-block: 0;
+    inset: 0;
+    z-index: -1;
+    width: 720px;
+    height: 720px;
+    border-radius: 50%;
+    background-color: rgba(6, 182, 212, 0.18);
+    filter: blur(140px);
+    pointer-events: none;
+  }
+
+  .jv-preloader__progress-track {
+    width: 100%;
+    max-width: 320px;
+    height: 2px;
+    background-color: #101920;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .jv-preloader__progress-bar {
+    position: absolute;
+    inset-y: 0;
     left: 0;
-    width: 40%;
-    background-color: var(--color-cyan);
-    animation: jv-intro-scan 1.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+    height: 100%;
+    background-color: #06B6D4;
+    transform-origin: left center;
+    transform: scaleX(0);
+    will-change: transform;
   }
 
-  .jv-intro__caption {
-    margin-top: 0.75rem;
-    font-size: var(--text-2xs);
-    font-weight: 500;
-    letter-spacing: 0.24em;
-    text-transform: uppercase;
-    color: rgb(255 255 255 / 0.72);
-    animation: jv-intro-fade 380ms ease 660ms both;
+  .jv-preloader__counter {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
   }
 
-  /* Reduced motion: a static branded screen — no rise, sweep or scanning. */
+  /* Once-per-session gate: the inline <head> script sets
+     `data-jv-preloader="skip"` BEFORE first paint when the preloader already
+     ran this session (sessionStorage "jv_intro_seen"), so repeat loads never
+     flash it. */
+  :root[data-jv-preloader="skip"] .jv-preloader {
+    display: none !important;
+  }
+
+  /* Reduced motion: skip the preloader entirely — brand is always visible. */
   @media (prefers-reduced-motion: reduce) {
-    .jv-intro {
-      animation: jv-intro-failsafe 400ms ease 7.5s forwards;
+    .jv-preloader {
+      display: none !important;
     }
-    .jv-intro__word,
-    .jv-intro__rule,
-    .jv-intro__caption {
-      animation: none;
-    }
-    .jv-intro__track {
-      display: none;
-    }
-    .jv-intro__inner,
-    .jv-intro[data-phase="exiting"] .jv-intro__inner {
-      transform: none;
-    }
-  }
-
-  @keyframes jv-intro-plate {
-    from { background-color: var(--color-ink-deep); }
-    to { background-color: var(--color-storm); }
-  }
-
-  @keyframes jv-intro-rise {
-    from { transform: translateY(105%); opacity: 0; }
-    to { transform: translateY(0); opacity: 1; }
-  }
-
-  @keyframes jv-intro-rule {
-    from { transform: scaleX(0); }
-    to { transform: scaleX(1); }
-  }
-
-  @keyframes jv-intro-fade {
-    from { opacity: 0; }
-    to { opacity: 1; }
-  }
-
-  @keyframes jv-intro-scan {
-    from { transform: translateX(-100%); }
-    to { transform: translateX(250%); }
-  }
-
-  @keyframes jv-intro-failsafe {
-    to { opacity: 0; visibility: hidden; pointer-events: none; }
   }
 }
 

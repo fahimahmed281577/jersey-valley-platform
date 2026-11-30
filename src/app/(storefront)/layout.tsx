@@ -7,7 +7,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { CartProvider } from "@/components/cart/CartProvider";
 import { CartDrawer } from "@/components/cart/CartDrawer";
-import { IntroLoaderOverlay } from "@/components/intro/IntroLoaderOverlay";
+import { StorefrontPreloader } from "@/components/StorefrontPreloader";
 import { SmoothScrollProvider } from "@/components/storefront/SmoothScrollProvider";
 import { SiteSettingsProvider } from "@/components/storefront/SiteSettingsProvider";
 import { SpsLiveEditorOverlay } from "@/components/storefront/SpsLiveEditorOverlay";
@@ -60,12 +60,12 @@ export const viewport: Viewport = {
 };
 
 /**
- * Runs before first paint: marks the document when the branded intro already
+ * Runs before first paint: marks the document when the branded preloader already
  * ran this session so `globals.css` can hide it instantly on repeat loads
- * (`data-jv-intro="skip"`), with zero flash. The React component then reads
+ * (`data-jv-preloader="skip"`), with zero flash. The React component then reads
  * the same signal on mount and stays unmounted for the rest of the session.
  */
-const INTRO_SESSION_GATE_SCRIPT = `try{if(sessionStorage.getItem("jv-intro-shown")==="1"){document.documentElement.dataset.jvIntro="skip"}}catch(e){}`;
+const PRELOADER_SESSION_GATE_SCRIPT = `try{if(sessionStorage.getItem("jv_intro_seen")==="1"){document.documentElement.dataset.jvPreloader="skip"}}catch(e){}`;
 
 export default async function RootLayout({
   children,
@@ -108,8 +108,8 @@ export default async function RootLayout({
       : undefined;
 
   return (
-    // suppressHydrationWarning: the inline intro-gate script below sets
-    // `data-jv-intro` on <html> BEFORE hydration (pre-paint CSS skip), so the
+    // suppressHydrationWarning: the inline preloader-gate script below sets
+    // `data-jv-preloader` on <html> BEFORE hydration (pre-paint CSS skip), so the
     // server-rendered <html> intentionally differs by that one attribute.
     // Scoped to this element only — child mismatches are still reported.
     <html
@@ -118,7 +118,7 @@ export default async function RootLayout({
       className={`${outfit.variable} ${anton.variable}`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: INTRO_SESSION_GATE_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: PRELOADER_SESSION_GATE_SCRIPT }} />
       </head>
       <body
         style={bodyStyle}
@@ -126,7 +126,7 @@ export default async function RootLayout({
       >
         <SiteSettingsProvider settings={siteSettings}>
           <MotionProvider>
-            <IntroLoaderOverlay />
+            <StorefrontPreloader />
             <CartProvider>
               <SmoothScrollProvider>
                 <div className="flex min-h-screen flex-col">
