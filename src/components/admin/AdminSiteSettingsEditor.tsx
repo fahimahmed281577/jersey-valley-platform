@@ -1345,6 +1345,50 @@ export function AdminSiteSettingsEditor({
                     />
                   </label>
                 </div>
+
+                {/* Meta Pixel & CAPI Marketing Tracking */}
+                <div className="mt-4 grid grid-cols-1 gap-3 border-t border-line/35 pt-4 sm:grid-cols-2">
+                  <label className="flex flex-col gap-1 text-xs font-semibold text-ink">
+                    <span>Meta Pixel ID (Digits only, optional)</span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={config.operations.metaPixelId}
+                      onChange={(e) =>
+                        setConfig((prev) => ({
+                          ...prev,
+                          operations: {
+                            ...prev.operations,
+                            metaPixelId: e.target.value.replace(/\D/g, "").slice(0, 25),
+                          },
+                        }))
+                      }
+                      placeholder="e.g. 123456789012345"
+                      className="h-10 rounded-md border border-line-strong bg-white px-3 font-mono text-sm text-ink focus:border-storm focus:outline-none"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs font-semibold text-ink">
+                    <span>Meta CAPI Test Event Code (Optional)</span>
+                    <input
+                      type="text"
+                      value={config.operations.metaTestEventCode}
+                      onChange={(e) =>
+                        setConfig((prev) => ({
+                          ...prev,
+                          operations: {
+                            ...prev.operations,
+                            metaTestEventCode: e.target.value.trim().slice(0, 64),
+                          },
+                        }))
+                      }
+                      placeholder="e.g. TEST12345 (leave blank in prod)"
+                      className="h-10 rounded-md border border-line-strong bg-white px-3 font-mono text-sm text-ink focus:border-storm focus:outline-none"
+                    />
+                  </label>
+                </div>
+                <p className="mt-1.5 text-[11px] text-muted">
+                  Server-side CAPI requires <code>META_CAPI_ACCESS_TOKEN</code> in Vercel Environment Variables (never stored in database).
+                </p>
               </div>
 
               {/* Size Guide Editor */}

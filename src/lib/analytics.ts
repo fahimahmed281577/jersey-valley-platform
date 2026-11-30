@@ -26,8 +26,15 @@ declare global {
 
 const PIXEL_ID_PATTERN = /^\d{5,25}$/;
 const PURCHASE_DEDUP_PREFIX = "jv-pixel-purchase:";
+let runtimePixelIdOverride: string | null = null;
+
+export function setRuntimeMetaPixelId(raw: string | null | undefined): void {
+  const clean = (raw ?? "").trim();
+  runtimePixelIdOverride = PIXEL_ID_PATTERN.test(clean) ? clean : null;
+}
 
 export function getMetaPixelId(): string | null {
+  if (runtimePixelIdOverride) return runtimePixelIdOverride;
   const raw = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() ?? "";
   return PIXEL_ID_PATTERN.test(raw) ? raw : null;
 }

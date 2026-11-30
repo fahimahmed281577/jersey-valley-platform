@@ -63,7 +63,9 @@ export default async function ProductDetailsPage({ params }: ProductPageProps) {
   return (
     <>
       <JsonLd data={buildProductBreadcrumbJsonLd(result.product)} />
-      <JsonLd data={buildProductJsonLd(result.product)} />
+      <JsonLd
+        data={buildProductJsonLd(result.product, { reviews: approvedReviews })}
+      />
       <ProductDetailsClient
         product={result.product}
         relatedProducts={related.ok ? related.products : []}

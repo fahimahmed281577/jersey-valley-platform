@@ -82,6 +82,8 @@ export type SiteSettingsConfig = {
     bundle2DiscountBdt: number;
     bundle3DiscountBdt: number;
     defaultPrintCostBdt: number;
+    metaPixelId: string;
+    metaTestEventCode: string;
   };
 };
 
@@ -150,6 +152,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsConfig = {
     bundle2DiscountBdt: 100,
     bundle3DiscountBdt: 200,
     defaultPrintCostBdt: 80,
+    metaPixelId: "",
+    metaTestEventCode: "",
   },
 };
 
@@ -464,6 +468,11 @@ export function mergeSiteSettingsConfig(raw: unknown): SiteSettingsConfig {
         o.defaultPrintCostBdt,
         DEFAULT_SITE_SETTINGS.operations.defaultPrintCostBdt,
       ),
+      metaPixelId:
+        typeof o.metaPixelId === "string"
+          ? o.metaPixelId.replace(/\D/g, "").slice(0, 25)
+          : "",
+      metaTestEventCode: cleanOptionalText(o.metaTestEventCode, 64),
     },
   };
 }

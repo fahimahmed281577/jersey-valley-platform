@@ -3,13 +3,24 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Script from "next/script";
-import { getMetaPixelId, trackPageView } from "@/lib/analytics";
+import { useSiteSettings } from "@/components/storefront/SiteSettingsProvider";
+import {
+  getMetaPixelId,
+  setRuntimeMetaPixelId,
+  trackPageView,
+} from "@/lib/analytics";
 
 /**
- * Loads Meta Pixel (`fbevents.js`) strictly when `NEXT_PUBLIC_META_PIXEL_ID` is
- * configured. When unset, renders nothing and injects zero third-party scripts.
+ * Loads Meta Pixel (`fbevents.js`) strictly when a numeric Pixel ID is
+ * configured via `/admin/settings` (`metaPixelId`) or `NEXT_PUBLIC_META_PIXEL_ID`.
+ * When unset, renders nothing and injects zero third-party scripts.
  */
 export function MetaPixel() {
+  const settings = useSiteSettings();
+  const cmsPixel = settings.operations.metaPixelId?.trim() ?? "";
+  if (cmsPixel) {
+    setRuntimeMetaPixelId(cmsPixel);
+  }
   const pixelId = getMetaPixelId();
   const pathname = usePathname();
   const isFirstRender = useRef(true);

@@ -187,3 +187,27 @@ export function buildProductionAssetUrl(
   if (!origin) return undefined;
   return new URL(trimmed, origin).toString();
 }
+
+const DEFAULT_FALLBACK_ORIGIN = "https://jersey-valley-platform.vercel.app";
+
+/**
+ * Resolves the canonical public storefront origin for transactional emails,
+ * CAPI event_source_url, and the Admin Go-Live Launch Readiness checklist:
+ * `NEXT_PUBLIC_SITE_URL` -> `VERCEL_PROJECT_PRODUCTION_URL` -> default fallback.
+ * Never returns a trailing slash.
+ */
+export function resolveCanonicalPublicOrigin(): string {
+  const verified = resolveProductionSiteUrl();
+  if (verified) return verified.origin.replace(/\/+$/, "");
+
+  const vercelProd = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercelProd) {
+    const withProto = vercelProd.startsWith("http")
+      ? vercelProd
+      : `https://${vercelProd}`;
+    const parsed = resolveProductionSiteUrl(withProto);
+    if (parsed) return parsed.origin.replace(/\/+$/, "");
+  }
+
+  return DEFAULT_FALLBACK_ORIGIN;
+}

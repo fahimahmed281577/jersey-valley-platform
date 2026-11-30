@@ -152,7 +152,9 @@ function mapSchemaAvailability(product: CatalogueProduct): string {
  */
 export function buildProductJsonLd(
   product: CatalogueProduct | null,
-  options?: Pick<SiteUrlOptions, "rawUrl">,
+  options?: Pick<SiteUrlOptions, "rawUrl"> & {
+    reviews?: ReadonlyArray<{ rating: number }>;
+  },
 ): Record<string, unknown> | null {
   if (
     !product ||
@@ -191,6 +193,25 @@ export function buildProductJsonLd(
     product.description.trim() ||
     `${metaParts} — football jersey at ${BRAND_DISPLAY_NAME}.`;
 
+  const validReviews = (options?.reviews ?? []).filter(
+    (r) => typeof r.rating === "number" && r.rating >= 1 && r.rating <= 5,
+  );
+  const aggregateRating =
+    validReviews.length > 0
+      ? {
+          "@type": "AggregateRating",
+          ratingValue:
+            Math.round(
+              (validReviews.reduce((sum, r) => sum + r.rating, 0) /
+                validReviews.length) *
+                10,
+            ) / 10,
+          reviewCount: validReviews.length,
+          bestRating: 5,
+          worstRating: 1,
+        }
+      : null;
+
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -209,5 +230,6 @@ export function buildProductJsonLd(
       price: product.priceBDT,
       availability: mapSchemaAvailability(product),
     },
+    ...(aggregateRating ? { aggregateRating } : {}),
   };
 }
