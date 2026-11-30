@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { useSiteSettings } from "@/components/storefront/SiteSettingsProvider";
 import { computeCartPromotions } from "@/lib/promotions";
+import { cn } from "@/lib/cn";
 
 type Props = {
   itemCount: number;
@@ -9,6 +11,9 @@ type Props = {
   baseDeliveryChargeBDT: number;
   compact?: boolean;
 };
+
+/** How long the unlock micro-celebration pulse runs (matches the CSS keyframe). */
+const CELEBRATE_MS = 620;
 
 export function CartBundleProgressBar({
   itemCount,
@@ -28,9 +33,42 @@ export function CartBundleProgressBar({
     },
   });
 
+  const isFullyUnlocked =
+    promo.progressPercent >= 100 && promo.unlockedLabel !== null;
+
+  // Micro-celebration: pulse ONLY on the false -> true transition of a reward
+  // tier, never on every re-render while already unlocked.
+  const wasUnlockedRef = useRef(isFullyUnlocked);
+  const [celebrate, setCelebrate] = useState(false);
+  const celebrateTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const wasUnlocked = wasUnlockedRef.current;
+    wasUnlockedRef.current = isFullyUnlocked;
+
+    if (!isFullyUnlocked || wasUnlocked) return;
+
+    setCelebrate(true);
+    if (celebrateTimerRef.current !== null) {
+      window.clearTimeout(celebrateTimerRef.current);
+    }
+    celebrateTimerRef.current = window.setTimeout(
+      () => setCelebrate(false),
+      CELEBRATE_MS,
+    );
+  }, [isFullyUnlocked]);
+
+  useEffect(() => {
+    return () => {
+      if (celebrateTimerRef.current !== null) {
+        window.clearTimeout(celebrateTimerRef.current);
+      }
+    };
+  }, []);
+
   if (!promo.isEnabled || itemCount === 0 || !promo.bannerText) return null;
 
-  const isFullyUnlocked = promo.progressPercent >= 100 && promo.unlockedLabel !== null;
+  const clampedPercent = Math.max(0, Math.min(100, promo.progressPercent));
 
   return (
     <div
@@ -54,15 +92,20 @@ export function CartBundleProgressBar({
         aria-valuemax={100}
         aria-label="Bundle and free delivery progress"
       >
+        {/* GPU-only fill: scaleX transform (never an animated `width` layout
+            property). The cyan shimmer sweep + unlock pulse are CSS-driven and
+            disabled for `prefers-reduced-motion` users. */}
         <div
-          className={
-            isFullyUnlocked
-              ? "h-full rounded-full bg-emerald-600 transition-all duration-300"
-              : "h-full rounded-full bg-storm transition-all duration-300"
-          }
-          style={{ width: `${promo.progressPercent}%` }}
+          className={cn(
+            "jv-bundle-fill h-full origin-left rounded-full transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
+            isFullyUnlocked ? "bg-emerald-600" : "bg-storm",
+            celebrate ? "jv-bundle-celebrate" : null,
+          )}
+          style={{ transform: `scaleX(${clampedPercent / 100})` }}
         />
       </div>
     </div>
   );
 }
+
+export default CartBundleProgressBar;

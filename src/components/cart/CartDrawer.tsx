@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { useCart } from "@/components/cart/CartProvider";
 import { CartBundleProgressBar } from "@/components/cart/CartBundleProgressBar";
 import { CartItemRow } from "@/components/cart/CartItemRow";
 import { CartSummary } from "@/components/cart/CartSummary";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { acquireScrollLock, releaseScrollLock } from "@/lib/scroll-lock";
+import { JV_FLAGSHIP_EASE } from "@/lib/motion";
 
 function CloseIcon({ className }: { className?: string }) {
   return (
@@ -220,17 +221,24 @@ export function CartDrawer() {
             </div>
 
             <div className="flex flex-col gap-3">
-              {items.map((item) => (
-                <CartItemRow
-                  key={item.lineKey}
-                  item={item}
-                  onIncrement={incrementItem}
-                  onDecrement={decrementItem}
-                  onRemove={removeItem}
-                  onNavigate={closeDrawer}
-                  compact
-                />
-              ))}
+              <AnimatePresence initial={false} mode="popLayout">
+                {items.map((item) => (
+                  <motion.div
+                    key={item.lineKey}
+                    layout
+                    transition={{ duration: 0.28, ease: JV_FLAGSHIP_EASE }}
+                  >
+                    <CartItemRow
+                      item={item}
+                      onIncrement={incrementItem}
+                      onDecrement={decrementItem}
+                      onRemove={removeItem}
+                      onNavigate={closeDrawer}
+                      compact
+                    />
+                  </motion.div>
+                ))}
+              </AnimatePresence>
             </div>
 
             <div className="mt-5">

@@ -20,7 +20,7 @@ export function ScrollProgressHairline({ className }: { className?: string }) {
   return (
     <motion.div
       aria-hidden="true"
-      className={cn("h-[2px] w-full origin-left bg-cyan will-change-transform", className)}
+      className={cn("h-[1.5px] w-full origin-left bg-cyan will-change-transform", className)}
       style={{ scaleX, originX: 0 }}
     />
   );

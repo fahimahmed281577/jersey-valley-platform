@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import {
@@ -315,6 +315,13 @@ export function Header() {
   const displayCount = isHydrated ? itemCount : 0;
   const { scrollY } = useScroll();
 
+  // Track cart-count increases so the badge pops only when items are ADDED.
+  const prevCountRef = useRef(displayCount);
+  const countJustIncreased = displayCount > prevCountRef.current;
+  useEffect(() => {
+    prevCountRef.current = displayCount;
+  }, [displayCount]);
+
   // Frosted-glass state: engages after 24px of scroll.
   useMotionValueEvent(scrollY, "change", (latest) => {
     setScrolled(latest > 24);
@@ -342,7 +349,7 @@ export function Header() {
       className={cn(
         "sticky top-0 z-40 border-b text-white transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 ease-out",
         scrolled
-          ? "border-white/10 bg-[#061419]/92 shadow-[0_8px_30px_rgba(0,0,0,0.28)] backdrop-blur-xl"
+          ? "border-cyan/25 bg-[#061419]/92 shadow-[0_8px_30px_rgba(0,0,0,0.28)] backdrop-blur-xl"
           : "border-white/[0.06] bg-[#07181E]",
       )}
     >
@@ -429,9 +436,19 @@ export function Header() {
                   ? "bg-[#02EFF0] text-[#061419] shadow-[0_0_10px_rgba(2,239,240,0.45)]"
                   : "border border-white/15 bg-[#12272F] text-white/75",
               )}
-              initial={{ scale: 0.35, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={JV_BADGE_SPRING}
+              initial={{
+                scale: countJustIncreased ? 1 : 0.35,
+                opacity: countJustIncreased ? 1 : 0,
+              }}
+              animate={{
+                scale: countJustIncreased ? [1, 1.32, 1] : 1,
+                opacity: 1,
+              }}
+              transition={
+                countJustIncreased
+                  ? { duration: 0.42, ease: JV_EASE }
+                  : JV_BADGE_SPRING
+              }
             >
               {displayCount}
             </motion.span>

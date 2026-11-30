@@ -1,11 +1,11 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { useCart } from "@/components/cart/CartProvider";
-import type { ProductSize } from "@/lib/brand";
+import { PRODUCT_SIZES, type ProductSize } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 import { trackAddToCart } from "@/lib/analytics";
 import { formatBDT } from "@/lib/money";
@@ -131,10 +131,61 @@ export function ProductTile({ product, variant = "featured" }: ProductTileProps)
   const [wished, setWished] = useState(false);
   const [inCart, setInCart] = useState(false);
   const [message, setMessage] = useState("");
+  // Quick-size strip (desktop hover/focus-within): "Added" flash feedback.
+  const [quickAddedSize, setQuickAddedSize] = useState<ProductSize | null>(null);
+  const quickFlashTimerRef = useRef<number | null>(null);
   const statusId = useId();
   const productHref = `/products/${product.slug}`;
   const isShop = variant === "shop";
   const isSoldOut = product.sizes.length === 0;
+
+  useEffect(() => {
+    return () => {
+      if (quickFlashTimerRef.current !== null) {
+        window.clearTimeout(quickFlashTimerRef.current);
+      }
+    };
+  }, []);
+
+  /** One-tap add from the card image — same cart + Meta Pixel path as the CTA. */
+  function handleQuickSizeAdd(next: ProductSize) {
+    if (isSoldOut || !product.sizes.includes(next)) return;
+    addItem({
+      product,
+      size: next,
+      quantity: 1,
+      unitPriceBDT: product.priceBDT,
+      openCartDrawer: false,
+    });
+    trackAddToCart({
+      contentId: product.id,
+      contentName: product.name,
+      value: product.priceBDT,
+      numItems: 1,
+      isDemoMode: product.isDemoLocal === true,
+    });
+    setSize(next);
+    setInCart(true);
+    setMessage(`Added Size ${next} to your persistent cart.`);
+    setQuickAddedSize(next);
+    if (quickFlashTimerRef.current !== null) {
+      window.clearTimeout(quickFlashTimerRef.current);
+    }
+    quickFlashTimerRef.current = window.setTimeout(
+      () => setQuickAddedSize(null),
+      1400,
+    );
+  }
+
+  /**
+   * Sizes rendered in the quick-add strip: every real variant of this jersey is
+   * listed. Sizes with zero stock stay visible but disabled with a strikethrough
+   * (never silently hidden, so customers see the size exists but is sold out).
+   */
+  const quickSizeOptions = PRODUCT_SIZES.filter(
+    (option) =>
+      product.sizes.includes(option) || product.soldOutSizes.includes(option),
+  );
 
   function handleSize(next: ProductSize) {
     setSize(next);
@@ -218,7 +269,7 @@ export function ProductTile({ product, variant = "featured" }: ProductTileProps)
                     ? "(max-width: 640px) 50vw, 25vw"
                     : "(max-width: 1024px) 50vw, 25vw"
                 }
-                className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                className="object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06]"
               />
             </div>
           ) : (
@@ -258,6 +309,67 @@ export function ProductTile({ product, variant = "featured" }: ProductTileProps)
         >
           <HeartIcon filled={wished} />
         </button>
+        {/* Specular cyan sheen sweep on hover (CSS-gated to fine pointers). */}
+        <span aria-hidden="true" className="jv-card-sheen" />
+
+        {/* Desktop quick-size add strip (md+ hover / focus-within) */}
+        {quickSizeOptions.length > 0 ? (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden md:block">
+            <div className="pointer-events-auto translate-y-[calc(100%-1px)] border-t border-white/15 bg-[#061419]/78 px-2 pb-2 pt-1.5 backdrop-blur-md transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-0 group-focus-within:translate-y-0 motion-reduce:translate-y-0 motion-reduce:transition-none">
+              <div className="flex items-center justify-between gap-1 px-0.5">
+                <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-white/65">
+                  Quick add
+                </span>
+                <AnimatePresence mode="wait" initial={false}>
+                  {quickAddedSize ? (
+                    <motion.span
+                      key={quickAddedSize}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                      className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-[0.08em] text-cyan"
+                    >
+                      <CheckIcon className="h-3 w-3" />
+                      Added {quickAddedSize}
+                    </motion.span>
+                  ) : null}
+                </AnimatePresence>
+              </div>
+              <div
+                role="group"
+                aria-label={`Quick add a size of ${product.name}`}
+                className="mt-1 flex gap-1"
+              >
+                {quickSizeOptions.map((option) => {
+                  const available = product.sizes.includes(option);
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      disabled={!available}
+                      aria-disabled={!available}
+                      aria-label={
+                        available
+                          ? `Quick add ${product.name} in size ${option}`
+                          : `${product.name} size ${option} is out of stock`
+                      }
+                      onClick={() => handleQuickSizeAdd(option)}
+                      className={cn(
+                        "jv-press inline-flex h-7 flex-1 items-center justify-center rounded-md border text-[11px] font-bold tracking-wide transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
+                        available
+                          ? "border-white/25 bg-white/10 text-white hover:border-cyan hover:bg-cyan hover:text-storm"
+                          : "cursor-not-allowed border-white/10 bg-white/[0.04] text-white/35 line-through",
+                      )}
+                    >
+                      {option}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        ) : null}
       </div>
 
       {/* White card body with consistent vertical rhythm */}
@@ -309,7 +421,7 @@ export function ProductTile({ product, variant = "featured" }: ProductTileProps)
           >
             <p
               className={cn(
-                "font-sans font-extrabold leading-none tracking-tight text-ink",
+                "font-sans font-extrabold leading-none tracking-tight text-ink tabular-nums",
                 isShop ? "text-base sm:text-[1.35rem]" : "text-[1.35rem]",
               )}
             >
@@ -533,7 +645,7 @@ export function ProductGrid({
       initial="hidden"
       whileInView="visible"
       viewport={JV_VIEWPORT}
-      variants={staggerContainerVariants(0.08)}
+      variants={staggerContainerVariants(variant === "shop" ? 0.04 : 0.06)}
     >
       {products.map((product) => (
         <motion.div key={product.id} className="h-full" variants={fadeUpVariants}>

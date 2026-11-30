@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { motion } from "framer-motion";
 import { PRODUCT_SIZES, type ProductSize } from "@/lib/brand";
 import type { JerseyCategorySlug } from "@/lib/concepts";
 import { cn } from "@/lib/cn";
@@ -15,6 +16,7 @@ import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ProductGrid } from "@/components/home/ProductTile";
+import { JV_PILL_SPRING } from "@/lib/motion";
 import {
   productAvailabilityLabel,
   type CatalogueProduct,
@@ -751,13 +753,22 @@ export function ShopClient({
                   onClick={() => handleTabSelect(tab.id)}
                   aria-pressed={isCurrent}
                   className={cn(
-                    "jv-press inline-flex h-11 items-center justify-center rounded-lg px-4 text-xs font-bold uppercase tracking-[0.08em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan sm:px-5 sm:text-sm",
+                    "jv-press relative inline-flex h-11 items-center justify-center overflow-hidden rounded-lg px-4 text-xs font-bold uppercase tracking-[0.08em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan sm:px-5 sm:text-sm",
                     isCurrent
-                      ? "bg-cyan text-storm shadow-[0_0_18px_rgba(2,239,240,0.3)]"
+                      ? "text-storm"
                       : "border border-white/25 bg-white/5 text-white hover:border-cyan hover:text-cyan",
                   )}
                 >
-                  {tab.label}
+                  {/* Shared-layout cyan highlight glides between tabs on spring physics. */}
+                  {isCurrent ? (
+                    <motion.span
+                      layoutId="shop-category-pill"
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-lg bg-cyan shadow-[0_0_18px_rgba(2,239,240,0.3)]"
+                      transition={JV_PILL_SPRING}
+                    />
+                  ) : null}
+                  <span className="relative z-10">{tab.label}</span>
                 </button>
               );
             })}

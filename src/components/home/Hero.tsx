@@ -5,6 +5,7 @@ import { KineticHeadline } from "@/components/motion/KineticHeadline";
 import { FadeUp } from "@/components/motion/FadeUp";
 import { Parallax } from "@/components/motion/Parallax";
 import { ImageSettle } from "@/components/motion/ImageSettle";
+import { TiltCard } from "@/components/motion/TiltCard";
 import { BreathingGlow } from "@/components/motion/BreathingGlow";
 import { SectionDash } from "@/components/motion/SectionDash";
 import { HeroSlideDots } from "@/components/motion/HeroSlideDots";
@@ -92,15 +93,18 @@ export function Hero({
         className="pointer-events-none absolute inset-y-0 right-0 hidden w-[64%] lg:block xl:w-[62%]"
       >
         <ImageSettle className="absolute inset-0" delay={0.2}>
-          <Image
-            src={heroImageSrc}
-            alt=""
-            fill
-            priority
-            quality={90}
-            sizes="64vw"
-            className="object-cover object-[center_top]"
-          />
+          {/* Desktop-only mouse-reactive stadium depth (±5°, spring reset). */}
+          <TiltCard className="absolute inset-0" maxTilt={5}>
+            <Image
+              src={heroImageSrc}
+              alt=""
+              fill
+              priority
+              quality={90}
+              sizes="64vw"
+              className="object-cover object-[center_top]"
+            />
+          </TiltCard>
         </ImageSettle>
         {/* Multi-stop horizontal blend so the stadium image dissolves naturally into the left copy zone with zero visible seam */}
         <div

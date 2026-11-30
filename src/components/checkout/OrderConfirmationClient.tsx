@@ -270,7 +270,7 @@ export function OrderConfirmationClient() {
                     <dt className="font-display text-base uppercase text-ink -skew-x-6">
                       Final Order Total
                     </dt>
-                    <dd className="text-right font-sans text-lg font-extrabold text-ink">
+                    <dd className="text-right font-sans text-lg font-extrabold tabular-nums text-ink">
                       {receipt.totals.totalBDT !== null
                         ? formatBDT(receipt.totals.totalBDT)
                         : `Price TBA + ${formatBDT(receipt.totals.deliveryChargeBDT)}`}

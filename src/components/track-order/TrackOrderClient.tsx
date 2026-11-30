@@ -593,7 +593,7 @@ export function TrackOrderClient() {
                   <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-muted">
                     {formatPaymentMethodLabel(trackedOrder.paymentMethod)} Total
                   </p>
-                  <p className="mt-1 font-sans text-base font-extrabold text-ink">
+                  <p className="mt-1 font-sans text-base font-extrabold tabular-nums text-ink">
                     {trackedOrder.totals.totalBDT !== null
                       ? formatBDT(trackedOrder.totals.totalBDT)
                       : `Price TBA + ${formatBDT(trackedOrder.totals.deliveryChargeBDT)}`}

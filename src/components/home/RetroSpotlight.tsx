@@ -4,6 +4,7 @@ import { Container } from "@/components/ui/Container";
 import { CurtainReveal } from "@/components/motion/CurtainReveal";
 import { Parallax } from "@/components/motion/Parallax";
 import { FadeUp } from "@/components/motion/FadeUp";
+import { RetroWatermark } from "@/components/home/RetroWatermark";
 import {
   DEFAULT_SITE_SETTINGS,
   type SiteSettingsConfig,
@@ -44,7 +45,7 @@ export function RetroSpotlight({
     <section
       id="retro-collection"
       aria-labelledby="retro-heading"
-      className="scroll-mt-20 relative isolate overflow-hidden bg-ink-deep py-16 text-white sm:py-20 lg:py-24"
+      className="scroll-mt-20 jv-grain relative isolate overflow-hidden bg-ink-deep py-16 text-white sm:py-20 lg:py-24"
     >
       {/* Vintage editorial atmosphere & subtle heritage glow */}
       <div
@@ -65,6 +66,9 @@ export function RetroSpotlight({
             "repeating-linear-gradient(0deg, #FFFFFF 0px, #FFFFFF 1px, transparent 1px, transparent 4px)",
         }}
       />
+
+      {/* Giant heritage watermark drifting against the scroll (desktop only). */}
+      <RetroWatermark />
 
       <Container className="relative">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-8">

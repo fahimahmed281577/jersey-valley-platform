@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { useCart } from "@/components/cart/CartProvider";
 import { PRODUCT_SIZES, type ProductSize } from "@/lib/brand";
 import { cn } from "@/lib/cn";
@@ -23,6 +23,7 @@ import { SectionHeading } from "@/components/home/SectionHeading";
 import { Reveal } from "@/components/motion/Reveal";
 import { JerseyBackPreview } from "@/components/product/JerseyBackPreview";
 import { SizeGuideModal } from "@/components/product/SizeGuideModal";
+import { JV_FLAGSHIP_EASE, JV_FLAGSHIP_SPRING, JV_PILL_SPRING } from "@/lib/motion";
 
 type GalleryView = "front" | "back";
 
@@ -478,14 +479,17 @@ export function ProductDetailsClient({
                       ? "Product photograph"
                       : "Placeholder illustration — back print preview"}
                   </span>
-                  <span
+                  <motion.span
                     key={`${customName}-${customNumber}`}
-                    className="jv-print-text font-semibold text-cyan"
+                    initial={{ scale: 0.92, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={JV_FLAGSHIP_SPRING}
+                    className="jv-print-text inline-block origin-left font-semibold text-cyan"
                   >
                     {customName.trim() || customNumber.trim()
                       ? `Live Back Print: ${customName.trim() || "—"} #${customNumber.trim() || "—"}`
                       : "Enter Name / Number to preview on Back View"}
-                  </span>
+                  </motion.span>
                 </div>
               </div>
 
@@ -576,7 +580,7 @@ export function ProductDetailsClient({
                   <p className="text-xs font-bold uppercase tracking-[0.08em] text-muted">
                     Price
                   </p>
-                  <p className="mt-0.5 font-sans text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
+                  <p className="mt-0.5 font-sans text-2xl font-extrabold tracking-tight text-ink tabular-nums sm:text-3xl">
                     {formatBDT(product.priceBDT)}
                   </p>
                 </div>
@@ -648,15 +652,35 @@ export function ProductDetailsClient({
                           }
                         }}
                         className={cn(
-                          "jv-press inline-flex h-11 items-center justify-center rounded-lg border text-sm font-bold tracking-wide focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text",
+                          "jv-press relative inline-flex h-11 items-center justify-center overflow-hidden rounded-lg border text-sm font-bold tracking-wide focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text",
                           isDisabled
-                            ? "cursor-not-allowed border-line/40 bg-bone/60 text-muted/60 line-through opacity-75"
+                            ? "cursor-not-allowed border-line/40 bg-bone/60 text-muted/60 opacity-75"
                             : isSelected
-                              ? "border-storm bg-storm text-white shadow-sm ring-2 ring-cyan/45"
+                              ? "border-storm text-white shadow-sm"
                               : "border-line-strong/70 bg-white text-ink hover:border-storm hover:bg-bone/60",
                         )}
                       >
-                        {sz}
+                        {/* Shared-layout spring highlight glides to the chosen size. */}
+                        {isSelected ? (
+                          <motion.span
+                            layoutId="pdp-active-size"
+                            aria-hidden="true"
+                            className="absolute inset-0 bg-storm ring-2 ring-inset ring-cyan/45"
+                            transition={JV_PILL_SPRING}
+                          />
+                        ) : null}
+                        <span className="relative z-10">{sz}</span>
+                        {/* Out-of-stock variants get a crisp diagonal strike. */}
+                        {isDisabled ? (
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-0 z-20"
+                            style={{
+                              backgroundImage:
+                                "linear-gradient(to top right, transparent calc(50% - 0.75px), rgba(120,132,140,0.85) calc(50% - 0.75px), rgba(120,132,140,0.85) calc(50% + 0.75px), transparent calc(50% + 0.75px))",
+                            }}
+                          />
+                        ) : null}
                       </button>
                     );
                   })}
@@ -802,13 +826,28 @@ export function ProductDetailsClient({
                   {justAdded && !isSoldOut ? (
                     <CheckIcon className="h-4 w-4 shrink-0 text-cyan" />
                   ) : null}
-                  <span>
-                    {isSoldOut
-                      ? "SOLD OUT"
-                      : justAdded
-                        ? "ADDED TO CART"
-                        : "ADD TO CART"}
-                  </span>
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.span
+                      key={
+                        isSoldOut
+                          ? "sold-out"
+                          : justAdded
+                            ? "added"
+                            : "add"
+                      }
+                      initial={{ y: 8, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      exit={{ y: -8, opacity: 0 }}
+                      transition={{ duration: 0.22, ease: JV_FLAGSHIP_EASE }}
+                      className="inline-block"
+                    >
+                      {isSoldOut
+                        ? "SOLD OUT"
+                        : justAdded
+                          ? "ADDED TO BAG"
+                          : "ADD TO CART"}
+                    </motion.span>
+                  </AnimatePresence>
                 </button>
 
                 <button
