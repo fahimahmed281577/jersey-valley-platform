@@ -178,6 +178,32 @@
 }
 
 @layer utilities {
+  /* ==========================================================================
+     STOREFRONT HEADER — JITTER-FREE SCROLL STATE
+     --------------------------------------------------------------------------
+     The sticky bar keeps a locked height at every scroll position. Only
+     paint-only properties change between the resting and frosted-glass states
+     (background colour, border colour, shadow), so scrolling can never alter
+     document flow, the sticky offset, or the scroll threshold itself.
+     No `transform`/`will-change: transform` here on purpose: the header hosts a
+     `position: fixed` search overlay, which a transform would re-anchor.
+     ========================================================================== */
+  .jv-header {
+    will-change: background-color, box-shadow;
+    contain: none;
+  }
+
+  /* At rest the bar is flat; once frosted, a soft lift reads as elevation. */
+  .jv-header[data-scrolled="true"] {
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+
+  .jv-header[data-scrolled="false"] {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
   /* Progressive-enhancement reveal: visible by default so SSR / no-JS /
      unsupported IntersectionObserver never hide content. JS arms off-screen
      sections with data-reveal="hidden" and transitions to "visible". */

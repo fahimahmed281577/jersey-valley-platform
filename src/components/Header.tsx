@@ -23,6 +23,20 @@ import { NAV_ITEMS } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 
 /**
+ * Scroll-state hysteresis thresholds (px).
+ * ---------------------------------------------------------------------------
+ * The frosted-glass state arms only after 40px and disarms below 15px, so the
+ * 15–40px dead band absorbs trackpad bounce, Lenis smoothing settle and the
+ * browser's scroll anchoring. One threshold would flap at its own boundary.
+ * Exported for QA assertions.
+ */
+export const HEADER_SCROLL_ACTIVATE_PX = 40;
+export const HEADER_SCROLL_DEACTIVATE_PX = 15;
+
+/** Locked header bar height — identical at every scroll position. */
+export const HEADER_BAR_HEIGHT_CLASS = "h-16";
+
+/**
  * Determines whether a storefront navigation item is active for the current
  * pathname and optional `?category=` query parameter.
  * - `/` ("Home") is active ONLY when pathname is exactly `/`.
@@ -335,6 +349,7 @@ export function Header() {
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const [resultCount, setResultCount] = useState(0);
   const [scrolled, setScrolled] = useState(false);
+  const scrolledRef = useRef(false);
   const { itemCount, isHydrated, openDrawer } = useCart();
   const displayCount = isHydrated ? itemCount : 0;
   const { scrollY } = useScroll();
@@ -348,9 +363,26 @@ export function Header() {
     prevCountRef.current = displayCount;
   }, [displayCount]);
 
-  // Frosted-glass state: engages after 24px of scroll.
+  /**
+   * Frosted-glass state with HYSTERESIS.
+   * -------------------------------------------------------------------------
+   * The header keeps a constant height at every scroll position (no `h-14` ⇄
+   * `h-16` swap), so scrolling never changes document flow. The only thing that
+   * changes is paint-only styling: background colour, border colour and shadow.
+   *
+   * A single threshold used to flap at the boundary (activate at >24px,
+   * deactivate at <=24px), which combined with the old height change shifted
+   * layout under the cursor and made the bar visibly shake. Two separate
+   * thresholds — arm at 40px, disarm at 15px — create a dead band so a user
+   * hovering around one pixel value can never toggle the state twice.
+   */
   useMotionValueEvent(scrollY, "change", (latest) => {
-    setScrolled(latest > 24);
+    const next = scrolledRef.current
+      ? latest > HEADER_SCROLL_DEACTIVATE_PX
+      : latest > HEADER_SCROLL_ACTIVATE_PX;
+    if (next === scrolledRef.current) return;
+    scrolledRef.current = next;
+    setScrolled(next);
   });
 
   const closeMenu = useCallback(() => setMenuOpen(false), []);
@@ -414,8 +446,10 @@ export function Header() {
 
   return (
     <header
+      data-jv-header=""
+      data-scrolled={scrolled ? "true" : "false"}
       className={cn(
-        "sticky top-0 z-40 border-b text-white transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 ease-out",
+        "jv-header sticky top-0 z-40 border-b text-white transition-[background-color,border-color,box-shadow] duration-300 ease-out",
         scrolled
           ? "border-cyan/25 bg-[#061419]/92 shadow-[0_8px_30px_rgba(0,0,0,0.28)] backdrop-blur-xl"
           : "border-white/[0.06] bg-[#07181E]",
@@ -426,10 +460,12 @@ export function Header() {
           {siteSettings.branding.announcementText}
         </div>
       ) : null}
+      {/* Locked height: identical at scrollY 0 and scrollY > 0, so scrolling
+          can never change document flow or the sticky offset. */}
       <div
         className={cn(
-          "mx-auto flex w-full max-w-[var(--layout-max)] items-center justify-between gap-4 px-4 transition-[height] duration-300 ease-out sm:px-8 lg:px-12",
-          scrolled ? "h-14" : "h-16",
+          "mx-auto flex w-full max-w-[var(--layout-max)] items-center justify-between gap-4 px-4 sm:px-8 lg:px-12",
+          HEADER_BAR_HEIGHT_CLASS,
         )}
       >
         <Link
