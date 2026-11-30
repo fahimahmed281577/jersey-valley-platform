@@ -24,6 +24,8 @@
   --color-white: #ffffff;
   --color-storm: #0f282f;
   --color-cyan: #02eff0;
+  --color-obsidian: #070b0e;
+  --color-cyan-bright: #06b6d4;
 
   /* Derived neutrals (teal-tinted, owner-approved) for UI text & borders. */
   --color-muted: #4b5e63;

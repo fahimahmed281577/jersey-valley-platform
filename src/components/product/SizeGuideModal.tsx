@@ -82,28 +82,31 @@ export function SizeGuideModal({ open, onClose }: SizeGuideModalProps) {
   return (
     <AnimatePresence>
       {open ? (
-        <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink-deep/75 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="size-guide-modal-title"
-          id="size-guide-modal"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-        >
           <motion.div
-            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line/50 bg-white shadow-2xl"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-obsidian/80 p-4 backdrop-blur-md"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="size-guide-modal-title"
+            id="size-guide-modal"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) onClose();
+            }}
+          >
+            <motion.div
+              className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden             rounded-2xl border border-cyan-bright/40 bg-white shadow-2xl"
             initial={{ opacity: 0, y: 16, scale: 0.975 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.985 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-line/40 bg-ink-deep px-5 py-4 text-white sm:px-6">
+            <div className="flex items-center justify-between border-b border-cyan/20 bg-obsidian px-5 py-4 text-white sm:px-6">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-cyan">
+                <p                   className="text-[11px] font-bold uppercase tracking-[0.2em] text-cyan-bright">
                   Jersey Valley Fit Reference
                 </p>
                 <h2
@@ -119,7 +122,7 @@ export function SizeGuideModal({ open, onClose }: SizeGuideModalProps) {
                 type="button"
                 onClick={onClose}
                 aria-label="Close Size Guide"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-bright"
               >
                 <CloseIcon className="h-5 w-5" />
               </button>
@@ -151,7 +154,7 @@ export function SizeGuideModal({ open, onClose }: SizeGuideModalProps) {
                       "inline-flex h-8 items-center justify-center rounded-md px-3.5 text-xs font-bold uppercase tracking-[0.06em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text",
                       unit === "cm"
                         ? "bg-storm text-white shadow-xs"
-                        : "text-ink hover:text-accent-text",
+                        : "text-ink hover:text-cyan-bright",
                     )}
                   >
                     CM
@@ -161,10 +164,10 @@ export function SizeGuideModal({ open, onClose }: SizeGuideModalProps) {
                     onClick={() => setUnit("in")}
                     aria-pressed={unit === "in"}
                     className={cn(
-                      "inline-flex h-8 items-center justify-center rounded-md px-3.5 text-xs font-bold uppercase tracking-[0.06em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text",
+                      "inline-flex h-8 items-center justify-center rounded-md px-3.5 text-xs font-bold uppercase tracking-[0.06em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-bright",
                       unit === "in"
                         ? "bg-storm text-white shadow-xs"
-                        : "text-ink hover:text-accent-text",
+                        : "text-ink hover:text-cyan-bright",
                     )}
                   >
                     Inches
@@ -173,8 +176,8 @@ export function SizeGuideModal({ open, onClose }: SizeGuideModalProps) {
               </div>
 
               {/* Fit callout note (CMS-editable) */}
-              <div className="mt-4 rounded-xl border border-cyan/35 bg-cyan/10 p-3.5">
-                <p className="border-l-2 border-cyan pl-3 text-xs font-medium leading-relaxed text-ink">
+              <div className="mt-4 rounded-xl border border-cyan-bright/35 bg-cyan-bright/10 p-3.5">
+                <p className="border-l-2 border-cyan-bright pl-3 text-xs font-medium leading-relaxed text-ink">
                   <strong className="font-bold text-ink">Fit Guide:</strong>{" "}
                   {siteSettings.operations.sizeGuideFitNote}
                 </p>
@@ -184,7 +187,7 @@ export function SizeGuideModal({ open, onClose }: SizeGuideModalProps) {
               <div className="mt-5 overflow-x-auto rounded-xl border border-line/50">
                 <table className="w-full min-w-[460px] border-collapse text-left text-xs sm:text-sm">
                   <thead>
-                    <tr className="border-b border-line/50 bg-storm text-white">
+                    <tr className="border-b border-line/50 bg-obsidian text-white">
                       <th scope="col" className="px-3.5 py-3 font-bold uppercase tracking-[0.06em]">
                         Size
                       </th>
@@ -279,7 +282,7 @@ export function SizeGuideModal({ open, onClose }: SizeGuideModalProps) {
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex h-10 items-center justify-center rounded-lg bg-storm px-5 text-xs font-bold uppercase tracking-[0.08em] text-white hover:bg-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
+                className="inline-flex h-10 items-center justify-center rounded-lg bg-obsidian px-5 text-xs font-bold uppercase tracking-[0.08em] text-white hover:bg-cyan-bright/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-bright"
               >
                 Close Size Guide
               </button>

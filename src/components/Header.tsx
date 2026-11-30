@@ -12,6 +12,7 @@ import {
 import { useCart } from "@/components/cart/CartProvider";
 import { useSiteSettings } from "@/components/storefront/SiteSettingsProvider";
 import { SearchOverlay } from "@/components/search/SearchOverlay";
+import { LiveSearchDropdown } from "@/components/header/LiveSearchDropdown";
 import { ScrollProgressHairline } from "@/components/motion/ScrollProgressHairline";
 import {
   JV_BADGE_SPRING,
@@ -79,6 +80,23 @@ function CartIcon({ className }: { className?: string }) {
       <circle cx="9" cy="20" r="1" />
       <circle cx="18" cy="20" r="1" />
       <path d="M2.5 3.5h2.2l2.1 12.1h10.3l1.9-8.4H5.1" />
+    </svg>
+  );
+}
+
+function CloseIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className ?? "h-5 w-5"}
+    >
+      <path d="M18 6 6 18M6 6l12 12" />
     </svg>
   );
 }
@@ -310,10 +328,12 @@ export function Header() {
   const siteSettings = useSiteSettings();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [showSearchInput, setShowSearchInput] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { itemCount, isHydrated, openDrawer } = useCart();
   const displayCount = isHydrated ? itemCount : 0;
   const { scrollY } = useScroll();
+  const searchAnchorRef = useRef<HTMLDivElement>(null);
 
   // Track cart-count increases so the badge pops only when items are ADDED.
   const prevCountRef = useRef(displayCount);
@@ -400,29 +420,51 @@ export function Header() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
-          {/* Search opens the instant overlay (also via Cmd/Ctrl + K). Customer
-              accounts are not part of the approved guest-checkout business
-              model, so no Account control is rendered. */}
-          <button
-            type="button"
-            onClick={() => setSearchOpen(true)}
-            aria-label="Search jerseys"
-            aria-haspopup="dialog"
-            aria-expanded={searchOpen}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/85 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.11] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan lg:h-9 lg:w-auto lg:gap-2.5 lg:px-3.5 lg:py-1.5"
-          >
-            <SearchIcon className="h-4 w-4 shrink-0 text-white/80" />
-            <span className="hidden text-[12px] font-medium text-white/60 lg:inline">
-              Search...
-            </span>
-            <kbd className="hidden rounded border border-white/15 bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none text-white/50 lg:inline-flex">
-              Ctrl K
-            </kbd>
-          </button>
+          {/* Search: inline input + live dropdown on desktop, instant overlay
+              (also via Cmd/Ctrl + K) on mobile. */}
+          <div ref={searchAnchorRef} className="relative shrink-0">
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] text-white/85 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.11] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan lg:h-9 lg:w-56 lg:gap-2.5 lg:px-3.5 lg:py-1.5">
+              <SearchIcon className="h-4 w-4 shrink-0 text-white/80" />
+              {showSearchInput ? (
+                <input
+                  type="text"
+                  placeholder="Search…"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="h-9 w-full bg-transparent text-sm font-medium text-white placeholder:text-white/40 focus:outline-none"
+                />
+              ) : (
+                <span className="hidden text-[12px] font-medium text-white/60 lg:inline">
+                  Search...
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowSearchInput((prev) => !prev)}
+                aria-label={showSearchInput ? "Cancel search" : "Search jerseys"}
+                aria-haspopup="dialog"
+                aria-expanded={searchOpen}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/85 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.11] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan lg:hidden"
+              >
+                {showSearchInput ? (
+                  <CloseIcon className="h-4 w-4" />
+                ) : (
+                  <SearchIcon className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+            {showSearchInput && (
+              <LiveSearchDropdown
+                open={showSearchInput}
+                onClose={() => setShowSearchInput(false)}
+                anchorRef={searchAnchorRef}
+              />
+            )}
+          </div>
 
           <button
             type="button"
-            onClick={openDrawer}
+            onClick={() => openDrawer()}
             aria-label={`Shopping cart (${displayCount} ${displayCount === 1 ? "item" : "items"})`}
             className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/90 transition-all duration-200 hover:border-[#02EFF0]/40 hover:bg-white/[0.12] hover:text-cyan focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan"
           >

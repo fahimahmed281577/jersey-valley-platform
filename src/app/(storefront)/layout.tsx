@@ -21,10 +21,12 @@ import {
   HOME_TITLE,
   resolveStorefrontRobots,
 } from "@/lib/seo-metadata";
+import { BRAND } from "@/lib/brand";
 import { getRequestAdminActor } from "@/lib/server/admin/rbac";
 import { ADMIN_SESSION_COOKIE } from "@/lib/server/admin/session";
 import { fetchSiteSettings } from "@/lib/server/site-settings-service";
 import { DEFAULT_SITE_SETTINGS } from "@/lib/site-settings-defaults";
+import { buildProductionCanonicalUrl } from "@/lib/site-url";
 import { resolveMetadataBase } from "@/lib/site-url";
 
 /** Fonts are the Phase 1 design-system font pairing (owner decision): Anton
@@ -44,6 +46,9 @@ const outfit = Outfit({ subsets: ["latin"], weight: ["400", "500", "600", "700"]
  */
 export function generateMetadata(): Metadata {
   const metadataBase = resolveMetadataBase();
+  const canonical = buildProductionCanonicalUrl("/", {
+    rawUrl: metadataBase?.href,
+  });
   return {
     ...(metadataBase ? { metadataBase } : {}),
     title: {
@@ -52,6 +57,29 @@ export function generateMetadata(): Metadata {
     },
     description: HOME_DESCRIPTION,
     robots: resolveStorefrontRobots(),
+    ...(canonical ? { alternates: { canonical } } : {}),
+    openGraph: {
+      type: "website",
+      locale: "en_US",
+      siteName: BRAND.name,
+      title: HOME_TITLE,
+      description: HOME_DESCRIPTION,
+      ...(canonical ? { url: canonical } : {}),
+      images: [
+        {
+          url: "/images/hero-stadium.jpg",
+          width: 1200,
+          height: 630,
+          alt: "Jersey Valley football stadium with cyan floodlights",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: HOME_TITLE,
+      description: HOME_DESCRIPTION,
+      images: ["/images/hero-stadium.jpg"],
+    },
   };
 }
 
@@ -120,6 +148,10 @@ export default async function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: PRELOADER_SESSION_GATE_SCRIPT }} />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="icon" type="image/x-icon" href="/icon.svg" />
+        <link rel="apple-touch-icon" type="image/svg+xml" href="/apple-touch-icon.svg" />
+        <link rel="manifest" href="/site.webmanifest" />
       </head>
       <body
         style={bodyStyle}

@@ -1,0 +1,22 @@
+{
+  "name": "Jersey Valley",
+  "short_name": "JV",
+  "description": "Football jerseys in Bangladesh — club, national team and retro kits with custom name & number printing. Cash on Delivery nationwide.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070B0E",
+  "theme_color": "#06B6D4",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "32x32",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/apple-touch-icon.svg",
+      "sizes": "180x180",
+      "type": "image/svg+xml"
+    }
+  ]
+}
