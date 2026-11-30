@@ -44,7 +44,7 @@ export const HOME_DESCRIPTION =
 export const SHOP_TITLE = "Shop Football Jerseys in Bangladesh";
 export const SHOP_OG_TITLE = `${SHOP_TITLE} | Jersey Valley`;
 export const SHOP_DESCRIPTION =
-  "Browse club football jerseys, national team jerseys, and retro football jerseys at Jersey Valley Bangladesh. Sizes S–XXXL with Cash on Delivery nationwide.";
+  "Browse club football jerseys, national team jerseys, and retro football jerseys at Jersey Valley Bangladesh. Sizes S–XXL with Cash on Delivery nationwide.";
 
 /**
  * Builds accurate, descriptive image alt text strictly from real product fields

@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/components/cart/CartProvider";
 import { CartBundleProgressBar } from "@/components/cart/CartBundleProgressBar";
 import { useSiteSettings } from "@/components/storefront/SiteSettingsProvider";
-import { computeCartPromotions } from "@/lib/promotions";
+import { computeCartPricing } from "@/lib/cart-pricing";
 import type { CouponValidationPreview } from "@/types/sales-pack";
 import {
   CheckoutPaymentSection,
@@ -62,9 +63,7 @@ export function CheckoutClient() {
     items,
     itemCount,
     deliveryZone,
-    deliveryChargeBDT,
     subtotalBDT,
-    totalBDT,
     isConceptualMode,
     isHydrated,
     setDeliveryZone,
@@ -191,8 +190,6 @@ export function CheckoutClient() {
     warnings,
     unavailableMessage,
     authoritativeSubtotalBDT,
-    authoritativeDeliveryChargeBDT,
-    authoritativeTotalBDT,
     revalidateNow,
     getValidationForItem,
   } = useAuthoritativeCartValidation({
@@ -350,10 +347,39 @@ export function CheckoutClient() {
     }
   }
 
-  // Use authoritative totals from validation when available
-  const displaySubtotalBDT = authoritativeSubtotalBDT ?? subtotalBDT;
-  const displayDeliveryChargeBDT = authoritativeDeliveryChargeBDT ?? deliveryChargeBDT;
-  const displayTotalBDT = authoritativeTotalBDT ?? totalBDT;
+  // Single deterministic pricing source of truth across Payment Section & Order Summary
+  const checkoutPricing = useMemo(
+    () =>
+      computeCartPricing({
+        items,
+        deliveryZone,
+        subtotalOverrideBdt: authoritativeSubtotalBDT ?? subtotalBDT,
+        isConceptualOverride: isConceptualMode || mode === "conceptual_demo",
+        promotionsConfig: {
+          freeDeliveryMinQty: siteSettings.operations.freeDeliveryMinQty,
+          bundle2DiscountBdt: siteSettings.operations.bundle2DiscountBdt,
+          bundle3DiscountBdt: siteSettings.operations.bundle3DiscountBdt,
+        },
+        couponDiscountBdt: appliedCoupon?.couponDiscountBDT ?? 0,
+        couponFreeShipping: appliedCoupon?.freeShippingApplied ?? false,
+      }),
+    [
+      items,
+      deliveryZone,
+      authoritativeSubtotalBDT,
+      subtotalBDT,
+      isConceptualMode,
+      mode,
+      siteSettings.operations.freeDeliveryMinQty,
+      siteSettings.operations.bundle2DiscountBdt,
+      siteSettings.operations.bundle3DiscountBdt,
+      appliedCoupon,
+    ],
+  );
+
+  const displaySubtotalBDT = checkoutPricing.subtotalBdt;
+  const displayDeliveryChargeBDT = checkoutPricing.deliveryFeeBdt;
+  const displayTotalBDT = checkoutPricing.totalBdt;
 
   const initiateCheckoutFiredRef = useRef(false);
   useEffect(() => {
@@ -828,19 +854,36 @@ export function CheckoutClient() {
                       displayUnitPrice !== null
                         ? displayUnitPrice * item.quantity
                         : null;
+                    const thumbnailUrl =
+                      (item.imageUrl && item.imageUrl.trim().length > 0
+                        ? item.imageUrl.trim()
+                        : null) ??
+                      (validation?.imageUrl && validation.imageUrl.trim().length > 0
+                        ? validation.imageUrl.trim()
+                        : null);
                     return (
                       <li
                         key={item.lineKey}
                         className="flex items-start gap-3 rounded-xl border border-line/40 bg-white p-3"
                       >
                         <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-lg bg-ink-deep p-1.5">
-                          <JerseyMock
-                            uid={`checkout-item-${item.lineKey}`}
-                            colourway={item.colourway}
-                            view={hasPrint ? "back" : "front"}
-                            customName={item.customPrint?.name}
-                            customNumber={item.customPrint?.number}
-                          />
+                          {thumbnailUrl ? (
+                            <Image
+                              src={thumbnailUrl}
+                              alt={`${item.name} (${item.size})`}
+                              fill
+                              sizes="56px"
+                              className="object-contain p-0.5 drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]"
+                            />
+                          ) : (
+                            <JerseyMock
+                              uid={`checkout-item-${item.lineKey}`}
+                              colourway={item.colourway}
+                              view={hasPrint ? "back" : "front"}
+                              customName={item.customPrint?.name}
+                              customNumber={item.customPrint?.number}
+                            />
+                          )}
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="font-sans text-sm font-bold leading-snug text-ink">
@@ -884,12 +927,12 @@ export function CheckoutClient() {
                 </ul>
 
                 {/* Dynamic Bundle & Free Delivery Progress Bar */}
-                {!isConceptualMode && itemCount > 0 ? (
+                {!checkoutPricing.isConceptual && itemCount > 0 ? (
                   <div className="mt-4">
                     <CartBundleProgressBar
-                      itemCount={itemCount}
-                      subtotalBDT={displaySubtotalBDT ?? 0}
-                      baseDeliveryChargeBDT={displayDeliveryChargeBDT}
+                      itemCount={checkoutPricing.itemCount}
+                      subtotalBDT={checkoutPricing.subtotalBdt ?? 0}
+                      baseDeliveryChargeBDT={checkoutPricing.baseDeliveryFeeBdt}
                     />
                   </div>
                 ) : null}
@@ -924,19 +967,6 @@ export function CheckoutClient() {
                           setCouponLoading(true);
                           setCouponError("");
                           try {
-                            const bundleCalc = computeCartPromotions({
-                              itemCount,
-                              subtotalBDT: displaySubtotalBDT ?? 0,
-                              baseDeliveryChargeBDT: displayDeliveryChargeBDT,
-                              config: {
-                                freeDeliveryMinQty:
-                                  siteSettings.operations.freeDeliveryMinQty,
-                                bundle2DiscountBdt:
-                                  siteSettings.operations.bundle2DiscountBdt,
-                                bundle3DiscountBdt:
-                                  siteSettings.operations.bundle3DiscountBdt,
-                              },
-                            });
                             const res = await fetch("/api/coupons/validate", {
                               method: "POST",
                               headers: { "Content-Type": "application/json" },
@@ -944,11 +974,13 @@ export function CheckoutClient() {
                                 code,
                                 subtotalAfterBundleBDT: Math.max(
                                   0,
-                                  (displaySubtotalBDT ?? 0) -
-                                    bundleCalc.bundleDiscountBDT,
+                                  (checkoutPricing.subtotalBdt ?? 0) -
+                                    checkoutPricing.bundleDiscountBdt,
                                 ),
                                 deliveryChargeBDT:
-                                  bundleCalc.effectiveDeliveryChargeBDT,
+                                  checkoutPricing.freeDeliveryUnlocked
+                                    ? 0
+                                    : checkoutPricing.baseDeliveryFeeBdt,
                               }),
                             });
                             const data = (await res.json()) as {
@@ -999,119 +1031,86 @@ export function CheckoutClient() {
                   </div>
                 ) : null}
 
-                {/* Totals Breakdown */}
-                {(() => {
-                  const promo =
-                    !isConceptualMode && displaySubtotalBDT !== null
-                      ? computeCartPromotions({
-                          itemCount,
-                          subtotalBDT: displaySubtotalBDT,
-                          baseDeliveryChargeBDT: displayDeliveryChargeBDT,
-                          config: {
-                            freeDeliveryMinQty:
-                              siteSettings.operations.freeDeliveryMinQty,
-                            bundle2DiscountBdt:
-                              siteSettings.operations.bundle2DiscountBdt,
-                            bundle3DiscountBdt:
-                              siteSettings.operations.bundle3DiscountBdt,
-                          },
-                        })
-                      : null;
-                  const bundleOff = promo?.bundleDiscountBDT ?? 0;
-                  const couponOff = appliedCoupon?.couponDiscountBDT ?? 0;
-                  const finalDelivery =
-                    promo?.freeDeliveryUnlocked ||
-                    appliedCoupon?.freeShippingApplied
-                      ? 0
-                      : displayDeliveryChargeBDT;
-                  const finalComputedTotal =
-                    displaySubtotalBDT !== null
-                      ? Math.max(0, displaySubtotalBDT - bundleOff - couponOff) +
-                        finalDelivery
-                      : null;
+                {/* Totals Breakdown — driven by single unified checkoutPricing */}
+                <dl className="mt-5 flex flex-col gap-2.5 border-t border-line/40 pt-4 text-sm">
+                  <div className="flex items-center justify-between">
+                    <dt className="font-medium text-muted">
+                      Merchandise Subtotal
+                    </dt>
+                    <dd
+                      key={`co-sub-${checkoutPricing.subtotalBdt ?? "tba"}`}
+                      className="jv-value-bump font-bold tabular-nums text-ink"
+                    >
+                      {checkoutPricing.subtotalBdt !== null
+                        ? formatBDT(checkoutPricing.subtotalBdt)
+                        : "Price TBA (Concept)"}
+                    </dd>
+                  </div>
 
-                  return (
-                    <dl className="mt-5 flex flex-col gap-2.5 border-t border-line/40 pt-4 text-sm">
-                      <div className="flex items-center justify-between">
-                        <dt className="font-medium text-muted">
-                          Merchandise Subtotal
-                        </dt>
-                        <dd
-                          key={`co-sub-${displaySubtotalBDT ?? "tba"}`}
-                          className="jv-value-bump font-bold tabular-nums text-ink"
-                        >
-                          {displaySubtotalBDT !== null
-                            ? formatBDT(displaySubtotalBDT)
-                            : "Price TBA (Concept)"}
-                        </dd>
-                      </div>
+                  {checkoutPricing.bundleDiscountBdt > 0 ? (
+                    <div className="flex items-center justify-between text-emerald-700">
+                      <dt className="font-medium">Bundle Savings</dt>
+                      <dd className="font-bold tabular-nums">
+                        -{formatBDT(checkoutPricing.bundleDiscountBdt)}
+                      </dd>
+                    </div>
+                  ) : null}
 
-                      {bundleOff > 0 ? (
-                        <div className="flex items-center justify-between text-emerald-700">
-                          <dt className="font-medium">Bundle Savings</dt>
-                          <dd className="font-bold tabular-nums">
-                            -{formatBDT(bundleOff)}
-                          </dd>
-                        </div>
-                      ) : null}
+                  {checkoutPricing.couponDiscountBdt > 0 && appliedCoupon ? (
+                    <div className="flex items-center justify-between text-emerald-700">
+                      <dt className="font-medium">
+                        Promo ({appliedCoupon.code})
+                      </dt>
+                      <dd className="font-bold tabular-nums">
+                        -{formatBDT(checkoutPricing.couponDiscountBdt)}
+                      </dd>
+                    </div>
+                  ) : null}
 
-                      {couponOff > 0 && appliedCoupon ? (
-                        <div className="flex items-center justify-between text-emerald-700">
-                          <dt className="font-medium">
-                            Promo ({appliedCoupon.code})
-                          </dt>
-                          <dd className="font-bold tabular-nums">
-                            -{formatBDT(couponOff)}
-                          </dd>
-                        </div>
-                      ) : null}
+                  <div className="flex items-center justify-between">
+                    <dt className="font-medium text-muted">
+                      Delivery Charge ({getDeliveryZoneLabel(deliveryZone)})
+                    </dt>
+                    <dd
+                      key={`co-del-${checkoutPricing.deliveryFeeBdt}`}
+                      className="jv-value-bump font-bold tabular-nums text-ink"
+                    >
+                      {checkoutPricing.deliveryFeeBdt === 0 ? (
+                        <span className="text-emerald-700">FREE</span>
+                      ) : (
+                        formatBDT(checkoutPricing.deliveryFeeBdt)
+                      )}
+                    </dd>
+                  </div>
 
-                      <div className="flex items-center justify-between">
-                        <dt className="font-medium text-muted">
-                          Delivery Charge ({getDeliveryZoneLabel(deliveryZone)})
-                        </dt>
-                        <dd
-                          key={`co-del-${finalDelivery}`}
-                          className="jv-value-bump font-bold tabular-nums text-ink"
-                        >
-                          {finalDelivery === 0 ? (
-                            <span className="text-emerald-700">FREE</span>
-                          ) : (
-                            formatBDT(finalDelivery)
-                          )}
-                        </dd>
-                      </div>
+                  <div className="flex items-center justify-between">
+                    <dt className="font-medium text-muted">Payment Method</dt>
+                    <dd className="font-bold text-ink">
+                      {formatPaymentMethodLabel(paymentMethod)}
+                    </dd>
+                  </div>
 
-                      <div className="flex items-center justify-between">
-                        <dt className="font-medium text-muted">Payment Method</dt>
-                        <dd className="font-bold text-ink">
-                          {formatPaymentMethodLabel(paymentMethod)}
-                        </dd>
-                      </div>
-
-                      <div className="mt-2 flex items-baseline justify-between border-t border-line/40 pt-3">
-                        <dt className="font-display text-lg uppercase tracking-tight text-ink -skew-x-6">
-                          Final Order Total
-                        </dt>
-                        <dd
-                          key={`co-tot-${finalComputedTotal ?? "tba"}-${finalDelivery}`}
-                          className="jv-value-bump text-right font-sans text-lg font-extrabold tabular-nums text-ink"
-                        >
-                          {finalComputedTotal !== null ? (
-                            formatBDT(finalComputedTotal)
-                          ) : (
-                            <span>
-                              Price TBA + {formatBDT(displayDeliveryChargeBDT)}
-                              <span className="block text-[11px] font-medium text-muted">
-                                Conceptual Demo Mode
-                              </span>
-                            </span>
-                          )}
-                        </dd>
-                      </div>
-                    </dl>
-                  );
-                })()}
+                  <div className="mt-2 flex items-baseline justify-between border-t border-line/40 pt-3">
+                    <dt className="font-display text-lg uppercase tracking-tight text-ink -skew-x-6">
+                      Final Order Total
+                    </dt>
+                    <dd
+                      key={`co-tot-${checkoutPricing.totalBdt ?? "tba"}-${checkoutPricing.deliveryFeeBdt}`}
+                      className="jv-value-bump text-right font-sans text-lg font-extrabold tabular-nums text-ink"
+                    >
+                      {checkoutPricing.totalBdt !== null ? (
+                        formatBDT(checkoutPricing.totalBdt)
+                      ) : (
+                        <span>
+                          Price TBA + {formatBDT(checkoutPricing.baseDeliveryFeeBdt)}
+                          <span className="block text-[11px] font-medium text-muted">
+                            Conceptual Demo Mode
+                          </span>
+                        </span>
+                      )}
+                    </dd>
+                  </div>
+                </dl>
 
                 {/* Submit Button */}
                 <button

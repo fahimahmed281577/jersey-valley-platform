@@ -24,7 +24,10 @@ export const NAV_ITEMS = [
   { label: "Track Order", href: "/track-order" },
 ] as const;
 
-/** Sizes offered on every product (master spec §6). */
+/** Canonical sizes supported in the database / admin inventory (includes legacy XXXL). */
 export const PRODUCT_SIZES = ["S", "M", "L", "XL", "XXL", "XXXL"] as const;
+
+/** Standard storefront jersey sizes shown to customers (S–XXL). */
+export const STOREFRONT_PRODUCT_SIZES = ["S", "M", "L", "XL", "XXL"] as const;
 
 export type ProductSize = (typeof PRODUCT_SIZES)[number];

@@ -154,6 +154,12 @@ registerHooks({
         shortCircuit: true,
       };
     }
+    if (specifier === "next/cache") {
+      return {
+        url: "data:text/javascript,export%20function%20revalidatePath(){}%20export%20function%20revalidateTag(){}",
+        shortCircuit: true,
+      };
+    }
     const resolved = resolveLocal(specifier, context.parentURL);
     if (resolved) {
       return { url: resolved.href, shortCircuit: true };

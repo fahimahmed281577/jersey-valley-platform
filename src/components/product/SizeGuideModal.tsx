@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { PRODUCT_SIZES } from "@/lib/brand";
+import { STOREFRONT_PRODUCT_SIZES } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 import { acquireScrollLock, releaseScrollLock } from "@/lib/scroll-lock";
 import { useSiteSettings } from "@/components/storefront/SiteSettingsProvider";
@@ -35,7 +35,7 @@ export type SizeGuideModalProps = {
  * PHASE 3 — SIZE GUIDE MODAL (refined in Phase 2: animated + fit callout)
  * ---------------------------------------------------------------------------
  * Includes:
- * - Size chart layout (S, M, L, XL, XXL, XXXL)
+ * - Size chart layout (S, M, L, XL, XXL)
  * - Measurement labels (Chest Width, Body Length, Shoulder Width, Sleeve Length)
  * - CM and Inches unit toggle support
  * - Fit callout note (athletic slim fit on Player Version kits)
@@ -206,7 +206,7 @@ export function SizeGuideModal({ open, onClose }: SizeGuideModalProps) {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line/35 bg-white">
-                    {PRODUCT_SIZES.map((sz, idx) => {
+                    {STOREFRONT_PRODUCT_SIZES.map((sz, idx) => {
                       const cmsRow = cmsRowsBySize.get(
                         sz as "S" | "M" | "L" | "XL" | "XXL",
                       );

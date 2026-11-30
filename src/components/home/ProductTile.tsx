@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCart } from "@/components/cart/CartProvider";
-import { PRODUCT_SIZES, type ProductSize } from "@/lib/brand";
+import { STOREFRONT_PRODUCT_SIZES, type ProductSize } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 import { trackAddToCart } from "@/lib/analytics";
 import { formatBDT } from "@/lib/money";
@@ -182,9 +182,12 @@ export function ProductTile({ product, variant = "featured" }: ProductTileProps)
    * listed. Sizes with zero stock stay visible but disabled with a strikethrough
    * (never silently hidden, so customers see the size exists but is sold out).
    */
-  const quickSizeOptions = PRODUCT_SIZES.filter(
+  const quickSizeOptions = STOREFRONT_PRODUCT_SIZES.filter(
     (option) =>
       product.sizes.includes(option) || product.soldOutSizes.includes(option),
+  );
+  const displaySizes = product.sizes.filter((option) =>
+    (STOREFRONT_PRODUCT_SIZES as readonly string[]).includes(option),
   );
 
   function handleSize(next: ProductSize) {
@@ -405,11 +408,6 @@ export function ProductTile({ product, variant = "featured" }: ProductTileProps)
               <p className="mt-1 text-xs font-medium leading-normal text-muted">
                 {productMetaLine(product)}
               </p>
-              {isShop && product.country ? (
-                <p className="mt-0.5 text-[11px] font-medium text-subtle">
-                  {product.country}
-                </p>
-              ) : null}
             </div>
           </div>
 
@@ -460,10 +458,10 @@ export function ProductTile({ product, variant = "featured" }: ProductTileProps)
                   aria-label={`Available sizes for ${product.name}`}
                   className={cn(
                     "grid gap-1 sm:gap-1.5",
-                    isShop ? "grid-cols-3 sm:grid-cols-6" : "grid-cols-6",
+                    isShop ? "grid-cols-3 sm:grid-cols-5" : "grid-cols-5",
                   )}
                 >
-                  {product.sizes.map((option) => {
+                  {displaySizes.map((option) => {
                     const selected = size === option;
                     return (
                       <button
@@ -541,9 +539,9 @@ export function ProductTile({ product, variant = "featured" }: ProductTileProps)
                 <div
                   role="group"
                   aria-label={`Available sizes for ${product.name}`}
-                  className="grid flex-1 grid-cols-6 gap-1"
+                  className="grid flex-1 grid-cols-5 gap-1"
                 >
-                  {product.sizes.map((option) => {
+                  {displaySizes.map((option) => {
                     const selected = size === option;
                     return (
                       <button

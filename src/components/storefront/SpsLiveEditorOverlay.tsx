@@ -14,7 +14,7 @@ type InspectorState = {
 };
 
 type SpsLiveEditorOverlayProps = {
-  canEditCms: boolean;
+  canEditCms?: boolean;
 };
 
 function setNestedConfigValue(
@@ -54,9 +54,12 @@ function setNestedConfigValue(
  * - Direct image upload via `/api/admin/site-assets` (Supabase Storage)
  * - Instant publish via `PUT /api/admin/site-settings` (Supabase PostgreSQL)
  */
-export function SpsLiveEditorOverlay({ canEditCms }: SpsLiveEditorOverlayProps) {
+export function SpsLiveEditorOverlay({
+  canEditCms: initialCanEditCms,
+}: SpsLiveEditorOverlayProps) {
   const router = useRouter();
   const initialSettings = useSiteSettings();
+  const [canEditCms, setCanEditCms] = useState(Boolean(initialCanEditCms));
   const [draft, setDraft] = useState<SiteSettingsConfig>(initialSettings);
   const [isEditing, setIsEditing] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
@@ -65,6 +68,29 @@ export function SpsLiveEditorOverlay({ canEditCms }: SpsLiveEditorOverlayProps) 
   const [uploading, setUploading] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [inspector, setInspector] = useState<InspectorState | null>(null);
+
+  // Resolve CMS edit capability asynchronously on the client when not provided
+  // by SSR, keeping the storefront RootLayout free of `cookies()` dynamic opt-out.
+  useEffect(() => {
+    if (typeof initialCanEditCms === "boolean") {
+      setCanEditCms(initialCanEditCms);
+      return;
+    }
+    let cancelled = false;
+    fetch("/api/cms/session", { credentials: "same-origin" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { canEditCms?: boolean } | null) => {
+        if (!cancelled && data?.canEditCms === true) {
+          setCanEditCms(true);
+        }
+      })
+      .catch(() => {
+        // Silent: public visitors never see the CMS overlay
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [initialCanEditCms]);
 
   useEffect(() => {
     setDraft(initialSettings);

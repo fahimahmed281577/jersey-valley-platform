@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import type { CSSProperties } from "react";
-import { cookies } from "next/headers";
 import { Anton, Outfit } from "next/font/google";
 import "../globals.css";
 import { Header } from "@/components/Header";
@@ -14,15 +13,12 @@ import { MotionProvider } from "@/components/motion/MotionProvider";
 import { MetaPixel } from "@/components/analytics/MetaPixel";
 import { WebVitalsMonitor } from "@/components/analytics/WebVitalsMonitor";
 import { WhatsAppFloat } from "@/components/support/WhatsAppFloat";
-import { hasAdminPermission } from "@/lib/admin-permissions";
 import {
   HOME_DESCRIPTION,
   HOME_TITLE,
   resolveStorefrontRobots,
 } from "@/lib/seo-metadata";
 import { BRAND } from "@/lib/brand";
-import { getRequestAdminActor } from "@/lib/server/admin/rbac";
-import { ADMIN_SESSION_COOKIE } from "@/lib/server/admin/session";
 import { fetchSiteSettings } from "@/lib/server/site-settings-service";
 import { DEFAULT_SITE_SETTINGS } from "@/lib/site-settings-defaults";
 import { buildProductionCanonicalUrl } from "@/lib/site-url";
@@ -94,23 +90,6 @@ export default async function RootLayout({
 }) {
   const siteSettings = await fetchSiteSettings();
 
-  let canEditCms = false;
-  try {
-    const cookieStore = await cookies();
-    if (cookieStore.has(ADMIN_SESSION_COOKIE)) {
-      const resolved = await getRequestAdminActor();
-      if (resolved.ok) {
-        canEditCms = hasAdminPermission(
-          resolved.actor.role,
-          resolved.actor.permissions,
-          "cms:manage",
-        );
-      }
-    }
-  } catch {
-    canEditCms = false;
-  }
-
   const themeOverrides: Record<string, string> = {};
   if (
     siteSettings.theme.accentColor !== DEFAULT_SITE_SETTINGS.theme.accentColor
@@ -160,7 +139,7 @@ export default async function RootLayout({
                 </div>
                 <CartDrawer />
                 <WhatsAppFloat />
-                <SpsLiveEditorOverlay canEditCms={canEditCms} />
+                <SpsLiveEditorOverlay />
                 <MetaPixel />
                 <WebVitalsMonitor />
               </SmoothScrollProvider>

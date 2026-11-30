@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCart } from "@/components/cart/CartProvider";
-import { PRODUCT_SIZES, type ProductSize } from "@/lib/brand";
+import { STOREFRONT_PRODUCT_SIZES, type ProductSize } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 import { trackAddToCart, trackViewContent } from "@/lib/analytics";
 import { formatBDT } from "@/lib/money";
@@ -633,9 +633,9 @@ export function ProductDetailsClient({
                 <div
                   role="group"
                   aria-label="Available jersey sizes"
-                  className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6"
+                  className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5"
                 >
-                  {PRODUCT_SIZES.map((sz) => {
+                  {STOREFRONT_PRODUCT_SIZES.map((sz) => {
                     const isDisabled = !product.sizes.includes(sz);
                     const isSelected = selectedSize === sz && !isDisabled;
                     return (

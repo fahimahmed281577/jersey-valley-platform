@@ -64,6 +64,8 @@ export type CartValidationItemResult = {
   available: boolean;
   /** Stock status derived from server validation: 'ok' | 'low' | 'oos' */
   stockStatus: "ok" | "low" | "oos";
+  /** Authoritative product image URL hydrated from server catalogue */
+  imageUrl?: string | null;
   message?: string;
 };
 

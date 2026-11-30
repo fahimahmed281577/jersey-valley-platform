@@ -14,6 +14,7 @@ import {
   buildProductJsonLd,
 } from "@/lib/structured-data";
 import {
+  fetchCatalogue,
   fetchCatalogueProductBySlug,
   fetchRelatedCatalogueProducts,
 } from "@/lib/server/catalogue-service";
@@ -22,12 +23,17 @@ type ProductPageProps = {
   params: Promise<{ slug: string }>;
 };
 
-/**
- * Product pages are rendered per request from live Supabase data.
- * `generateStaticParams` is intentionally absent: there is no build-time
- * catalogue to prerender, and stale slugs must never be baked into the build.
- */
 export const revalidate = 300;
+
+export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
+  try {
+    const catalogue = await fetchCatalogue();
+    if (!catalogue.ok) return [];
+    return catalogue.products.map((product) => ({ slug: product.slug }));
+  } catch {
+    return [];
+  }
+}
 
 export async function generateMetadata({
   params,

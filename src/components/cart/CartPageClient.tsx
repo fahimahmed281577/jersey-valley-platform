@@ -1,26 +1,27 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
 import { useCart } from "@/components/cart/CartProvider";
+import { CartBundleProgressBar } from "@/components/cart/CartBundleProgressBar";
 import { CartItemRow } from "@/components/cart/CartItemRow";
 import { CartSummary } from "@/components/cart/CartSummary";
+import { useSiteSettings } from "@/components/storefront/SiteSettingsProvider";
 import { Container } from "@/components/ui/Container";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { calculateCartPricing } from "@/lib/cart-pricing";
 import { formatBDT } from "@/lib/money";
 import { useAuthoritativeCartValidation } from "@/lib/cart-validation-client";
 
 export function CartPageClient() {
+  const siteSettings = useSiteSettings();
   const {
     items,
     itemCount,
     deliveryZone,
     deliveryChargeBDT,
-    bundleDiscountBDT,
-    effectiveDeliveryChargeBDT,
-    freeDeliveryUnlocked,
     subtotalBDT,
-    totalBDT,
     isConceptualMode,
     isHydrated,
     expiredNotice,
@@ -41,9 +42,7 @@ export function CartPageClient() {
     unavailableMessage,
     authoritativeSubtotalBDT,
     authoritativeDeliveryChargeBDT,
-    authoritativeTotalBDT,
     revalidateNow,
-    getValidationForItem,
   } = useAuthoritativeCartValidation({
     isHydrated,
     expiresAt,
@@ -51,6 +50,38 @@ export function CartPageClient() {
     items,
     onExpired: clearCart,
   });
+
+  const effectiveConceptual = isConceptualMode || mode === "conceptual_demo";
+
+  const pricing = useMemo(
+    () =>
+      calculateCartPricing({
+        items,
+        itemCount,
+        subtotalBdt: authoritativeSubtotalBDT ?? subtotalBDT,
+        deliveryZone,
+        baseDeliveryFeeBdt: authoritativeDeliveryChargeBDT ?? deliveryChargeBDT,
+        isConceptualMode: effectiveConceptual,
+        promotionsConfig: {
+          freeDeliveryMinQty: siteSettings.operations.freeDeliveryMinQty,
+          bundle2DiscountBdt: siteSettings.operations.bundle2DiscountBdt,
+          bundle3DiscountBdt: siteSettings.operations.bundle3DiscountBdt,
+        },
+      }),
+    [
+      items,
+      itemCount,
+      authoritativeSubtotalBDT,
+      subtotalBDT,
+      deliveryZone,
+      authoritativeDeliveryChargeBDT,
+      deliveryChargeBDT,
+      effectiveConceptual,
+      siteSettings.operations.freeDeliveryMinQty,
+      siteSettings.operations.bundle2DiscountBdt,
+      siteSettings.operations.bundle3DiscountBdt,
+    ],
+  );
 
   return (
     <div className="bg-white pb-14">
@@ -222,6 +253,16 @@ export function CartPageClient() {
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
             {/* Left Column: Line Items */}
             <div className="lg:col-span-8">
+              {!effectiveConceptual && itemCount > 0 ? (
+                <div className="mb-4">
+                  <CartBundleProgressBar
+                    itemCount={pricing.itemCount}
+                    subtotalBDT={pricing.subtotalBdt ?? 0}
+                    baseDeliveryChargeBDT={pricing.baseDeliveryFeeBdt}
+                  />
+                </div>
+              ) : null}
+
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line/40 bg-bone/35 px-4 py-3">
                 <p
                   key={`cart-counts-${items.length}-${itemCount}`}
@@ -256,15 +297,15 @@ export function CartPageClient() {
             {/* Right Column: Order Summary */}
             <div className="lg:col-span-4">
               <CartSummary
-                itemCount={itemCount}
-                subtotalBDT={authoritativeSubtotalBDT ?? subtotalBDT}
-                bundleDiscountBDT={bundleDiscountBDT}
-                effectiveDeliveryChargeBDT={effectiveDeliveryChargeBDT}
-                freeDeliveryUnlocked={freeDeliveryUnlocked}
+                itemCount={pricing.itemCount}
+                subtotalBDT={pricing.subtotalBdt}
+                bundleDiscountBDT={pricing.bundleDiscountBdt}
+                effectiveDeliveryChargeBDT={pricing.deliveryFeeBdt}
+                freeDeliveryUnlocked={pricing.freeDeliveryUnlocked}
                 deliveryZone={deliveryZone}
-                deliveryChargeBDT={authoritativeDeliveryChargeBDT}
-                totalBDT={authoritativeTotalBDT ?? totalBDT}
-                isConceptualMode={isConceptualMode || mode === "conceptual_demo"}
+                deliveryChargeBDT={pricing.baseDeliveryFeeBdt}
+                totalBDT={pricing.totalBdt}
+                isConceptualMode={effectiveConceptual}
                 onSelectDeliveryZone={setDeliveryZone}
               />
             </div>

@@ -82,14 +82,25 @@ export function productAvailabilityLabel(product: CatalogueProduct): string {
   return availabilityLabel(product.availability);
 }
 
-/** "Club · Country · Season" with empty database columns omitted. */
+/**
+ * "Club · Country · Season" with empty columns omitted and duplicate
+ * segments (e.g. National Team where club === country === "Brazil") deduplicated
+ * case-insensitively so "Brazil · Brazil" never renders.
+ */
 export function productMetaLine(
   product: Pick<CatalogueProduct, "club" | "country" | "season">,
 ): string {
-  return [product.club, product.country, product.season]
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0)
-    .join(" · ");
+  const seen = new Set<string>();
+  const parts: string[] = [];
+  for (const raw of [product.club, product.country, product.season]) {
+    const trimmed = raw.trim();
+    if (trimmed.length === 0) continue;
+    const normalized = trimmed.toLowerCase();
+    if (seen.has(normalized)) continue;
+    seen.add(normalized);
+    parts.push(trimmed);
+  }
+  return parts.join(" · ");
 }
 
 /** Sellable unit count across all in-stock sizes. */

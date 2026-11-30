@@ -18,6 +18,23 @@ type RawSiteSettingsRow = {
   updated_by?: unknown;
 };
 
+const SITE_SETTINGS_CACHE_TTL_MS = 60_000;
+let cachedSiteSettings: {
+  url: string;
+  config: SiteSettingsConfig;
+  expiresAt: number;
+} | null = null;
+
+function isCacheableSupabaseUrl(rawUrl: string | undefined): rawUrl is string {
+  if (!rawUrl) return false;
+  const lower = rawUrl.toLowerCase();
+  return (
+    !lower.includes("mock.") &&
+    !lower.includes("example.") &&
+    !lower.includes(".test")
+  );
+}
+
 /**
  * Fetches live storefront CMS settings from `public.site_settings` (`id = 'default'`).
  * Gracefully falls back to `DEFAULT_SITE_SETTINGS` whenever Supabase is
@@ -29,17 +46,36 @@ export async function fetchSiteSettings(): Promise<SiteSettingsConfig> {
     return DEFAULT_SITE_SETTINGS;
   }
 
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const canCache = isCacheableSupabaseUrl(supabaseUrl);
+  if (
+    canCache &&
+    cachedSiteSettings &&
+    cachedSiteSettings.url === supabaseUrl &&
+    Date.now() < cachedSiteSettings.expiresAt
+  ) {
+    return cachedSiteSettings.config;
+  }
+
   try {
     const res = await supabaseRestRequest<RawSiteSettingsRow[]>(
       "site_settings?id=eq.default&select=id,config,updated_at,updated_by&limit=1",
-      { quietMissingTable: true },
+      { quietMissingTable: true, revalidateSeconds: 300 },
     );
 
     if (res.error || !Array.isArray(res.data) || res.data.length === 0) {
       return DEFAULT_SITE_SETTINGS;
     }
 
-    return mergeSiteSettingsConfig(res.data[0].config);
+    const merged = mergeSiteSettingsConfig(res.data[0].config);
+    if (canCache) {
+      cachedSiteSettings = {
+        url: supabaseUrl,
+        config: merged,
+        expiresAt: Date.now() + SITE_SETTINGS_CACHE_TTL_MS,
+      };
+    }
+    return merged;
   } catch {
     return DEFAULT_SITE_SETTINGS;
   }
@@ -96,5 +132,6 @@ export async function saveSiteSettings(
     return { ok: false, error: "ADMIN_DB_UNAVAILABLE", status: 502 };
   }
 
+  cachedSiteSettings = null;
   return { ok: true, config: sanitized };
 }

@@ -14,7 +14,7 @@ import {
   validateCouponForOrder,
 } from "@/lib/coupons-service";
 import { markIncompleteOrderRecovered } from "@/lib/incomplete-orders-service";
-import { computeCartPromotions } from "@/lib/promotions";
+import { computeCartPricing } from "@/lib/cart-pricing";
 import { mergeSiteSettingsConfig } from "@/lib/site-settings-defaults";
 import {
   getDeliveryChargeBDT,
@@ -254,6 +254,7 @@ type SupabaseProductRow = {
   club: string;
   season: string;
   price_bdt: number;
+  image_url?: string | null;
   is_active: boolean;
 };
 
@@ -570,12 +571,14 @@ export async function validateCartOnServer(input: {
   const productIds = Array.from(new Set(liveLines.map((line) => line.productId)));
   const idFilter = `in.(${productIds.map((id) => `"${id}"`).join(",")})`;
 
-  const prodRes = await supabaseRestRequest<SupabaseProductRow[]>(
-    `products?id=${idFilter}&is_active=eq.true&select=id,slug,name,club,season,price_bdt,is_active`,
-  );
-  const varRes = await supabaseRestRequest<SupabaseVariantRow[]>(
-    `product_variants?product_id=${idFilter}&select=id,product_id,size,stock_quantity,is_available`,
-  );
+  const [prodRes, varRes] = await Promise.all([
+    supabaseRestRequest<SupabaseProductRow[]>(
+      `products?id=${idFilter}&is_active=eq.true&select=id,slug,name,club,season,price_bdt,image_url,is_active`,
+    ),
+    supabaseRestRequest<SupabaseVariantRow[]>(
+      `product_variants?product_id=${idFilter}&select=id,product_id,size,stock_quantity,is_available`,
+    ),
+  ]);
 
   if (prodRes.error || varRes.error || !prodRes.data || !varRes.data) {
     logSupabaseDiagnostic("cart-validate", {
@@ -760,6 +763,7 @@ export async function validateCartOnServer(input: {
       isConceptual: false,
       available: true,
       stockStatus: "ok",
+      imageUrl: typeof dbProd.image_url === "string" && dbProd.image_url.trim().length > 0 ? dbProd.image_url.trim() : null,
       message: "Verified against the live Jersey Valley catalogue.",
     });
   }
@@ -1261,11 +1265,8 @@ export async function processOrderSubmission(
       });
     }
 
-    // Authoritative server-side bundle & free-delivery calculation (active when live site_settings exists)
-    const totalItemCount = preparedLines.reduce(
-      (acc, p) => acc + p.lineReceipt.quantity,
-      0,
-    );
+    // Authoritative server-side bundle & free-delivery calculation via shared computeCartPricing
+    // (active when live site_settings exists)
     let bundleDiscountBDT = 0;
     let effectiveDeliveryChargeBDT = deliveryChargeBDT;
 
@@ -1282,18 +1283,22 @@ export async function processOrderSubmission(
       const mergedSettings = mergeSiteSettingsConfig(
         liveSettingsRes.data[0]?.config,
       );
-      const promoCalc = computeCartPromotions({
-        itemCount: totalItemCount,
-        subtotalBDT: liveSubtotalBDT,
-        baseDeliveryChargeBDT: deliveryChargeBDT,
-        config: {
+      const serverPricing = computeCartPricing({
+        items: preparedLines.map(({ lineReceipt }) => ({
+          quantity: lineReceipt.quantity,
+          unitPriceBDT: lineReceipt.unitPriceBDT,
+          isConceptual: false,
+        })),
+        deliveryZone: sanitizedCustomer.deliveryZone,
+        subtotalOverrideBdt: liveSubtotalBDT,
+        promotionsConfig: {
           freeDeliveryMinQty: mergedSettings.operations.freeDeliveryMinQty,
           bundle2DiscountBdt: mergedSettings.operations.bundle2DiscountBdt,
           bundle3DiscountBdt: mergedSettings.operations.bundle3DiscountBdt,
         },
       });
-      bundleDiscountBDT = promoCalc.bundleDiscountBDT;
-      effectiveDeliveryChargeBDT = promoCalc.effectiveDeliveryChargeBDT;
+      bundleDiscountBDT = serverPricing.bundleDiscountBdt;
+      effectiveDeliveryChargeBDT = serverPricing.deliveryFeeBdt;
     }
 
     // Authoritative server-side coupon validation (never trust client discounts)

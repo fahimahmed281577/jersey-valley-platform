@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { PRODUCT_SIZES, type ProductSize } from "@/lib/brand";
 import {
   SUPABASE_ERROR_NOT_CONFIGURED,
@@ -253,25 +254,57 @@ async function loadVariants(
   const list = productIds.map((id) => `"${id.replace(/"/g, "")}"`).join(",");
   const response = await supabaseRestRequest<VariantRow[]>(
     `product_variants?select=${VARIANT_COLUMNS}&product_id=in.(${list})`,
+    { revalidateSeconds: 300 },
   );
   if (response.error) return { ok: false, error: toCatalogueError(response.error) };
   if (!Array.isArray(response.data)) return { ok: true, rows: [] };
   return { ok: true, rows: response.data };
 }
 
+const CATALOGUE_CACHE_TTL_MS = 60_000;
+let cachedCatalogue: {
+  url: string;
+  products: CatalogueProduct[];
+  expiresAt: number;
+} | null = null;
+
+function isCacheableCatalogueUrl(rawUrl: string | undefined): rawUrl is string {
+  if (!rawUrl) return false;
+  const lower = rawUrl.toLowerCase();
+  return (
+    !lower.includes("mock.") &&
+    !lower.includes("example.") &&
+    !lower.includes(".test")
+  );
+}
+
 /**
  * Loads every active product with its variants.
  * Empty catalogue and transport failure are deliberately different outcomes.
+ * Uses React `cache()` + short-lived in-memory TTL cache to eliminate
+ * multi-second navigation stalls.
  */
-export async function fetchCatalogue(): Promise<CatalogueResult> {
+export const fetchCatalogue = cache(async function fetchCatalogueImpl(): Promise<CatalogueResult> {
   if (isLocalDemoCatalogueEnabled()) {
     return { ok: true, products: [...LOCAL_DEMO_CATALOGUE_PRODUCTS] };
+  }
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const canCache = isCacheableCatalogueUrl(supabaseUrl);
+  if (
+    canCache &&
+    cachedCatalogue &&
+    cachedCatalogue.url === supabaseUrl &&
+    Date.now() < cachedCatalogue.expiresAt
+  ) {
+    return { ok: true, products: cachedCatalogue.products };
   }
 
   const response = await supabaseRestRequest<ProductRow[]>(
     `products?${buildProductFilter([
       "order=is_featured.desc,is_new_arrival.desc,created_at.desc",
     ])}`,
+    { revalidateSeconds: 300 },
   );
 
   if (response.error) return { ok: false, error: toCatalogueError(response.error) };
@@ -283,11 +316,21 @@ export async function fetchCatalogue(): Promise<CatalogueResult> {
   );
   if (!variants.ok) return { ok: false, error: variants.error };
 
-  return { ok: true, products: mapCatalogueRows(rows, variants.rows) };
-}
+  const mapped = mapCatalogueRows(rows, variants.rows);
+
+  if (canCache) {
+    cachedCatalogue = {
+      url: supabaseUrl,
+      products: mapped,
+      expiresAt: Date.now() + CATALOGUE_CACHE_TTL_MS,
+    };
+  }
+
+  return { ok: true, products: mapped };
+});
 
 /** Loads a single active product by slug (null when unknown or inactive). */
-export async function fetchCatalogueProductBySlug(
+export const fetchCatalogueProductBySlug = cache(async function fetchCatalogueProductBySlugImpl(
   slug: string,
 ): Promise<CatalogueProductResult> {
   const candidate = slug.trim().toLowerCase();
@@ -300,11 +343,23 @@ export async function fetchCatalogueProductBySlug(
     return { ok: true, product: findLocalDemoProductByIdOrSlug(candidate) };
   }
 
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  if (
+    isCacheableCatalogueUrl(supabaseUrl) &&
+    cachedCatalogue &&
+    cachedCatalogue.url === supabaseUrl &&
+    Date.now() < cachedCatalogue.expiresAt
+  ) {
+    const hit = cachedCatalogue.products.find((p) => p.slug === candidate) ?? null;
+    if (hit) return { ok: true, product: hit };
+  }
+
   const response = await supabaseRestRequest<ProductRow[]>(
     `products?${buildProductFilter([
       `slug=eq.${encodeURIComponent(candidate)}`,
       "limit=1",
     ])}`,
+    { revalidateSeconds: 300 },
   );
 
   if (response.error) return { ok: false, error: toCatalogueError(response.error) };
@@ -317,7 +372,7 @@ export async function fetchCatalogueProductBySlug(
   if (!variants.ok) return { ok: false, error: variants.error };
 
   return { ok: true, product: mapProductRow(row, variants.rows) };
-}
+});
 
 /** Related products from the same category, excluding the current one. */
 export async function fetchRelatedCatalogueProducts(

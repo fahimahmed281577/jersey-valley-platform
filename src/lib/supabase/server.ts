@@ -156,9 +156,12 @@ function extractPostgrestMessage(body: unknown): string {
 }
 export async function supabaseRestRequest<T>(
   pathAndQuery: string,
-  init: RequestInit & { quietMissingTable?: boolean } = {},
+  init: RequestInit & {
+    quietMissingTable?: boolean;
+    revalidateSeconds?: number;
+  } = {},
 ): Promise<SupabaseRestResult<T>> {
-  const { quietMissingTable, ...fetchInit } = init;
+  const { quietMissingTable, revalidateSeconds, ...fetchInit } = init;
   const config = getSupabaseServerConfig();
   if (!config) {
     return {
@@ -178,13 +181,21 @@ export async function supabaseRestRequest<T>(
   if (!headers.has("Prefer")) {
     headers.set("Prefer", "return=representation");
   }
+  const isReadRequest =
+    !fetchInit.method || fetchInit.method.toUpperCase() === "GET";
+  const useRevalidate =
+    isReadRequest &&
+    typeof revalidateSeconds === "number" &&
+    revalidateSeconds > 0;
   let response: Response;
   let text: string;
   try {
     response = await fetch(endpoint, {
       ...fetchInit,
       headers,
-      cache: "no-store",
+      ...(useRevalidate
+        ? { next: { revalidate: revalidateSeconds } }
+        : { cache: "no-store" }),
     });
     text = await response.text();
   } catch (err) {

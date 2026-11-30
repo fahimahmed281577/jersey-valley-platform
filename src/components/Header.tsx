@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   motion,
   useMotionValueEvent,
@@ -325,15 +325,21 @@ function MobileNavLinksWithSearch({
 
 export function Header() {
   const pathname = usePathname() ?? "/";
+  const router = useRouter();
   const siteSettings = useSiteSettings();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [showSearchInput, setShowSearchInput] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [headerQuery, setHeaderQuery] = useState("");
+  const [highlightedSlug, setHighlightedSlug] = useState<string | null>(null);
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
+  const [resultCount, setResultCount] = useState(0);
   const [scrolled, setScrolled] = useState(false);
   const { itemCount, isHydrated, openDrawer } = useCart();
   const displayCount = isHydrated ? itemCount : 0;
   const { scrollY } = useScroll();
   const searchAnchorRef = useRef<HTMLDivElement>(null);
+  const desktopInputRef = useRef<HTMLInputElement>(null);
 
   // Track cart-count increases so the badge pops only when items are ADDED.
   const prevCountRef = useRef(displayCount);
@@ -348,6 +354,48 @@ export function Header() {
   });
 
   const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const closeDropdown = useCallback(() => {
+    setDropdownOpen(false);
+    setHighlightedIndex(-1);
+    setHighlightedSlug(null);
+  }, []);
+
+  // Global Cmd/Ctrl + K shortcut: focus desktop search input or open mobile overlay.
+  useEffect(() => {
+    const onGlobalKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        if (window.innerWidth >= 1024 && desktopInputRef.current) {
+          desktopInputRef.current.focus();
+          setDropdownOpen(true);
+        } else {
+          setSearchOpen((prev) => !prev);
+        }
+      }
+    };
+    document.addEventListener("keydown", onGlobalKeyDown);
+    return () => document.removeEventListener("keydown", onGlobalKeyDown);
+  }, []);
+
+  const handleDesktopSearchSubmit = useCallback(
+    (event: React.FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      if (highlightedIndex >= 0 && highlightedSlug) {
+        closeDropdown();
+        router.push(`/products/${highlightedSlug}`);
+        return;
+      }
+      const trimmed = headerQuery.trim();
+      closeDropdown();
+      desktopInputRef.current?.blur();
+      if (trimmed.length > 0) {
+        router.push(`/shop?q=${encodeURIComponent(trimmed)}`);
+      } else {
+        router.push("/shop");
+      }
+    },
+    [highlightedIndex, highlightedSlug, headerQuery, closeDropdown, router],
+  );
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -420,47 +468,99 @@ export function Header() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
-          {/* Search: inline input + live dropdown on desktop, instant overlay
-              (also via Cmd/Ctrl + K) on mobile. */}
-          <div ref={searchAnchorRef} className="relative shrink-0">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] text-white/85 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.11] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan lg:h-9 lg:w-56 lg:gap-2.5 lg:px-3.5 lg:py-1.5">
-              <SearchIcon className="h-4 w-4 shrink-0 text-white/80" />
-              {showSearchInput ? (
-                <input
-                  type="text"
-                  placeholder="Search…"
-                  autoComplete="off"
-                  spellCheck={false}
-                  className="h-9 w-full bg-transparent text-sm font-medium text-white placeholder:text-white/40 focus:outline-none"
-                />
-              ) : (
-                <span className="hidden text-[12px] font-medium text-white/60 lg:inline">
-                  Search...
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={() => setShowSearchInput((prev) => !prev)}
-                aria-label={showSearchInput ? "Cancel search" : "Search jerseys"}
-                aria-haspopup="dialog"
-                aria-expanded={searchOpen}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/85 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.11] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan lg:hidden"
-              >
-                {showSearchInput ? (
-                  <CloseIcon className="h-4 w-4" />
-                ) : (
-                  <SearchIcon className="h-4 w-4" />
-                )}
-              </button>
-            </div>
-            {showSearchInput && (
-              <LiveSearchDropdown
-                open={showSearchInput}
-                onClose={() => setShowSearchInput(false)}
-                anchorRef={searchAnchorRef}
+          {/* Desktop inline search input + live dropdown */}
+          <div ref={searchAnchorRef} className="relative hidden shrink-0 lg:block">
+            <form
+              role="search"
+              onSubmit={handleDesktopSearchSubmit}
+              className="flex h-9 w-56 items-center gap-2 rounded-full border border-white/15 bg-white/[0.07] px-3 text-white transition-all duration-200 focus-within:w-64 focus-within:border-cyan/60 focus-within:bg-white/[0.12] focus-within:ring-2 focus-within:ring-cyan/30 hover:border-white/25"
+            >
+              <SearchIcon className="h-4 w-4 shrink-0 text-white/75" />
+              <input
+                ref={desktopInputRef}
+                type="text"
+                role="combobox"
+                aria-label="Search jerseys"
+                aria-expanded={dropdownOpen}
+                aria-controls="live-search-results-list"
+                aria-autocomplete="list"
+                value={headerQuery}
+                onFocus={() => setDropdownOpen(true)}
+                onChange={(event) => {
+                  setHeaderQuery(event.target.value);
+                  setHighlightedIndex(-1);
+                  setHighlightedSlug(null);
+                  setDropdownOpen(true);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") {
+                    event.preventDefault();
+                    closeDropdown();
+                    desktopInputRef.current?.blur();
+                  } else if (event.key === "ArrowDown") {
+                    event.preventDefault();
+                    setDropdownOpen(true);
+                    if (resultCount > 0) {
+                      setHighlightedIndex((prev) =>
+                        prev < resultCount - 1 ? prev + 1 : 0,
+                      );
+                    }
+                  } else if (event.key === "ArrowUp") {
+                    event.preventDefault();
+                    if (resultCount > 0) {
+                      setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : -1));
+                    }
+                  }
+                }}
+                placeholder="Search jerseys..."
+                autoComplete="off"
+                spellCheck={false}
+                className="h-full min-w-0 flex-1 bg-transparent text-[13px] font-medium text-white placeholder:text-white/55 focus:outline-none"
               />
-            )}
+              {headerQuery.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHeaderQuery("");
+                    setHighlightedIndex(-1);
+                    setHighlightedSlug(null);
+                    desktopInputRef.current?.focus();
+                  }}
+                  aria-label="Clear search query"
+                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-white/70 hover:bg-white/15 hover:text-white"
+                >
+                  <CloseIcon className="h-3.5 w-3.5" />
+                </button>
+              ) : null}
+            </form>
+
+            {dropdownOpen ? (
+              <LiveSearchDropdown
+                open={dropdownOpen}
+                query={headerQuery}
+                onClose={closeDropdown}
+                anchorRef={searchAnchorRef}
+                activeIndex={highlightedIndex}
+                onActiveIndexChange={setHighlightedIndex}
+                onHighlightMetaChange={(count, slug) => {
+                  setResultCount(count);
+                  setHighlightedSlug(slug);
+                }}
+              />
+            ) : null}
           </div>
+
+          {/* Mobile Search trigger -> opens interactive SearchOverlay */}
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            aria-label="Search jerseys"
+            aria-haspopup="dialog"
+            aria-expanded={searchOpen}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/85 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.11] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan lg:hidden"
+          >
+            <SearchIcon className="h-4 w-4" />
+          </button>
 
           <button
             type="button"

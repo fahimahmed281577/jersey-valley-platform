@@ -236,6 +236,7 @@ export function upsertCartItem(
         ? {
             ...item,
             quantity: Math.min(item.quantity + addQty, MAX_QTY_PER_LINE),
+            imageUrl: item.imageUrl ?? product.imageUrl ?? null,
           }
         : item,
     );

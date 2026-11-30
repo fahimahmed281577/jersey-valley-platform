@@ -276,7 +276,7 @@ export function CheckoutPaymentSection({
                     const summaryText = [
                       "Jersey Valley — Cash on Delivery Summary",
                       `Items: ${itemCount} ${itemCount === 1 ? "Jersey" : "Jerseys"}`,
-                      `Zone: ${getDeliveryZoneLabel(deliveryZone)} (${formatBDT(displayDeliveryChargeBDT)})`,
+                      `Zone: ${getDeliveryZoneLabel(deliveryZone)} (${displayDeliveryChargeBDT === 0 ? "FREE" : formatBDT(displayDeliveryChargeBDT)})`,
                       `Payable on Delivery: ${payableText}`,
                       "Payment Method: Cash on Delivery (COD)",
                     ].join("\n");

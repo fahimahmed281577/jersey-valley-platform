@@ -25,10 +25,8 @@ import {
   upsertCartItem,
   type CartProductRef,
 } from "@/lib/cart-storage";
-import {
-  computeCartPromotions,
-  DEFAULT_PROMOTIONS_CONFIG,
-} from "@/lib/promotions";
+import { calculateCartPricing } from "@/lib/cart-pricing";
+import { useSiteSettings } from "@/components/storefront/SiteSettingsProvider";
 import { MAX_QTY_PER_LINE } from "@/lib/validation";
 import type { CartItem, CustomPrintSpec, GuestCartEnvelope } from "@/types/cart";
 
@@ -77,6 +75,7 @@ export type CartContextValue = {
 const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const siteSettings = useSiteSettings();
   const [envelope, setEnvelope] = useState<GuestCartEnvelope>(() =>
     createFreshCartEnvelope("inside_sylhet"),
   );
@@ -298,32 +297,39 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const deliveryChargeBDT = getDeliveryChargeBDT(envelope.deliveryZone);
 
-  // Client-side bundle & free-delivery promotions mirroring server
-  // (computeCartPromotions is the shared source of truth).
-  const promotions = useMemo(() => {
-    if (subtotalBDT === null) {
-      return {
-        bundleDiscountBDT: 0,
-        freeDeliveryUnlocked: false,
-        effectiveDeliveryChargeBDT: deliveryChargeBDT,
-      };
-    }
-    return computeCartPromotions({
+  // Single Source of Truth pricing shared identically across Cart Drawer, /cart, /checkout, and /api/orders.
+  const pricing = useMemo(
+    () =>
+      calculateCartPricing({
+        items: envelope.items,
+        itemCount,
+        subtotalBdt: subtotalBDT,
+        deliveryZone: envelope.deliveryZone,
+        baseDeliveryFeeBdt: deliveryChargeBDT,
+        isConceptualMode,
+        promotionsConfig: {
+          freeDeliveryMinQty: siteSettings.operations.freeDeliveryMinQty,
+          bundle2DiscountBdt: siteSettings.operations.bundle2DiscountBdt,
+          bundle3DiscountBdt: siteSettings.operations.bundle3DiscountBdt,
+        },
+      }),
+    [
+      envelope.items,
       itemCount,
       subtotalBDT,
-      baseDeliveryChargeBDT: deliveryChargeBDT,
-      config: DEFAULT_PROMOTIONS_CONFIG,
-    });
-  }, [subtotalBDT, itemCount, deliveryChargeBDT]);
+      envelope.deliveryZone,
+      deliveryChargeBDT,
+      isConceptualMode,
+      siteSettings.operations.freeDeliveryMinQty,
+      siteSettings.operations.bundle2DiscountBdt,
+      siteSettings.operations.bundle3DiscountBdt,
+    ],
+  );
 
-  const bundleDiscountBDT = promotions.bundleDiscountBDT;
-  const effectiveDeliveryChargeBDT = promotions.effectiveDeliveryChargeBDT;
-  const freeDeliveryUnlocked = promotions.freeDeliveryUnlocked;
-
-  const totalBDT = useMemo(() => {
-    if (subtotalBDT === null) return null;
-    return subtotalBDT - bundleDiscountBDT + effectiveDeliveryChargeBDT;
-  }, [subtotalBDT, bundleDiscountBDT, effectiveDeliveryChargeBDT]);
+  const bundleDiscountBDT = pricing.bundleDiscountBdt;
+  const effectiveDeliveryChargeBDT = pricing.deliveryFeeBdt;
+  const freeDeliveryUnlocked = pricing.freeDeliveryUnlocked;
+  const totalBDT = pricing.totalBdt;
 
   const value = useMemo<CartContextValue>(
     () => ({

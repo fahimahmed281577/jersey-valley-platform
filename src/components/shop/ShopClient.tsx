@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { PRODUCT_SIZES, type ProductSize } from "@/lib/brand";
+import { STOREFRONT_PRODUCT_SIZES, type ProductSize } from "@/lib/brand";
 import type { JerseyCategorySlug } from "@/lib/concepts";
 import { cn } from "@/lib/cn";
 import {
@@ -40,7 +40,7 @@ const CATEGORY_TABS: readonly {
     id: "club",
     label: "Club Jerseys",
     description:
-      "Club football jerseys in sizes S–XXXL with optional custom name and number printing.",
+      "Club football jerseys in sizes S–XXL with optional custom name and number printing.",
   },
   {
     id: "national",
@@ -161,7 +161,6 @@ export function ShopClient({
   initialFilters?: ParsedShopFilters;
 }) {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const isCatalogueEmpty = products.length === 0;
 
   const resolvedInitial = useMemo(
@@ -197,6 +196,14 @@ export function ShopClient({
     }),
   );
 
+  const syncUrlImmediately = useCallback((nextUrl: string) => {
+    if (nextUrl === lastSyncedUrlRef.current) return;
+    lastSyncedUrlRef.current = nextUrl;
+    if (typeof window !== "undefined") {
+      window.history.replaceState(window.history.state, "", nextUrl);
+    }
+  }, []);
+
   // Sync incoming external URL changes (e.g. Header nav links or browser Back/Forward)
   useEffect(() => {
     const incoming = parseShopFilterParams(searchParams);
@@ -210,7 +217,7 @@ export function ShopClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParamsKey]);
 
-  // Push local filter changes back to URL cleanly without scroll jump
+  // Push local filter changes back to URL synchronously without RSC stall or scroll jump
   useEffect(() => {
     const nextUrl = buildShopFilterUrl({
       categories: selectedCategories,
@@ -218,10 +225,8 @@ export function ShopClient({
       sort: sortBy,
       q: searchQuery,
     });
-    if (nextUrl === lastSyncedUrlRef.current) return;
-    lastSyncedUrlRef.current = nextUrl;
-    router.replace(nextUrl, { scroll: false });
-  }, [selectedCategories, selectedSizes, sortBy, searchQuery, router]);
+    syncUrlImmediately(nextUrl);
+  }, [selectedCategories, selectedSizes, sortBy, searchQuery, syncUrlImmediately]);
 
   // Close mobile filter drawer on Escape
   useEffect(() => {
@@ -265,13 +270,20 @@ export function ShopClient({
   const activeTab: CategoryTab =
     selectedCategories.length === 1 ? selectedCategories[0] : "all";
 
-  const handleTabSelect = useCallback((tab: CategoryTab) => {
-    if (tab === "all") {
-      setSelectedCategories([]);
-    } else {
-      setSelectedCategories([tab]);
-    }
-  }, []);
+  const handleTabSelect = useCallback(
+    (tab: CategoryTab) => {
+      const nextCategories: JerseyCategorySlug[] = tab === "all" ? [] : [tab];
+      setSelectedCategories(nextCategories);
+      const nextUrl = buildShopFilterUrl({
+        categories: nextCategories,
+        sizes: selectedSizes,
+        sort: sortBy,
+        q: searchQuery,
+      });
+      syncUrlImmediately(nextUrl);
+    },
+    [selectedSizes, sortBy, searchQuery, syncUrlImmediately],
+  );
 
   const clearAllFilters = useCallback(() => {
     setSelectedCategories([]);
@@ -448,6 +460,7 @@ export function ShopClient({
 
     return chips;
   }, [
+    searchQuery,
     selectedCategories,
     selectedClubs,
     selectedCountries,
@@ -598,7 +611,7 @@ export function ShopClient({
             Jersey Size
           </legend>
           <div className="mt-3 grid grid-cols-3 gap-2">
-            {PRODUCT_SIZES.map((sz) => {
+            {STOREFRONT_PRODUCT_SIZES.map((sz) => {
               const checked = selectedSizes.includes(sz);
               const inputId = `${idPrefix}-size-${sz}`;
               return (
