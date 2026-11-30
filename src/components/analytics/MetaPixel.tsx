@@ -4,11 +4,7 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Script from "next/script";
 import { useSiteSettings } from "@/components/storefront/SiteSettingsProvider";
-import {
-  getMetaPixelId,
-  setRuntimeMetaPixelId,
-  trackPageView,
-} from "@/lib/analytics";
+import { resolveMetaPixelId, trackPageView } from "@/lib/analytics";
 
 /**
  * Loads Meta Pixel (`fbevents.js`) strictly when a numeric Pixel ID is
@@ -17,11 +13,9 @@ import {
  */
 export function MetaPixel() {
   const settings = useSiteSettings();
-  const cmsPixel = settings.operations.metaPixelId?.trim() ?? "";
-  if (cmsPixel) {
-    setRuntimeMetaPixelId(cmsPixel);
-  }
-  const pixelId = getMetaPixelId();
+  // Pure derivation (no module mutation during render): a valid CMS Pixel ID wins,
+  // otherwise `NEXT_PUBLIC_META_PIXEL_ID` is used, otherwise nothing loads.
+  const pixelId = resolveMetaPixelId(settings.operations.metaPixelId);
   const pathname = usePathname();
   const isFirstRender = useRef(true);
 

@@ -62,6 +62,20 @@ const nextServerShim = [
   "    return new Response(JSON.stringify(data), { status: init.status ?? 200, headers });",
   "  }",
   "}",
+  "// Mirrors Next.js `after()`: work runs post-response. QA suites can drain the",
+  "// scheduled tasks with: await Promise.all(globalThis.__JV_QA_AFTER_TASKS__ ?? [])",
+  "export function after(task) {",
+  "  globalThis.__JV_QA_AFTER_TASKS__ ??= [];",
+  "  const p = Promise.resolve()",
+  "    .then(() => task())",
+  "    .catch(() => {})",
+  "    .finally(() => {",
+  "      const q = globalThis.__JV_QA_AFTER_TASKS__;",
+  "      const i = q.indexOf(p);",
+  "      if (i !== -1) q.splice(i, 1);",
+  "    });",
+  "  globalThis.__JV_QA_AFTER_TASKS__.push(p);",
+  "}",
 ].join("\n");
 
 const nextHeadersShim = [

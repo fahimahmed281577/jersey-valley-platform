@@ -33,10 +33,23 @@ export function setRuntimeMetaPixelId(raw: string | null | undefined): void {
   runtimePixelIdOverride = PIXEL_ID_PATTERN.test(clean) ? clean : null;
 }
 
+/**
+ * Pure resolver: a valid CMS Pixel ID wins, otherwise fall back to the build-time
+ * `NEXT_PUBLIC_META_PIXEL_ID`. Passing an empty/invalid CMS ID correctly falls
+ * through to the env value instead of leaving a stale override in place.
+ */
+export function resolveMetaPixelId(
+  cmsPixelId?: string | null,
+): string | null {
+  const cms = (cmsPixelId ?? "").trim();
+  if (PIXEL_ID_PATTERN.test(cms)) return cms;
+  const envId = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() ?? "";
+  return PIXEL_ID_PATTERN.test(envId) ? envId : null;
+}
+
 export function getMetaPixelId(): string | null {
   if (runtimePixelIdOverride) return runtimePixelIdOverride;
-  const raw = process.env.NEXT_PUBLIC_META_PIXEL_ID?.trim() ?? "";
-  return PIXEL_ID_PATTERN.test(raw) ? raw : null;
+  return resolveMetaPixelId(null);
 }
 
 export function isMetaPixelConfigured(): boolean {
