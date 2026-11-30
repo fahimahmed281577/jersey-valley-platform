@@ -770,12 +770,19 @@
     .jv-marquee__track {
       transform: none;
       min-width: 0;
-      white-space: normal;
+      white-space: nowrap;
       animation: none;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
     }
+    /* Static fallback: a single, horizontally scrollable row (no animation,
+       no duplicated second row). */
     .jv-marquee {
-      overflow: visible;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+    }
+    .jv-marquee::-webkit-scrollbar {
+      display: none;
     }
     /* The duplicated half exists only for the seamless loop — hide it entirely
        when the animation is disabled so no second row of text appears. */
