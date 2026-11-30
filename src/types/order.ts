@@ -72,6 +72,8 @@ export type OrderLineReceipt = {
   unitPriceBDT: number | null;
   lineSubtotalBDT: number | null;
   isConceptual: boolean;
+  /** Public catalogue image URL for the 1:1 receipt thumbnail (never customer data). */
+  imageUrl?: string | null;
   customPrint?: CustomPrintSpec;
   colourway: JerseyColourway;
 };

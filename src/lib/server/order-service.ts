@@ -1264,6 +1264,11 @@ export async function processOrderSubmission(
           unitPriceBDT: dbProd.price_bdt,
           lineSubtotalBDT: lineTotal,
           isConceptual: false,
+          // Public catalogue image for the confirmation receipt's 1:1 thumbnail.
+          imageUrl:
+            typeof dbProd.image_url === "string" && dbProd.image_url.trim().length > 0
+              ? dbProd.image_url.trim()
+              : null,
           customPrint: line.customPrint,
           colourway: ALL_CONCEPT_PRODUCTS[0].colourway,
         },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import { useCart } from "@/components/cart/CartProvider";
@@ -70,6 +70,29 @@ export function TrackOrderClient() {
   // but `orderPhone` is NEVER prefilled from URL query params or storage.
   const [orderNumber, setOrderNumber] = useState(initialOrderParam);
   const [orderPhone, setOrderPhone] = useState("");
+
+  /**
+   * Keep the Order ID field in sync with `?order=`.
+   * The initial state covers a cold load; this covers client-side navigations
+   * (e.g. "TRACK YOUR ORDER" on the receipt) and back/forward where the same
+   * component instance is reused. It never overwrites an ID the customer typed
+   * themselves — only an empty field or a value that came from a previous URL.
+   */
+  const appliedOrderParamRef = useRef(initialOrderParam.trim());
+  useEffect(() => {
+    const next = initialOrderParam.trim();
+    if (next.length === 0) return;
+    const previousParam = appliedOrderParamRef.current;
+    if (next === previousParam) return;
+    appliedOrderParamRef.current = next;
+    setOrderNumber((previous) => {
+      const currentValue = previous.trim().toUpperCase();
+      return currentValue.length === 0 ||
+        currentValue === previousParam.toUpperCase()
+        ? next
+        : previous;
+    });
+  }, [initialOrderParam]);
 
   const [orderError, setOrderError] = useState("");
   const [phoneError, setPhoneError] = useState("");

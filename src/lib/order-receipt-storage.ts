@@ -376,3 +376,12 @@ export function buildOrderTrackingHref(orderNumber: string): string {
   const clean = orderNumber.trim();
   return `/track-order?order=${encodeURIComponent(clean)}`;
 }
+
+/**
+ * Builds the post-checkout receipt link. The confirmed receipt itself is read
+ * from tab-scoped `sessionStorage`, so the URL carries only the Order ID.
+ */
+export function buildOrderConfirmationHref(orderNumber: string): string {
+  const clean = orderNumber.trim();
+  return `/order-confirmation?order=${encodeURIComponent(clean)}`;
+}

@@ -44,7 +44,7 @@ import {
 } from "@/lib/cart-validation-client";
 import {
   saveSubmittedOrderReceipt,
-  buildOrderTrackingHref,
+  buildOrderConfirmationHref,
 } from "@/lib/order-receipt-storage";
 import { imageBlurProps } from "@/lib/image-blur";
 
@@ -338,7 +338,9 @@ export function CheckoutClient() {
       });
 
       clearCart();
-      router.push(buildOrderTrackingHref(data.receipt.orderNumber));
+      // Confirmation receipt first, then the tracking lookup (never the other way round):
+      // a freshly placed order must never land on an empty /track-order form.
+      router.push(buildOrderConfirmationHref(data.receipt.orderNumber));
     } catch {
       setServerError(
         "A network error occurred while submitting your order. Please try again.",
@@ -1126,7 +1128,7 @@ export function CheckoutClient() {
                   ) : null}
                   <span>
                     {isSubmitting
-                      ? "PREPARING ORDER..."
+                      ? "PLACING ORDER..."
                       : isConceptualMode
                         ? "PREVIEW ORDER CONFIRMATION (DEMO MODE)"
                         : `PLACE ORDER (${formatPaymentMethodLabel(paymentMethod).toUpperCase()})`}
