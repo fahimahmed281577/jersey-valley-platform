@@ -13,6 +13,7 @@ import { SiteSettingsProvider } from "@/components/storefront/SiteSettingsProvid
 import { SpsLiveEditorOverlay } from "@/components/storefront/SpsLiveEditorOverlay";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import { MetaPixel } from "@/components/analytics/MetaPixel";
+import { WebVitalsMonitor } from "@/components/analytics/WebVitalsMonitor";
 import { WhatsAppFloat } from "@/components/support/WhatsAppFloat";
 import { hasAdminPermission } from "@/lib/admin-permissions";
 import {
@@ -145,6 +146,7 @@ export default async function RootLayout({
                 <WhatsAppFloat />
                 <SpsLiveEditorOverlay canEditCms={canEditCms} />
                 <MetaPixel />
+                <WebVitalsMonitor />
               </SmoothScrollProvider>
             </CartProvider>
           </MotionProvider>
