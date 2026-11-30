@@ -76,7 +76,7 @@ export function CatalogFallbackCard({ title, description }: CatalogFallbackCardP
         <ShirtOffIcon className="h-7 w-7" />
       </span>
 
-      <p className="mt-4 font-display text-2xl uppercase tracking-tight text-ink -skew-x-6">
+      <p className="mt-4 jv-heading-card text-xl text-ink">
         {title}
       </p>
       <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">

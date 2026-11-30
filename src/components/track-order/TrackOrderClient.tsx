@@ -224,7 +224,7 @@ export function TrackOrderClient() {
       {/* Dark Storm Green Editorial Header */}
       <section
         aria-labelledby="track-order-heading"
-        className="relative isolate overflow-hidden bg-ink-deep py-10 text-white sm:py-14"
+        className="relative isolate overflow-hidden bg-ink-deep pb-10 pt-24 text-white scroll-mt-24 sm:pb-14 sm:pt-28 sm:scroll-mt-28"
       >
         <div
           aria-hidden="true"
@@ -282,7 +282,7 @@ export function TrackOrderClient() {
             noValidate
             className="rounded-2xl border border-line/50 bg-bone/40 p-5 shadow-xs sm:p-6"
           >
-            <h2 className="font-display text-xl uppercase tracking-tight text-ink -skew-x-6">
+            <h2 className="jv-heading-card text-lg text-ink">
               ORDER VERIFICATION DETAILS
             </h2>
             <p className="mt-1 text-xs text-muted sm:text-sm">
@@ -437,7 +437,7 @@ export function TrackOrderClient() {
                     role="status"
                     className="mt-3 rounded-xl border border-danger/40 bg-danger/10 p-4 text-sm text-danger"
                   >
-                    <p className="font-display text-base uppercase tracking-tight -skew-x-6">
+                    <p className="jv-heading-card text-sm">
                       ORDER CANCELLED
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-ink">
@@ -500,7 +500,7 @@ export function TrackOrderClient() {
                               <div className="flex items-center justify-between gap-2">
                                 <span
                                   className={cn(
-                                    "font-display text-sm uppercase tracking-wide -skew-x-6",
+                                    "font-display text-sm uppercase tracking-wide",
                                     isCurrent ? "text-cyan" : "text-ink",
                                   )}
                                 >

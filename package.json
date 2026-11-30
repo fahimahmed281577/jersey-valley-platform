@@ -8,6 +8,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "generate:image-manifest": "node scripts/generate-local-images-manifest.mjs",
+    "generate:image-blur-manifest": "node scripts/generate-image-blur-manifest.mjs",
     "cf:build": "node scripts/generate-local-images-manifest.mjs && opennextjs-cloudflare build",
     "cf:build:webpack": "node scripts/generate-local-images-manifest.mjs && npx next build --webpack && opennextjs-cloudflare build --skipNextBuild",
     "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",

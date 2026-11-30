@@ -65,7 +65,7 @@ export function OrderConfirmationClient() {
       {/* Dark Storm Green Confirmation Header */}
       <section
         aria-labelledby="order-confirmation-heading"
-        className="relative isolate overflow-hidden bg-ink-deep py-10 text-white sm:py-14"
+        className="relative isolate overflow-hidden bg-ink-deep pb-10 pt-24 text-white scroll-mt-24 sm:pb-14 sm:pt-28 sm:scroll-mt-28"
       >
         <div
           aria-hidden="true"
@@ -104,7 +104,7 @@ export function OrderConfirmationClient() {
           <Skeleton className="h-96 w-full rounded-2xl" />
         ) : !receipt ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-line/50 bg-bone/35 px-6 py-16 text-center">
-            <h2 className="font-display text-3xl uppercase tracking-tight text-ink -skew-x-6">
+            <h2 className="jv-heading-editorial text-2xl sm:text-3xl text-ink">
               NO RECENT ORDER SUMMARY FOUND
             </h2>
             <p className="mt-2.5 max-w-md text-sm text-muted">
@@ -189,7 +189,7 @@ export function OrderConfirmationClient() {
             {/* Customer & Delivery Details */}
             <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
               <div className="rounded-2xl border border-line/50 bg-white p-5">
-                <h2 className="font-display text-lg uppercase tracking-tight text-ink -skew-x-6">
+                <h2 className="jv-heading-card text-base text-ink">
                   CUSTOMER & DELIVERY ADDRESS
                 </h2>
                 <dl className="mt-3 flex flex-col gap-2 text-sm">
@@ -238,7 +238,7 @@ export function OrderConfirmationClient() {
               </div>
 
               <div className="rounded-2xl border border-line/50 bg-white p-5">
-                <h2 className="font-display text-lg uppercase tracking-tight text-ink -skew-x-6">
+                <h2 className="jv-heading-card text-base text-ink">
                   PAYMENT & TOTALS BREAKDOWN
                 </h2>
                 <dl className="mt-3 flex flex-col gap-2.5 text-sm">
@@ -267,7 +267,7 @@ export function OrderConfirmationClient() {
                     </dd>
                   </div>
                   <div className="mt-2 flex items-baseline justify-between border-t border-line/40 pt-3">
-                    <dt className="font-display text-base uppercase text-ink -skew-x-6">
+                    <dt className="jv-heading-card text-sm text-ink">
                       Final Order Total
                     </dt>
                     <dd className="text-right font-sans text-lg font-extrabold tabular-nums text-ink">
@@ -282,7 +282,7 @@ export function OrderConfirmationClient() {
 
             {/* Itemized Jerseys & Selected Sizes */}
             <div className="mt-6 rounded-2xl border border-line/50 bg-white p-5 sm:p-6">
-              <h2 className="font-display text-xl uppercase tracking-tight text-ink -skew-x-6">
+              <h2 className="jv-heading-card text-lg text-ink">
                 ITEMIZED JERSEYS & SELECTED SIZES
               </h2>
 

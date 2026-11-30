@@ -9,6 +9,7 @@ import {
   DEFAULT_SITE_SETTINGS,
   type SiteSettingsConfig,
 } from "@/lib/site-settings-defaults";
+import { imageBlurProps } from "@/lib/image-blur";
 
 function ArrowRight({ className }: { className?: string }) {
   return (
@@ -156,7 +157,8 @@ export function RetroSpotlight({
                     alt="Heritage football jerseys hanging on a wooden rack alongside archival black-and-white match photographs and a vintage leather football"
                     fill
                     sizes="(max-width: 1024px) 92vw, 680px"
-                    className="object-cover object-center"
+                    className="jv-img-reveal object-cover object-center"
+                    {...imageBlurProps(retroImageSrc, "dark")}
                   />
                 </Parallax>
               </div>

@@ -8,6 +8,7 @@ import { JerseyMock } from "@/components/home/JerseyMock";
 import { NEUTRAL_CATALOGUE_COLOURWAY } from "@/types/catalogue";
 import { cn } from "@/lib/cn";
 import { JV_DURATION, JV_EASE } from "@/components/motion/motion-config";
+import { imageBlurProps } from "@/lib/image-blur";
 
 const CATALOGUE_ENDPOINT = "/api/catalogue";
 
@@ -219,7 +220,7 @@ export function LiveSearchDropdown({
           </div>
         ) : loadFailed ? (
           <div className="px-4 py-8 text-center">
-            <p className="font-display text-lg uppercase tracking-tight text-white -skew-x-6">
+            <p className="jv-heading-card text-base text-white">
               Search unavailable
             </p>
             <p className="mt-1.5 text-xs text-white/70">
@@ -228,7 +229,7 @@ export function LiveSearchDropdown({
           </div>
         ) : results.length === 0 ? (
           <div className="px-4 py-8 text-center">
-            <p className="font-display text-lg uppercase tracking-tight text-white -skew-x-6">
+            <p className="jv-heading-card text-base text-white">
               {normalizedQuery ? "No jerseys found" : "No jerseys in this collection"}
             </p>
             <p className="mt-1.5 text-xs text-white/70">
@@ -267,6 +268,7 @@ export function LiveSearchDropdown({
                         fill
                         sizes="40px"
                         className="object-contain p-0.5"
+                        {...imageBlurProps(product.imageUrl, "dark")}
                       />
                     ) : (
                       <JerseyMock

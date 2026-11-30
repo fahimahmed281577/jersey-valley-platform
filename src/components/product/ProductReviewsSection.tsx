@@ -117,7 +117,7 @@ export function ProductReviewsSection({
             </p>
             <h2
               id="customer-reviews-heading"
-              className="mt-1 font-display text-3xl uppercase tracking-tight text-ink -skew-x-6 sm:text-4xl"
+              className="mt-1 jv-heading-editorial text-2xl sm:text-3xl text-ink sm:text-4xl"
             >
               CUSTOMER REVIEWS
             </h2>
@@ -144,7 +144,7 @@ export function ProductReviewsSection({
           <div className="space-y-4 lg:col-span-7">
             {initialReviews.length === 0 ? (
               <div className="rounded-2xl border border-line/45 bg-white p-6 text-center sm:p-8">
-                <p className="font-display text-xl uppercase text-ink">
+                <p className="jv-heading-editorial text-lg text-ink">
                   Be the first to review {productName}
                 </p>
                 <p className="mt-1.5 text-sm text-muted">
@@ -199,7 +199,7 @@ export function ProductReviewsSection({
             onSubmit={handleSubmit}
             className="h-fit rounded-2xl border border-line/50 bg-white p-5 shadow-xs sm:p-6 lg:col-span-5"
           >
-            <h3 className="font-display text-xl uppercase tracking-tight text-ink -skew-x-6">
+            <h3 className="jv-heading-card text-lg text-ink">
               WRITE A REVIEW
             </h3>
             <p className="mt-1 text-xs text-muted">

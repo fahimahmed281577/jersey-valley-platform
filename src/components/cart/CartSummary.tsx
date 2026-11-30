@@ -41,7 +41,7 @@ export function CartSummary({
   return (
     <div className="rounded-2xl border border-line/50 bg-bone/45 p-5 shadow-xs">
       <div className="flex items-center justify-between border-b border-line/40 pb-3.5">
-        <h2 className="font-display text-xl uppercase tracking-tight text-ink -skew-x-6">
+        <h2 className="jv-heading-card text-lg text-ink">
           ORDER SUMMARY
         </h2>
         <span
@@ -135,7 +135,7 @@ export function CartSummary({
         </div>
 
         <div className="mt-2 flex items-baseline justify-between border-t border-line/40 pt-3">
-          <dt className="font-display text-lg uppercase tracking-tight text-ink -skew-x-6">
+          <dt className="jv-heading-card text-base text-ink">
             Estimated Total
           </dt>
           <dd

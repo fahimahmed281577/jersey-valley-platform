@@ -11,6 +11,7 @@ import { NEUTRAL_CATALOGUE_COLOURWAY } from "@/types/catalogue";
 import { acquireScrollLock, releaseScrollLock } from "@/lib/scroll-lock";
 import { cn } from "@/lib/cn";
 import { JV_DURATION, JV_EASE } from "@/components/motion/motion-config";
+import { imageBlurProps } from "@/lib/image-blur";
 
 const SEARCH_DEBOUNCE_MS = 250;
 const CATALOGUE_ENDPOINT = "/api/catalogue";
@@ -388,7 +389,7 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
                 </div>
               ) : loadFailed ? (
                 <div className="px-5 py-10 text-center">
-                  <p className="font-display text-xl uppercase tracking-tight text-white -skew-x-6">
+                  <p className="jv-heading-card text-lg text-white">
                     Search unavailable
                   </p>
                   <p className="mt-2 text-sm text-white/70">
@@ -397,7 +398,7 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
                 </div>
               ) : results.length === 0 ? (
                 <div className="px-5 py-10 text-center">
-                  <p className="font-display text-xl uppercase tracking-tight text-white -skew-x-6">
+                  <p className="jv-heading-card text-lg text-white">
                     {query ? "No jerseys found" : "No jerseys in this collection yet"}
                   </p>
                   <p className="mt-2 text-sm text-white/70">
@@ -448,6 +449,7 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
                               fill
                               sizes="48px"
                               className="object-contain p-1"
+                              {...imageBlurProps(product.imageUrl, "dark")}
                             />
                           ) : (
                             <JerseyMock

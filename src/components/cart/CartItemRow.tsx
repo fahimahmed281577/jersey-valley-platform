@@ -8,6 +8,7 @@ import { MAX_QTY_PER_LINE } from "@/lib/validation";
 import { cn } from "@/lib/cn";
 import { JerseyMock } from "@/components/home/JerseyMock";
 import type { CartItem } from "@/types/cart";
+import { imageBlurProps } from "@/lib/image-blur";
 
 function TrashIcon({ className }: { className?: string }) {
   return (
@@ -122,7 +123,8 @@ export function CartItemRow({
             alt={`${item.name} ${item.size}`}
             fill
             sizes="(max-width: 768px) 200px, 300px"
-            className="object-contain drop-shadow-[0_8px_14px_rgba(0,0,0,0.5)]"
+            className="jv-img-reveal object-contain drop-shadow-[0_8px_14px_rgba(0,0,0,0.5)]"
+            {...imageBlurProps(item.imageUrl, "dark")}
           />
         ) : (
           <JerseyMock

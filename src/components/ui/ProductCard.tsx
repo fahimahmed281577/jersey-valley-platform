@@ -5,6 +5,7 @@ import type { ProductSize } from "@/lib/brand";
 import { formatBDT } from "@/lib/money";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
+import { imageBlurProps } from "@/lib/image-blur";
 
 export type ProductCardProps = {
   name: string;
@@ -41,6 +42,7 @@ export function ProductCard({
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
             className="jv-card__media object-cover"
+            {...imageBlurProps(imageSrc, "light")}
           />
         ) : (
           <div className="absolute inset-0" aria-hidden="true" />

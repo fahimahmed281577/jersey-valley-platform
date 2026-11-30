@@ -13,6 +13,7 @@ import {
   DEFAULT_SITE_SETTINGS,
   type SiteSettingsConfig,
 } from "@/lib/site-settings-defaults";
+import { imageBlurProps } from "@/lib/image-blur";
 
 function ArrowRight({ className }: { className?: string }) {
   return (
@@ -103,6 +104,7 @@ export function Hero({
               quality={90}
               sizes="64vw"
               className="object-cover object-[center_top]"
+              {...imageBlurProps(heroImageSrc, "dark")}
             />
           </TiltCard>
         </ImageSettle>

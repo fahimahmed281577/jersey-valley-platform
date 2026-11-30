@@ -24,6 +24,7 @@ import { Reveal } from "@/components/motion/Reveal";
 import { JerseyBackPreview } from "@/components/product/JerseyBackPreview";
 import { SizeGuideModal } from "@/components/product/SizeGuideModal";
 import { JV_FLAGSHIP_EASE, JV_FLAGSHIP_SPRING, JV_PILL_SPRING } from "@/lib/motion";
+import { imageBlurProps } from "@/lib/image-blur";
 
 type GalleryView = "front" | "back";
 
@@ -443,7 +444,8 @@ export function ProductDetailsClient({
                           fill
                           priority
                           sizes="(max-width: 1024px) 100vw, 45vw"
-                          className="object-contain drop-shadow-[0_22px_36px_rgba(0,0,0,0.6)]"
+                          className="jv-img-reveal object-contain drop-shadow-[0_22px_36px_rgba(0,0,0,0.6)]"
+                          {...imageBlurProps(product.imageUrl, "dark")}
                         />
                       </div>
                     ) : (
@@ -698,7 +700,7 @@ export function ProductDetailsClient({
               <div className="mt-6 rounded-2xl border border-line/50 bg-bone/40 p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="font-display text-lg uppercase tracking-tight text-ink -skew-x-6">
+                    <h2 className="jv-heading-card text-base text-ink">
                       CUSTOM NAME &amp; NUMBER (LIVE PREVIEW)
                     </h2>
                     <p className="mt-0.5 text-xs text-muted">
@@ -992,6 +994,7 @@ export function ProductDetailsClient({
                 fill
                 sizes="40px"
                 className="object-contain p-1"
+                {...imageBlurProps(product.imageUrl, "dark")}
               />
             ) : (
               <JerseyMock

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { cn } from "@/lib/cn";
 import type { DemoCatalogueProduct } from "@/lib/demo-catalogue";
+import { imageBlurProps } from "@/lib/image-blur";
 
 export type DemoProductTileProps = {
   product: DemoCatalogueProduct;
@@ -42,7 +43,8 @@ export function DemoProductTile({
                   ? "(max-width: 640px) 50vw, (max-width: 1280px) 33vw, 25vw"
                   : "(max-width: 1024px) 50vw, 25vw"
               }
-              className="object-contain"
+              className="jv-img-reveal object-contain"
+              {...imageBlurProps(product.imageSrc, "dark")}
             />
           </div>
         </div>

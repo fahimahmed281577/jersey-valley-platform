@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { imageBlurProps } from "@/lib/image-blur";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/home/SectionHeading";
 import { StaggerGroup, StaggerItem } from "@/components/motion/StaggerGroup";
@@ -105,7 +106,7 @@ export function WhySection() {
     <section
       id="why-jersey-valley"
       aria-labelledby="why-heading"
-      className="scroll-mt-20 relative isolate overflow-hidden border-t border-line/30 bg-white pt-14 pb-8 sm:pt-20 sm:pb-10 lg:pt-24 lg:pb-12 content-visibility-auto"
+      className="scroll-mt-20 relative isolate overflow-hidden border-t border-line/30 bg-white pt-12 pb-8 sm:pt-16 sm:pb-10 lg:pt-18 lg:pb-12 content-visibility-auto"
     >
       {/* Subtle top-right cyan accent wash */}
       <div
@@ -117,6 +118,7 @@ export function WhySection() {
         <SectionHeading
           headingId="why-heading"
           align="center"
+          scale="secondary"
           eyebrow="WHY JERSEY VALLEY?"
           title="MORE THAN A"
           accentTitle="JERSEY SHOP"
@@ -137,7 +139,8 @@ export function WhySection() {
                       loading="eager"
                       decoding="async"
                       sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 280px"
-                      className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
+                      className="jv-img-reveal object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
+                      {...imageBlurProps(feature.imageSrc, "light")}
                     />
                   </div>
 
@@ -146,7 +149,7 @@ export function WhySection() {
                     <div>
                       <div className="flex items-start gap-3">
                         <FeatureIcon kind={feature.id} />
-                        <h3 className="font-display text-xl uppercase leading-[1.02] tracking-tight text-ink -skew-x-6">
+                        <h3 className="jv-heading-card text-lg text-ink sm:text-xl">
                           {feature.title}
                         </h3>
                       </div>

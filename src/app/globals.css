@@ -134,6 +134,49 @@
   contain-intrinsic-size: 0 500px;
 }
 
+/* ==========================================================================
+   EDITORIAL TYPE HIERARCHY
+   --------------------------------------------------------------------------
+   Two deliberate display voices — never the same one everywhere:
+
+   1. BANNER (skewed, athletic)  → hero + major editorial banners only.
+      Authored inline with `-skew-x-6` on a handful of page/banner headings.
+   2. EDITORIAL (upright)        → every secondary title: section headings,
+      card titles, modal/drawer headers, form groups and stat labels.
+
+   Upright roles live here so no component can drift back into skewing
+   everything top-to-bottom.
+   ========================================================================== */
+@layer utilities {
+  /* Secondary section heading: display face, upright, tighter tracking. */
+  .jv-heading-editorial {
+    font-family: var(--font-display);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.005em;
+    line-height: 1.02;
+  }
+
+  /* Card / panel / modal title: upright display, comfortable leading. */
+  .jv-heading-card {
+    font-family: var(--font-display);
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    line-height: 1.14;
+  }
+
+  /* Small upright micro-label used above titles and inside panels. */
+  .jv-eyebrow {
+    font-family: var(--font-sans);
+    font-size: var(--text-2xs);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+    line-height: 1.4;
+  }
+}
+
 @layer utilities {
   /* Progressive-enhancement reveal: visible by default so SSR / no-JS /
      unsupported IntersectionObserver never hide content. JS arms off-screen
@@ -408,17 +451,29 @@
      MOTION SYSTEM UTILITIES (framer-motion layer — see components/motion)
      ========================================================================== */
 
-  /* Pulsing shimmer sweep for catalogue-loading skeletons. */
+  /* ==========================================================================
+     REFINED LOADING SURFACES
+     --------------------------------------------------------------------------
+     Editorial loading states, never raw grey or solid teal slabs:
+       .jv-skeleton       bone-tinted plate + a slow ink→cyan sweep
+       .jv-skeleton-media image plate (slightly deeper tone, crest-safe radius)
+       .jv-skeleton-dark  obsidian variant for dark route banners
+       .jv-img-reveal     opacity-only image settle (never fights hover scale)
+     All are pure CSS, GPU-friendly, and disabled under reduced motion.
+     ========================================================================== */
+
+  /* Legacy inline sweep (search dropdown rows) — now an ink/cyan tinted pass. */
   .jv-shimmer {
     background-image: linear-gradient(
       100deg,
-      transparent 38%,
-      rgba(255, 255, 255, 0.75) 50%,
-      transparent 62%
+      transparent 36%,
+      rgba(255, 255, 255, 0.14) 46%,
+      rgba(2, 239, 240, 0.18) 52%,
+      transparent 64%
     );
     background-size: 220% 100%;
     background-repeat: no-repeat;
-    animation: jv-shimmer 1.7s linear infinite;
+    animation: jv-shimmer 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   }
 
   @keyframes jv-shimmer {
@@ -427,6 +482,101 @@
     }
     to {
       background-position: -80% 0;
+    }
+  }
+
+  /* Bone-tinted loading plate with a restrained ink→cyan shimmer sweep. */
+  .jv-skeleton {
+    position: relative;
+    overflow: hidden;
+    background-color: #eef2f2;
+    background-image: linear-gradient(
+      135deg,
+      rgba(15, 40, 47, 0.045) 0%,
+      rgba(15, 40, 47, 0.015) 48%,
+      rgba(2, 239, 240, 0.06) 100%
+    );
+  }
+
+  .jv-skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background-image: linear-gradient(
+      100deg,
+      transparent 30%,
+      rgba(255, 255, 255, 0.7) 45%,
+      rgba(2, 239, 240, 0.14) 55%,
+      transparent 72%
+    );
+    animation: jv-skeleton-sweep 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    will-change: transform;
+    pointer-events: none;
+  }
+
+  @keyframes jv-skeleton-sweep {
+    0% {
+      transform: translateX(-100%);
+    }
+    62%,
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  /* Image-shaped loading plate (deeper bone so photos read as imminent). */
+  .jv-skeleton-media {
+    background-color: #e6ecec;
+    background-image: linear-gradient(
+      145deg,
+      rgba(15, 40, 47, 0.07) 0%,
+      rgba(15, 40, 47, 0.03) 55%,
+      rgba(2, 239, 240, 0.08) 100%
+    );
+  }
+
+  /* Obsidian route banners: translucent light sweep, zero solid teal blocks. */
+  .jv-skeleton-dark {
+    position: relative;
+    overflow: hidden;
+    background-color: rgba(255, 255, 255, 0.055);
+    background-image: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.02) 0%,
+      rgba(2, 239, 240, 0.05) 100%
+    );
+  }
+
+  .jv-skeleton-dark.jv-skeleton::after,
+  .jv-skeleton-dark::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background-image: linear-gradient(
+      100deg,
+      transparent 30%,
+      rgba(255, 255, 255, 0.1) 46%,
+      rgba(2, 239, 240, 0.16) 56%,
+      transparent 72%
+    );
+    animation: jv-skeleton-sweep 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    pointer-events: none;
+  }
+
+  /* Smooth opacity-only image settle. Timing is short enough to feel instant
+     on cached loads and reads as an editorial reveal on cold ones. */
+  .jv-img-reveal {
+    animation: jv-img-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes jv-img-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
     }
   }
 
@@ -615,6 +765,9 @@
     .jv-chip-enter,
     .jv-spinner,
     .jv-shimmer,
+    .jv-skeleton::after,
+    .jv-skeleton-dark::after,
+    .jv-img-reveal,
     .jv-hero-pill__fill {
       animation: none;
     }

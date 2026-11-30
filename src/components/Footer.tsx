@@ -60,7 +60,7 @@ export function Footer() {
 
           {/* Navigation */}
           <nav aria-label="Footer navigation" className="min-w-0">
-            <h2 className="font-display text-base uppercase tracking-wide text-cyan -skew-x-6">
+            <h2 className="jv-eyebrow text-cyan">
               Storefront
             </h2>
             <ul className="mt-3 flex flex-col gap-2.5 text-sm">
@@ -85,7 +85,7 @@ export function Footer() {
 
           {/* Delivery & Payment */}
           <div className="min-w-0">
-            <h2 className="font-display text-base uppercase tracking-wide text-cyan -skew-x-6">
+            <h2 className="jv-eyebrow text-cyan">
               Delivery &amp; Payment
             </h2>
             <ul className="mt-3 space-y-2 text-sm text-white/80">

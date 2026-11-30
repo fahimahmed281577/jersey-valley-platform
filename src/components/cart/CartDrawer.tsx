@@ -137,7 +137,7 @@ export function CartDrawer() {
           <div className="flex items-center gap-2.5">
             <h2
               id="cart-drawer-heading"
-              className="font-display text-2xl uppercase tracking-tight text-white -skew-x-6"
+              className="jv-heading-card text-xl text-white"
             >
               YOUR CART
             </h2>
@@ -192,7 +192,7 @@ export function CartDrawer() {
         {/* Drawer Body */}
         {items.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
-            <p className="font-display text-2xl uppercase tracking-tight text-ink -skew-x-6">
+            <p className="jv-heading-card text-xl text-ink">
               YOUR CART IS EMPTY
             </p>
             <p className="mt-2 max-w-xs text-sm text-muted">

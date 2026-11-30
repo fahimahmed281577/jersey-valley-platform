@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { CATEGORY_CONCEPTS } from "@/lib/concepts";
 import { cn } from "@/lib/cn";
+import { imageBlurProps } from "@/lib/image-blur";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/home/SectionHeading";
 import { StaggerGroup, StaggerItem } from "@/components/motion/StaggerGroup";
@@ -36,7 +37,7 @@ export function CategorySection() {
     <section
       id="shop-by-category"
       aria-labelledby="category-heading"
-      className="relative scroll-mt-20 bg-white pt-14 pb-16 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24 content-visibility-auto"
+      className="relative scroll-mt-20 bg-white pt-12 pb-14 sm:pt-14 sm:pb-16 lg:pt-16 lg:pb-20 content-visibility-auto"
     >
       {/* Seam accent: a 2px cyan rule that ties the dark hero plate to the white
           section. It dims to 30% at both edges rather than fading to nothing, so
@@ -54,6 +55,7 @@ export function CategorySection() {
         <SectionHeading
           headingId="category-heading"
           align="center"
+          scale="secondary"
           eyebrow="SHOP BY CATEGORY"
           title="EXPLORE OUR"
           accentTitle="JERSEY COLLECTIONS"
@@ -82,7 +84,8 @@ export function CategorySection() {
                       alt={`${category.title} collection at Jersey Valley Bangladesh`}
                       fill
                       sizes="(max-width: 640px) 58vw, (max-width: 1024px) 45vw, 280px"
-                      className="object-cover object-right transition-transform duration-500 ease-out group-hover:scale-[1.07]"
+                      className="jv-img-reveal object-cover object-right transition-transform duration-500 ease-out group-hover:scale-[1.07]"
+                      {...imageBlurProps(category.imageSrc, "dark")}
                     />
                     {/* Smooth directional gradient into Storm Green card plate (brightens on hover) */}
                     <div
@@ -107,7 +110,7 @@ export function CategorySection() {
                     <span className="font-display text-xs uppercase tracking-[0.18em] text-cyan">
                       {category.index}
                     </span>
-                    <h3 className="mt-2 font-display text-[clamp(1.65rem,2.6vw,2.15rem)] uppercase leading-[0.95] tracking-tight text-white -skew-x-6">
+                    <h3 className="jv-heading-card mt-2 text-[clamp(1.55rem,2.4vw,2rem)] text-white">
                       {category.title}
                     </h3>
                     <span

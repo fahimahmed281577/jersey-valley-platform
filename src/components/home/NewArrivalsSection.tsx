@@ -38,7 +38,7 @@ export async function NewArrivalsSection() {
     <section
       id="new-arrivals"
       aria-labelledby="new-arrivals-heading"
-      className="scroll-mt-20 relative isolate overflow-hidden bg-bone/60 py-16 sm:py-20 lg:py-24 content-visibility-auto"
+      className="scroll-mt-20 relative isolate overflow-hidden bg-bone/60 py-14 sm:py-16 lg:py-20 content-visibility-auto"
     >
       {/* Subtle diagonal cyan brushstroke accent in top-right and bottom-left */}
       <div
@@ -54,6 +54,7 @@ export async function NewArrivalsSection() {
         <SectionHeading
           headingId="new-arrivals-heading"
           align="left"
+          scale="secondary"
           eyebrow="NEW ARRIVALS"
           title="FRESH ON"
           accentTitle="THE PITCH"

@@ -173,7 +173,7 @@ export function CheckoutPaymentSection({
           <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-storm font-display text-xs text-cyan">
             03
           </span>
-          <h2 className="font-display text-xl uppercase tracking-tight text-ink -skew-x-6">
+          <h2 className="jv-heading-card text-lg text-ink">
             PAYMENT METHOD &amp; CONFIRMATION WORKFLOW
           </h2>
         </div>
@@ -213,7 +213,7 @@ export function CheckoutPaymentSection({
               )}
             >
               <div className="flex w-full items-center justify-between gap-2">
-                <span className="font-display text-base uppercase tracking-tight -skew-x-6">
+                <span className="jv-heading-card text-sm">
                   {method.label}
                 </span>
                 <span

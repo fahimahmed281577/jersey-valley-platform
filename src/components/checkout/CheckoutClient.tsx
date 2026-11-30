@@ -46,6 +46,7 @@ import {
   saveSubmittedOrderReceipt,
   buildOrderTrackingHref,
 } from "@/lib/order-receipt-storage";
+import { imageBlurProps } from "@/lib/image-blur";
 
 function generateIdempotencyKey(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -411,7 +412,7 @@ export function CheckoutClient() {
       {/* Dark Storm Green Editorial Header */}
       <section
         aria-labelledby="checkout-page-heading"
-        className="relative isolate overflow-hidden bg-ink-deep py-10 text-white sm:py-14"
+        className="relative isolate overflow-hidden bg-ink-deep pb-10 pt-24 text-white scroll-mt-24 sm:pb-14 sm:pt-28 sm:scroll-mt-28"
       >
         <div
           aria-hidden="true"
@@ -550,7 +551,7 @@ export function CheckoutClient() {
           </div>
         ) : items.length === 0 ? (
           <div className="jv-state-enter flex flex-col items-center justify-center rounded-2xl border border-line/50 bg-bone/35 px-6 py-16 text-center">
-            <h2 className="font-display text-3xl uppercase tracking-tight text-ink -skew-x-6">
+            <h2 className="jv-heading-editorial text-2xl sm:text-3xl text-ink">
               YOUR CART IS EMPTY
             </h2>
             <p className="mt-2.5 max-w-md text-sm leading-relaxed text-muted sm:text-base">
@@ -589,7 +590,7 @@ export function CheckoutClient() {
                   <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-storm font-display text-xs text-cyan">
                     01
                   </span>
-                  <h2 className="font-display text-xl uppercase tracking-tight text-ink -skew-x-6">
+                  <h2 className="jv-heading-card text-lg text-ink">
                     CUSTOMER CONTACT DETAILS
                   </h2>
                 </div>
@@ -638,7 +639,7 @@ export function CheckoutClient() {
                   <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-storm font-display text-xs text-cyan">
                     02
                   </span>
-                  <h2 className="font-display text-xl uppercase tracking-tight text-ink -skew-x-6">
+                  <h2 className="jv-heading-card text-lg text-ink">
                     DELIVERY LOCATION & ADDRESS
                   </h2>
                 </div>
@@ -834,7 +835,7 @@ export function CheckoutClient() {
             <div className="lg:col-span-5">
               <div className="rounded-2xl border border-line/50 bg-bone/45 p-5 shadow-xs sm:p-6">
                 <div className="flex items-center justify-between border-b border-line/40 pb-3.5">
-                  <h2 className="font-display text-xl uppercase tracking-tight text-ink -skew-x-6">
+                  <h2 className="jv-heading-card text-lg text-ink">
                     YOUR ORDER SUMMARY
                   </h2>
                   <span className="rounded-md bg-storm px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.06em] text-cyan">
@@ -874,6 +875,7 @@ export function CheckoutClient() {
                               fill
                               sizes="56px"
                               className="object-contain p-0.5 drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]"
+                              {...imageBlurProps(thumbnailUrl, "dark")}
                             />
                           ) : (
                             <JerseyMock
@@ -1091,7 +1093,7 @@ export function CheckoutClient() {
                   </div>
 
                   <div className="mt-2 flex items-baseline justify-between border-t border-line/40 pt-3">
-                    <dt className="font-display text-lg uppercase tracking-tight text-ink -skew-x-6">
+                    <dt className="jv-heading-card text-base text-ink">
                       Final Order Total
                     </dt>
                     <dd

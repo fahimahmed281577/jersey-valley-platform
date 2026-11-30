@@ -111,7 +111,7 @@ export function SizeGuideModal({ open, onClose }: SizeGuideModalProps) {
                 </p>
                 <h2
                   id="size-guide-modal-title"
-                  className="mt-0.5 font-display text-2xl uppercase tracking-tight text-white -skew-x-6"
+                  className="mt-0.5 jv-heading-card text-xl text-white"
                 >
                   SIZE GUIDE
                 </h2>

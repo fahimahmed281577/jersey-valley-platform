@@ -23,12 +23,14 @@ export async function FeaturedSection() {
     <section
       id="featured-jerseys"
       aria-labelledby="featured-heading"
-      className="scroll-mt-20 border-t border-line/30 bg-white py-16 sm:py-20 lg:py-24 content-visibility-auto"
+      className="scroll-mt-20 border-t border-line/30 bg-white py-18 sm:py-22 lg:py-26 content-visibility-auto"
     >
       <Container>
         <SectionHeading
           headingId="featured-heading"
           align="center"
+          scale="primary"
+          eyebrow="CURATED PICKS"
           title="FEATURED"
           accentTitle="JERSEYS"
           description="Top picks from the world's biggest clubs. Modern kits, iconic designs."

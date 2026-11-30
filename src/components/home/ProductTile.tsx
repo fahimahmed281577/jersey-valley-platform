@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
+import { imageBlurProps } from "@/lib/image-blur";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCart } from "@/components/cart/CartProvider";
@@ -272,7 +273,8 @@ export function ProductTile({ product, variant = "featured" }: ProductTileProps)
                     ? "(max-width: 640px) 50vw, 25vw"
                     : "(max-width: 1024px) 50vw, 25vw"
                 }
-                className="object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06]"
+                className="jv-img-reveal object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06]"
+                {...imageBlurProps(product.imageUrl, "dark")}
               />
             </div>
           ) : (

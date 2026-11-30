@@ -477,7 +477,7 @@ export function ShopClient({
       <div className="flex flex-col gap-6">
         {/* 1. Category */}
         <fieldset className="border-b border-line/40 pb-5">
-          <legend className="font-display text-base uppercase tracking-wide text-ink -skew-x-6">
+          <legend className="jv-eyebrow text-ink">
             Category
           </legend>
           <div className="mt-3 flex flex-col gap-2.5">
@@ -503,7 +503,7 @@ export function ShopClient({
                     onChange={() =>
                       setSelectedCategories((prev) => toggleItem(prev, cat.id))
                     }
-                    className="h-4 w-4 rounded border-line-strong accent-storm focus:ring-2 focus:ring-accent-text"
+                    className="h-4 w-4 rounded border-line-strong accent-accent-text focus:ring-2 focus:ring-accent-text"
                   />
                   <span>{cat.label}</span>
                 </label>
@@ -514,7 +514,7 @@ export function ShopClient({
 
         {/* 2. Club / Team */}
         <fieldset className="border-b border-line/40 pb-5">
-          <legend className="font-display text-base uppercase tracking-wide text-ink -skew-x-6">
+          <legend className="jv-eyebrow text-ink">
             Club / Team
           </legend>
           <div className="mt-3 flex flex-col gap-2">
@@ -534,7 +534,7 @@ export function ShopClient({
                     onChange={() =>
                       setSelectedClubs((prev) => toggleItem(prev, club))
                     }
-                    className="h-4 w-4 rounded border-line-strong accent-storm focus:ring-2 focus:ring-accent-text"
+                    className="h-4 w-4 rounded border-line-strong accent-accent-text focus:ring-2 focus:ring-accent-text"
                   />
                   <span>{club}</span>
                 </label>
@@ -545,7 +545,7 @@ export function ShopClient({
 
         {/* 3. Country */}
         <fieldset className="border-b border-line/40 pb-5">
-          <legend className="font-display text-base uppercase tracking-wide text-ink -skew-x-6">
+          <legend className="jv-eyebrow text-ink">
             Country
           </legend>
           <div className="mt-3 flex flex-col gap-2">
@@ -565,7 +565,7 @@ export function ShopClient({
                     onChange={() =>
                       setSelectedCountries((prev) => toggleItem(prev, country))
                     }
-                    className="h-4 w-4 rounded border-line-strong accent-storm focus:ring-2 focus:ring-accent-text"
+                    className="h-4 w-4 rounded border-line-strong accent-accent-text focus:ring-2 focus:ring-accent-text"
                   />
                   <span>{country}</span>
                 </label>
@@ -576,7 +576,7 @@ export function ShopClient({
 
         {/* 4. Season / Era */}
         <fieldset className="border-b border-line/40 pb-5">
-          <legend className="font-display text-base uppercase tracking-wide text-ink -skew-x-6">
+          <legend className="jv-eyebrow text-ink">
             Season / Era
           </legend>
           <div className="mt-3 flex flex-col gap-2">
@@ -596,7 +596,7 @@ export function ShopClient({
                     onChange={() =>
                       setSelectedSeasons((prev) => toggleItem(prev, season))
                     }
-                    className="h-4 w-4 rounded border-line-strong accent-storm focus:ring-2 focus:ring-accent-text"
+                    className="h-4 w-4 rounded border-line-strong accent-accent-text focus:ring-2 focus:ring-accent-text"
                   />
                   <span>{season}</span>
                 </label>
@@ -607,7 +607,7 @@ export function ShopClient({
 
         {/* 5. Jersey Size */}
         <fieldset className="border-b border-line/40 pb-5">
-          <legend className="font-display text-base uppercase tracking-wide text-ink -skew-x-6">
+          <legend className="jv-eyebrow text-ink">
             Jersey Size
           </legend>
           <div className="mt-3 grid grid-cols-3 gap-2">
@@ -643,7 +643,7 @@ export function ShopClient({
 
         {/* 6. Price Range */}
         <fieldset className="border-b border-line/40 pb-5">
-          <legend className="font-display text-base uppercase tracking-wide text-ink -skew-x-6">
+          <legend className="jv-eyebrow text-ink">
             Price Range
           </legend>
           <div className="mt-3 flex flex-col gap-2">
@@ -663,7 +663,7 @@ export function ShopClient({
                     onChange={() =>
                       setSelectedPrices((prev) => toggleItem(prev, band.id))
                     }
-                    className="h-4 w-4 rounded border-line-strong accent-storm focus:ring-2 focus:ring-accent-text"
+                    className="h-4 w-4 rounded border-line-strong accent-accent-text focus:ring-2 focus:ring-accent-text"
                   />
                   <span>{band.label}</span>
                 </label>
@@ -679,7 +679,7 @@ export function ShopClient({
 
         {/* 7. Availability */}
         <fieldset>
-          <legend className="font-display text-base uppercase tracking-wide text-ink -skew-x-6">
+          <legend className="jv-eyebrow text-ink">
             Availability
           </legend>
           <div className="mt-3 flex flex-col gap-2">
@@ -701,7 +701,7 @@ export function ShopClient({
                         toggleItem(prev, option.id),
                       )
                     }
-                    className="h-4 w-4 rounded border-line-strong accent-storm focus:ring-2 focus:ring-accent-text"
+                    className="h-4 w-4 rounded border-line-strong accent-accent-text focus:ring-2 focus:ring-accent-text"
                   />
                   <span>{option.label}</span>
                 </label>
@@ -721,7 +721,7 @@ export function ShopClient({
       {/* Page Header — Dark Storm Green editorial banner */}
       <section
         aria-labelledby="shop-page-heading"
-        className="relative isolate overflow-hidden bg-ink-deep py-12 text-white sm:py-16 lg:py-20"
+        className="relative isolate overflow-hidden bg-ink-deep pb-12 pt-20 text-white scroll-mt-24 sm:pb-16 sm:pt-24 sm:scroll-mt-28 lg:pb-20 lg:pt-28"
       >
         <div
           aria-hidden="true"
@@ -856,7 +856,7 @@ export function ShopClient({
             <div className="mb-5 flex items-center justify-between border-b border-line/40 pb-4">
               <div className="flex items-center gap-2">
                 <FilterIcon className="h-4 w-4 text-accent-text" />
-                <h2 className="font-display text-xl uppercase tracking-tight text-ink -skew-x-6">
+                <h2 className="jv-heading-card text-lg text-ink">
                   Filters
                 </h2>
                 {activeFilterCount > 0 ? (
@@ -967,7 +967,7 @@ export function ShopClient({
                   <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-storm text-cyan">
                     <FilterIcon className="h-5 w-5" />
                   </span>
-                  <h2 className="mt-4 font-display text-2xl uppercase tracking-tight text-ink -skew-x-6 sm:text-3xl">
+                  <h2 className="mt-4 jv-heading-card text-xl text-ink sm:text-3xl">
                     The shop is getting stocked
                   </h2>
                   <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">
@@ -1005,7 +1005,7 @@ export function ShopClient({
                 </div>
               ) : (
                 <div className="jv-state-enter mt-6 flex flex-col items-center justify-center rounded-2xl border border-line/50 bg-bone/30 px-6 py-16 text-center">
-                  <p className="font-display text-2xl uppercase tracking-tight text-ink -skew-x-6">
+                  <p className="jv-heading-card text-xl text-ink">
                     No jerseys match these filters
                   </p>
                   <p className="mt-2 max-w-md text-sm text-muted">
@@ -1052,7 +1052,7 @@ export function ShopClient({
                 <FilterIcon className="h-4 w-4 text-accent-text" />
                 <h2
                   id="mobile-filter-drawer-title"
-                  className="font-display text-xl uppercase tracking-tight text-ink -skew-x-6"
+                  className="jv-heading-card text-lg text-ink"
                 >
                   Filter Jerseys
                 </h2>

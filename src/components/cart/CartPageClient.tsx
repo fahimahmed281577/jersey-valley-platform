@@ -85,10 +85,12 @@ export function CartPageClient() {
 
   return (
     <div className="bg-white pb-14">
-      {/* Dark Storm Green Editorial Header */}
+      {/* Dark Storm Green Editorial Header — top padding clears the sticky
+          header with generous breathing room (`pt-24 sm:pt-28`), and the
+          scroll margin keeps the heading below the header for hash/back nav. */}
       <section
         aria-labelledby="cart-page-heading"
-        className="relative isolate overflow-hidden bg-ink-deep py-10 text-white sm:py-14"
+        className="relative isolate overflow-hidden bg-ink-deep pb-10 pt-24 text-white scroll-mt-24 sm:pb-14 sm:pt-28 sm:scroll-mt-28"
       >
         <div
           aria-hidden="true"
@@ -224,7 +226,7 @@ export function CartPageClient() {
           </div>
         ) : items.length === 0 ? (
           <div className="jv-state-enter flex flex-col items-center justify-center rounded-2xl border border-line/50 bg-bone/35 px-6 py-16 text-center">
-            <h2 className="font-display text-3xl uppercase tracking-tight text-ink -skew-x-6">
+            <h2 className="jv-heading-editorial text-2xl sm:text-3xl text-ink">
               YOUR CART IS CURRENTLY EMPTY
             </h2>
             <p className="mt-2.5 max-w-md text-sm leading-relaxed text-muted sm:text-base">
