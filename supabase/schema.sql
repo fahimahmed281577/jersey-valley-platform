@@ -121,7 +121,10 @@ create table if not exists public.orders (
   delivery_notes text,
   payment_method text not null default 'COD' check (payment_method = 'COD'),
   subtotal_bdt integer not null check (subtotal_bdt >= 0),
-  delivery_charge_bdt integer not null check (delivery_charge_bdt in (70, 120)),
+  bundle_discount_bdt integer not null default 0 check (
+    bundle_discount_bdt >= 0 and bundle_discount_bdt <= subtotal_bdt
+  ),
+  delivery_charge_bdt integer not null check (delivery_charge_bdt >= 0),
   total_bdt integer not null,
   status text not null default 'Order Placed' check (
     status in ('Order Placed', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled')
@@ -130,12 +133,8 @@ create table if not exists public.orders (
   created_at timestamptz not null default now(),
   confirmed_at timestamptz,
   updated_at timestamptz not null default now(),
-  constraint chk_orders_sylhet_delivery_charge check (
-    (delivery_zone = 'inside_sylhet' and delivery_charge_bdt = 70) or
-    (delivery_zone = 'outside_sylhet' and delivery_charge_bdt = 120)
-  ),
   constraint chk_orders_total_bdt check (
-    total_bdt = subtotal_bdt + delivery_charge_bdt
+    total_bdt = subtotal_bdt - bundle_discount_bdt + delivery_charge_bdt
   ),
   constraint chk_orders_stock_deducted_status check (
     not stock_deducted or status <> 'Order Placed'
@@ -433,7 +432,11 @@ create or replace function public.create_guest_order_with_items(
   p_subtotal_bdt integer,
   p_delivery_charge_bdt integer,
   p_total_bdt integer,
-  p_items jsonb
+  p_items jsonb,
+  p_payment_sender_number text default null,
+  p_payment_trx_id text default null,
+  p_payment_screenshot_url text default null,
+  p_bundle_discount_bdt integer default 0
 )
 returns jsonb
 language plpgsql
@@ -449,6 +452,12 @@ declare
   v_variant record;
   v_count integer := 0;
   v_line_sum integer := 0;
+  v_total_qty integer := 0;
+  v_payment_status text;
+  v_clean_sender text;
+  v_clean_trx text;
+  v_clean_proof text;
+  v_bundle integer;
 begin
   -- 1. Idempotent replay: never create a second order for the same key
   select * into v_existing
@@ -459,31 +468,65 @@ begin
     return jsonb_build_object('status', 'replayed', 'order', to_jsonb(v_existing));
   end if;
 
-  -- 2. Server-authoritative payload guards
-  if p_payment_method is distinct from 'COD' then
+  -- 2. Server-authoritative payment method & proof guards
+  if p_payment_method not in ('COD', 'BKASH', 'NAGAD') then
     raise exception 'INVALID_PAYMENT_METHOD';
   end if;
 
-  if p_delivery_zone = 'inside_sylhet' and p_delivery_charge_bdt <> 70 then
-    raise exception 'INVALID_DELIVERY_CHARGE';
-  end if;
-
-  if p_delivery_zone = 'outside_sylhet' and p_delivery_charge_bdt <> 120 then
-    raise exception 'INVALID_DELIVERY_CHARGE';
-  end if;
-
-  if p_delivery_zone not in ('inside_sylhet', 'outside_sylhet') then
-    raise exception 'INVALID_DELIVERY_ZONE';
-  end if;
-
-  if p_total_bdt is distinct from p_subtotal_bdt + p_delivery_charge_bdt then
-    raise exception 'INVALID_ORDER_TOTAL';
+  if p_payment_method = 'COD' then
+    v_payment_status := 'unpaid';
+    v_clean_sender := null;
+    v_clean_trx := null;
+    v_clean_proof := null;
+  else
+    v_clean_sender := nullif(btrim(coalesce(p_payment_sender_number, '')), '');
+    v_clean_trx := upper(nullif(btrim(coalesce(p_payment_trx_id, '')), ''));
+    v_clean_proof := nullif(btrim(coalesce(p_payment_screenshot_url, '')), '');
+    if v_clean_sender is null or v_clean_sender !~ '^01[3-9][0-9]{8}$' then
+      raise exception 'INVALID_PAYMENT_SENDER';
+    end if;
+    if v_clean_trx is null or v_clean_trx !~ '^[A-Z0-9]{6,24}$' then
+      raise exception 'INVALID_PAYMENT_TRX_ID';
+    end if;
+    if v_clean_proof is null then
+      raise exception 'INVALID_PAYMENT_PROOF';
+    end if;
+    v_payment_status := 'pending_verification';
   end if;
 
   if p_items is null
      or jsonb_typeof(p_items) <> 'array'
      or jsonb_array_length(p_items) = 0 then
     raise exception 'ORDER_ITEMS_EMPTY';
+  end if;
+
+  select coalesce(sum((elem->>'quantity')::integer), 0)
+    into v_total_qty
+    from jsonb_array_elements(p_items) as elem;
+
+  if p_delivery_zone not in ('inside_sylhet', 'outside_sylhet') then
+    raise exception 'INVALID_DELIVERY_ZONE';
+  end if;
+
+  if p_delivery_charge_bdt = 0 then
+    if v_total_qty < 2 then
+      raise exception 'INVALID_DELIVERY_CHARGE';
+    end if;
+  elsif p_delivery_zone = 'inside_sylhet' and p_delivery_charge_bdt <> 70 then
+    raise exception 'INVALID_DELIVERY_CHARGE';
+  elsif p_delivery_zone = 'outside_sylhet' and p_delivery_charge_bdt <> 120 then
+    raise exception 'INVALID_DELIVERY_CHARGE';
+  elsif p_delivery_charge_bdt not in (70, 120) then
+    raise exception 'INVALID_DELIVERY_CHARGE';
+  end if;
+
+  v_bundle := coalesce(p_bundle_discount_bdt, 0);
+  if v_bundle < 0 or v_bundle > p_subtotal_bdt then
+    raise exception 'INVALID_BUNDLE_DISCOUNT';
+  end if;
+
+  if p_total_bdt is distinct from p_subtotal_bdt - v_bundle + p_delivery_charge_bdt then
+    raise exception 'INVALID_ORDER_TOTAL';
   end if;
 
   -- 2b. Duplicate-line defence (C-4).
@@ -557,7 +600,12 @@ begin
         delivery_address,
         delivery_notes,
         payment_method,
+        payment_sender_number,
+        payment_trx_id,
+        payment_screenshot_url,
+        payment_status,
         subtotal_bdt,
+        bundle_discount_bdt,
         delivery_charge_bdt,
         total_bdt,
         status,
@@ -570,8 +618,13 @@ begin
         p_delivery_zone,
         p_delivery_address,
         p_delivery_notes,
-        'COD',
+        p_payment_method,
+        v_clean_sender,
+        v_clean_trx,
+        v_clean_proof,
+        v_payment_status,
         p_subtotal_bdt,
+        v_bundle,
         p_delivery_charge_bdt,
         p_total_bdt,
         'Order Placed',
@@ -710,12 +763,14 @@ end;
 $$;
 
 revoke all on function public.create_guest_order_with_items(
-  text, text, text, text, text, text, text, integer, integer, integer, jsonb
+  text, text, text, text, text, text, text, integer, integer, integer, jsonb,
+  text, text, text, integer
 ) from public, anon, authenticated;
 
 -- C-1: checkout writes go through this SECURITY DEFINER function, so the server
 -- needs EXECUTE only. Once this grant is in place the function is reachable
 -- exclusively from the service role.
 grant execute on function public.create_guest_order_with_items(
-  text, text, text, text, text, text, text, integer, integer, integer, jsonb
+  text, text, text, text, text, text, text, integer, integer, integer, jsonb,
+  text, text, text, integer
 ) to service_role;

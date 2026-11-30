@@ -281,6 +281,7 @@ type SupabaseOrderRow = {
   payment_trx_id?: string | null;
   payment_screenshot_url?: string | null;
   subtotal_bdt: number;
+  bundle_discount_bdt?: number | null;
   delivery_charge_bdt: number;
   total_bdt: number;
   status: OrderStatus;
@@ -870,6 +871,10 @@ async function buildLiveReceiptFromDatabase(
     totals: {
       itemCount: items.reduce((acc, i) => acc + i.quantity, 0),
       subtotalBDT: order.subtotal_bdt,
+      bundleDiscountBDT:
+        typeof order.bundle_discount_bdt === "number"
+          ? order.bundle_discount_bdt
+          : 0,
       deliveryChargeBDT: order.delivery_charge_bdt,
       totalBDT: order.total_bdt,
     },
@@ -1348,43 +1353,76 @@ export async function processOrderSubmission(
     //    NOTE: if the RPC has not been applied to the database yet, submission
     //    fails safely. The previous two-request insert is deliberately NOT kept
     //    as a fallback because it could leave an incomplete parent order.
-    const rpcRes = await supabaseRestRequest<
+    // Always transmit the COMPLETE parameter set — including the three manual-MFS
+    // proof parameters (null for COD) and the bundle-discount parameter — so that
+    // exactly ONE `create_guest_order_with_items` overload matches. Sending only
+    // the 11 base parameters is ambiguous when a 14-parameter (MFS) overload with
+    // defaulted proof parameters also exists, which makes PostgREST return
+    // PGRST203 ("could not choose the best candidate function") and surfaces to
+    // the customer as a generic order failure.
+    const rpcBaseParams = {
+      p_idempotency_key: idempotencyKey,
+      p_customer_name: sanitizedCustomer.customerName,
+      p_order_phone: sanitizedCustomer.orderPhone,
+      p_delivery_zone: sanitizedCustomer.deliveryZone,
+      p_delivery_address: sanitizedCustomer.deliveryAddress,
+      p_delivery_notes: sanitizedCustomer.deliveryNotes || null,
+      p_payment_method: paymentMethodCode,
+      p_payment_sender_number:
+        isManualMfs && sanitizedManualProof
+          ? sanitizedManualProof.senderNumber
+          : null,
+      p_payment_trx_id:
+        isManualMfs && sanitizedManualProof ? sanitizedManualProof.trxId : null,
+      p_payment_screenshot_url:
+        isManualMfs && sanitizedManualProof
+          ? sanitizedManualProof.screenshotUrl
+          : null,
+      p_subtotal_bdt: liveSubtotalBDT,
+      p_delivery_charge_bdt: effectiveDeliveryChargeBDT,
+      p_total_bdt: totalBDT,
+      p_items: preparedLines.map(({ lineReceipt, variantId }) => ({
+        product_id: lineReceipt.productId,
+        variant_id: variantId,
+        product_name_snapshot: lineReceipt.name,
+        club_snapshot: lineReceipt.club,
+        season_snapshot: lineReceipt.season,
+        size: lineReceipt.size,
+        quantity: lineReceipt.quantity,
+        unit_price_bdt: lineReceipt.unitPriceBDT,
+        line_total_bdt: lineReceipt.lineSubtotalBDT,
+        custom_name: lineReceipt.customPrint?.name ?? "",
+        custom_number: lineReceipt.customPrint?.number ?? "",
+      })),
+    };
+    const rpcBundleParams = {
+      ...rpcBaseParams,
+      p_bundle_discount_bdt: bundleDiscountBDT,
+    };
+
+    let rpcRes = await supabaseRestRequest<
       SupabaseCreateOrderRpcResponse | SupabaseCreateOrderRpcResponse[]
     >("rpc/create_guest_order_with_items", {
       method: "POST",
-      body: JSON.stringify({
-        p_idempotency_key: idempotencyKey,
-        p_customer_name: sanitizedCustomer.customerName,
-        p_order_phone: sanitizedCustomer.orderPhone,
-        p_delivery_zone: sanitizedCustomer.deliveryZone,
-        p_delivery_address: sanitizedCustomer.deliveryAddress,
-        p_delivery_notes: sanitizedCustomer.deliveryNotes || null,
-        p_payment_method: paymentMethodCode,
-        ...(isManualMfs && sanitizedManualProof
-          ? {
-              p_payment_sender_number: sanitizedManualProof.senderNumber,
-              p_payment_trx_id: sanitizedManualProof.trxId,
-              p_payment_screenshot_url: sanitizedManualProof.screenshotUrl,
-            }
-          : {}),
-        p_subtotal_bdt: liveSubtotalBDT,
-        p_delivery_charge_bdt: effectiveDeliveryChargeBDT,
-        p_total_bdt: totalBDT,
-        p_items: preparedLines.map(({ lineReceipt, variantId }) => ({
-          product_id: lineReceipt.productId,
-          variant_id: variantId,
-          product_name_snapshot: lineReceipt.name,
-          club_snapshot: lineReceipt.club,
-          season_snapshot: lineReceipt.season,
-          size: lineReceipt.size,
-          quantity: lineReceipt.quantity,
-          unit_price_bdt: lineReceipt.unitPriceBDT,
-          line_total_bdt: lineReceipt.lineSubtotalBDT,
-          custom_name: lineReceipt.customPrint?.name ?? "",
-          custom_number: lineReceipt.customPrint?.number ?? "",
-        })),
-      }),
+      body: JSON.stringify(rpcBundleParams),
     });
+
+    // Backward/forward-compatible fallback: if the bundle-aware (15-parameter)
+    // overload is not deployed yet, PostgREST answers PGRST202 (no such function)
+    // or PGRST203 (ambiguous overloads). Retry once with the legacy 14-parameter
+    // signature so standard (non-bundle) orders keep working with zero downtime.
+    if (
+      rpcRes.error &&
+      (rpcRes.postgrestCode === "PGRST202" ||
+        rpcRes.postgrestCode === "PGRST203")
+    ) {
+      rpcRes = await supabaseRestRequest<
+        SupabaseCreateOrderRpcResponse | SupabaseCreateOrderRpcResponse[]
+      >("rpc/create_guest_order_with_items", {
+        method: "POST",
+        body: JSON.stringify(rpcBaseParams),
+      });
+    }
 
     const rpcPayload = Array.isArray(rpcRes.data) ? rpcRes.data[0] : rpcRes.data;
 
