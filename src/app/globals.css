@@ -777,6 +777,11 @@
     .jv-marquee {
       overflow: visible;
     }
+    /* The duplicated half exists only for the seamless loop — hide it entirely
+       when the animation is disabled so no second row of text appears. */
+    .jv-marquee__dup {
+      display: none;
+    }
     .jv-card-sheen {
       display: none;
     }

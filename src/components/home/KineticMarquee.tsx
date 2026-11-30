@@ -24,7 +24,13 @@ export function KineticMarquee({
 
   const renderSequence = (keyPrefix: string, hidden: boolean) => (
     <span
-      className="inline-flex shrink-0 items-center"
+      className={cn(
+        "inline-flex shrink-0 items-center",
+        // The duplicate half exists purely to make the CSS loop seamless. It is
+        // hidden when the animation is off (prefers-reduced-motion) so the
+        // static fallback never shows two identical rows.
+        hidden && "jv-marquee__dup",
+      )}
       aria-hidden={hidden ? "true" : undefined}
       key={keyPrefix}
     >
