@@ -124,6 +124,13 @@ export default async function RootLayout({
         style={bodyStyle}
         className="min-h-0 bg-paper text-ink font-sans antialiased"
       >
+        {/* Skip-to-content link for keyboard / screen-reader users (WCAG 2.4.1). */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-5 focus:left-5 focus:z-[1001] focus:px-4 focus:py-2 focus:bg-cyan focus:text-storm focus:font-bold focus:rounded focus:outline-none focus:ring-2 focus:ring-offset-2"
+        >
+          Skip to main content
+        </a>
         <SiteSettingsProvider settings={siteSettings}>
           <MotionProvider>
             <StorefrontPreloader />
@@ -131,7 +138,7 @@ export default async function RootLayout({
               <SmoothScrollProvider>
                 <div className="flex min-h-screen flex-col">
                   <Header />
-                  <main className="flex-1">{children}</main>
+                  <main id="main-content" className="flex-1">{children}</main>
                   <Footer />
                 </div>
                 <CartDrawer />
