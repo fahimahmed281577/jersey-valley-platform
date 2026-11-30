@@ -16,6 +16,9 @@ export const ASSIGNABLE_MODERATOR_PERMISSIONS = [
   "products:view",
   "products:manage",
   "cms:manage",
+  "coupons:manage",
+  "analytics:view",
+  "reviews:manage",
 ] as const;
 
 export type ModeratorPermission =
@@ -98,6 +101,18 @@ export const PERMISSION_METADATA: Record<
   "cms:manage": {
     label: "Storefront CMS Settings",
     description: "Edit logo, hero banners, copy, WhatsApp/payment numbers, delivery & size guide.",
+  },
+  "coupons:manage": {
+    label: "Manage Promo Coupons",
+    description: "Create, pause, edit, and delete server-verified promo & discount codes.",
+  },
+  "analytics:view": {
+    label: "View Profit & Size Analytics",
+    description: "Inspect Net Profit, COGS, AOV, size-demand breakdown, and top-selling jerseys.",
+  },
+  "reviews:manage": {
+    label: "Moderate Customer Reviews",
+    description: "Approve, reject, or delete customer photo reviews before they go live.",
   },
 };
 

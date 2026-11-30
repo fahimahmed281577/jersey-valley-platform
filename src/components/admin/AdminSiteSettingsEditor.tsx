@@ -1259,6 +1259,94 @@ export function AdminSiteSettingsEditor({
                 </div>
               </div>
 
+              {/* Promotions & Profit Defaults */}
+              <div className="rounded-md border border-line/50 bg-bone/35 p-4">
+                <p className="text-xs font-bold uppercase tracking-wide text-ink">
+                  Promotions &amp; Profit Defaults
+                </p>
+                <p className="mt-1 text-xs text-muted">
+                  Configure cart bundle discounts, free delivery threshold (set 0 to disable), and custom back-print cost for Net Profit analytics.
+                </p>
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <label className="flex flex-col gap-1 text-xs font-semibold text-ink">
+                    <span>Free Delivery Min Qty</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={20}
+                      value={config.operations.freeDeliveryMinQty}
+                      onChange={(e) =>
+                        setConfig((prev) => ({
+                          ...prev,
+                          operations: {
+                            ...prev.operations,
+                            freeDeliveryMinQty: Math.max(0, Number(e.target.value) || 0),
+                          },
+                        }))
+                      }
+                      className="h-10 rounded-md border border-line-strong bg-white px-3 text-sm text-ink focus:border-storm focus:outline-none"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs font-semibold text-ink">
+                    <span>2+ Jerseys Bundle Off (৳)</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={2000}
+                      value={config.operations.bundle2DiscountBdt}
+                      onChange={(e) =>
+                        setConfig((prev) => ({
+                          ...prev,
+                          operations: {
+                            ...prev.operations,
+                            bundle2DiscountBdt: Math.max(0, Number(e.target.value) || 0),
+                          },
+                        }))
+                      }
+                      className="h-10 rounded-md border border-line-strong bg-white px-3 text-sm text-ink focus:border-storm focus:outline-none"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs font-semibold text-ink">
+                    <span>3+ Jerseys Bundle Off (৳)</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={2000}
+                      value={config.operations.bundle3DiscountBdt}
+                      onChange={(e) =>
+                        setConfig((prev) => ({
+                          ...prev,
+                          operations: {
+                            ...prev.operations,
+                            bundle3DiscountBdt: Math.max(0, Number(e.target.value) || 0),
+                          },
+                        }))
+                      }
+                      className="h-10 rounded-md border border-line-strong bg-white px-3 text-sm text-ink focus:border-storm focus:outline-none"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs font-semibold text-ink">
+                    <span>Default Print Cost (৳)</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={2000}
+                      value={config.operations.defaultPrintCostBdt}
+                      onChange={(e) =>
+                        setConfig((prev) => ({
+                          ...prev,
+                          operations: {
+                            ...prev.operations,
+                            defaultPrintCostBdt: Math.max(0, Number(e.target.value) || 0),
+                          },
+                        }))
+                      }
+                      className="h-10 rounded-md border border-line-strong bg-white px-3 text-sm text-ink focus:border-storm focus:outline-none"
+                    />
+                  </label>
+                </div>
+              </div>
+
               {/* Size Guide Editor */}
               <div className="flex flex-col gap-3">
                 <p className="text-xs font-bold uppercase tracking-wide text-ink">

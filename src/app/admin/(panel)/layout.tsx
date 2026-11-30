@@ -16,6 +16,7 @@ import {
 import { getRequestAdminActor } from "@/lib/server/admin/rbac";
 import { ADMIN_SESSION_COOKIE } from "@/lib/server/admin/session";
 import { fetchOpenIncompleteOrdersCount } from "@/lib/incomplete-orders-service";
+import { fetchPendingReviewsCount } from "@/lib/reviews-service";
 
 export const dynamic = "force-dynamic";
 
@@ -89,9 +90,13 @@ export default async function AdminPanelLayout({
     role === "owner" ||
     permissions.includes("orders:view") ||
     permissions.includes("orders:manage");
-  const openIncompleteCount = canViewOrders
-    ? await fetchOpenIncompleteOrdersCount()
-    : 0;
+  const canManageReviews =
+    role === "owner" || permissions.includes("reviews:manage");
+
+  const [openIncompleteCount, pendingReviewsCount] = await Promise.all([
+    canViewOrders ? fetchOpenIncompleteOrdersCount() : Promise.resolve(0),
+    canManageReviews ? fetchPendingReviewsCount() : Promise.resolve(0),
+  ]);
 
   return (
     <AdminShell
@@ -99,6 +104,7 @@ export default async function AdminPanelLayout({
       role={role}
       permissions={permissions}
       openIncompleteCount={openIncompleteCount}
+      pendingReviewsCount={pendingReviewsCount}
     >
       {children}
     </AdminShell>

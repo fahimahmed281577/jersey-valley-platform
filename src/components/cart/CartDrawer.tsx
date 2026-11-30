@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { useCart } from "@/components/cart/CartProvider";
+import { CartBundleProgressBar } from "@/components/cart/CartBundleProgressBar";
 import { CartItemRow } from "@/components/cart/CartItemRow";
 import { CartSummary } from "@/components/cart/CartSummary";
 import { ButtonLink } from "@/components/ui/ButtonLink";
@@ -154,6 +155,16 @@ export function CartDrawer() {
             <CloseIcon className="h-5 w-5" />
           </button>
         </div>
+
+        {/* Dynamic Cart Bundle & Free Delivery Progress Bar */}
+        {!isConceptualMode && itemCount > 0 ? (
+          <CartBundleProgressBar
+            itemCount={itemCount}
+            subtotalBDT={subtotalBDT ?? 0}
+            baseDeliveryChargeBDT={deliveryChargeBDT}
+            compact
+          />
+        ) : null}
 
         {/* 7-Day Expiration Notice Banner */}
         {expiredNotice ? (

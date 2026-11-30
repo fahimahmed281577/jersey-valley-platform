@@ -17,6 +17,7 @@ export type AdminMobileNavProps = {
   role?: "owner" | "moderator";
   permissions?: readonly string[];
   openIncompleteCount?: number;
+  pendingReviewsCount?: number;
 };
 
 const DRAWER_ID = "admin-mobile-drawer";
@@ -97,6 +98,7 @@ export function AdminMobileNav({
   role = "owner",
   permissions,
   openIncompleteCount = 0,
+  pendingReviewsCount = 0,
 }: AdminMobileNavProps) {
   const pathname = usePathname() ?? "/admin";
   const showCustomersLink =
@@ -107,12 +109,24 @@ export function AdminMobileNav({
     (role === "owner" ||
       permissions.includes("orders:view") ||
       permissions.includes("orders:manage"));
+  const showCouponsLink =
+    Array.isArray(permissions) &&
+    (role === "owner" || permissions.includes("coupons:manage"));
+  const showAnalyticsLink =
+    Array.isArray(permissions) &&
+    (role === "owner" || permissions.includes("analytics:view"));
+  const showReviewsLink =
+    Array.isArray(permissions) &&
+    (role === "owner" || permissions.includes("reviews:manage"));
   const customersActive = isAdminNavItemActive("/admin/customers", pathname);
   const incompleteActive = isAdminNavItemActive(
     "/admin/incomplete-orders",
     pathname,
   );
   const printQueueActive = isAdminNavItemActive("/admin/print-queue", pathname);
+  const couponsActive = isAdminNavItemActive("/admin/coupons", pathname);
+  const analyticsActive = isAdminNavItemActive("/admin/analytics", pathname);
+  const reviewsActive = isAdminNavItemActive("/admin/reviews", pathname);
   const visibleNavItems = ADMIN_NAV_ITEMS.filter((item) => {
     if (role === "owner" || !permissions) return true;
     if (item.id === "overview") return permissions.includes("dashboard:view");
@@ -618,6 +632,72 @@ export function AdminMobileNav({
                             </Link>
                           </li>
                         </>
+                      ) : null}
+
+                      {item.id === "inventory" && showCouponsLink ? (
+                        <li>
+                          <Link
+                            href="/admin/coupons"
+                            onClick={() => closeDrawer(true)}
+                            aria-current={couponsActive ? "page" : undefined}
+                            className={cn(
+                              "flex items-center gap-3 rounded-md px-3 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
+                              couponsActive
+                                ? "bg-cyan font-semibold text-storm"
+                                : "text-white hover:bg-white/10",
+                            )}
+                          >
+                            <span>Coupons</span>
+                          </Link>
+                        </li>
+                      ) : null}
+
+                      {item.id === "inventory" && showAnalyticsLink ? (
+                        <li>
+                          <Link
+                            href="/admin/analytics"
+                            onClick={() => closeDrawer(true)}
+                            aria-current={analyticsActive ? "page" : undefined}
+                            className={cn(
+                              "flex items-center gap-3 rounded-md px-3 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
+                              analyticsActive
+                                ? "bg-cyan font-semibold text-storm"
+                                : "text-white hover:bg-white/10",
+                            )}
+                          >
+                            <span>Analytics</span>
+                          </Link>
+                        </li>
+                      ) : null}
+
+                      {item.id === "inventory" && showReviewsLink ? (
+                        <li>
+                          <Link
+                            href="/admin/reviews"
+                            onClick={() => closeDrawer(true)}
+                            aria-current={reviewsActive ? "page" : undefined}
+                            className={cn(
+                              "flex items-center justify-between gap-2 rounded-md px-3 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
+                              reviewsActive
+                                ? "bg-cyan font-semibold text-storm"
+                                : "text-white hover:bg-white/10",
+                            )}
+                          >
+                            <span>Reviews</span>
+                            {pendingReviewsCount > 0 ? (
+                              <span
+                                className={cn(
+                                  "rounded-full px-1.5 py-0.5 text-2xs font-bold tabular-nums",
+                                  reviewsActive
+                                    ? "bg-storm text-cyan"
+                                    : "bg-cyan text-storm",
+                                )}
+                              >
+                                {pendingReviewsCount}
+                              </span>
+                            ) : null}
+                          </Link>
+                        </li>
                       ) : null}
                     </Fragment>
                   );

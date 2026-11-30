@@ -8,6 +8,7 @@ export type AdminShellProps = {
   role?: "owner" | "moderator";
   permissions?: readonly string[];
   openIncompleteCount?: number;
+  pendingReviewsCount?: number;
   children: ReactNode;
 };
 
@@ -23,6 +24,7 @@ export function AdminShell({
   role = "owner",
   permissions,
   openIncompleteCount = 0,
+  pendingReviewsCount = 0,
   children,
 }: AdminShellProps) {
   return (
@@ -32,12 +34,14 @@ export function AdminShell({
         role={role}
         permissions={permissions}
         openIncompleteCount={openIncompleteCount}
+        pendingReviewsCount={pendingReviewsCount}
       />
       <AdminMobileNav
         writesEnabled={writesEnabled}
         role={role}
         permissions={permissions}
         openIncompleteCount={openIncompleteCount}
+        pendingReviewsCount={pendingReviewsCount}
       />
 
       <div className="flex min-h-screen min-w-0 flex-col lg:pl-64">

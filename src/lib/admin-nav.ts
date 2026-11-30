@@ -68,6 +68,24 @@ export function resolveAdminSectionLabel(pathname: string): string {
   ) {
     return "Print Queue";
   }
+  if (
+    pathname === "/admin/coupons" ||
+    pathname.startsWith("/admin/coupons/")
+  ) {
+    return "Coupons";
+  }
+  if (
+    pathname === "/admin/analytics" ||
+    pathname.startsWith("/admin/analytics/")
+  ) {
+    return "Analytics";
+  }
+  if (
+    pathname === "/admin/reviews" ||
+    pathname.startsWith("/admin/reviews/")
+  ) {
+    return "Reviews";
+  }
   if (pathname === "/admin/products" || pathname.startsWith("/admin/products/")) {
     return "Products";
   }

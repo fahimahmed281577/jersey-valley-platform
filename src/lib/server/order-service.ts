@@ -9,7 +9,13 @@ import { buildCartLineKey, isCartEnvelopeExpired } from "@/lib/cart-storage";
 import { isValidProductSize } from "@/lib/validation";
 import type { ProductSize } from "@/lib/brand";
 import { upsertCustomerFromOrder } from "@/lib/customers-service";
+import {
+  incrementCouponUsedCount,
+  validateCouponForOrder,
+} from "@/lib/coupons-service";
 import { markIncompleteOrderRecovered } from "@/lib/incomplete-orders-service";
+import { computeCartPromotions } from "@/lib/promotions";
+import { mergeSiteSettingsConfig } from "@/lib/site-settings-defaults";
 import {
   getDeliveryChargeBDT,
   getDeliveryZoneLabel,
@@ -1255,7 +1261,75 @@ export async function processOrderSubmission(
       });
     }
 
-    const totalBDT = liveSubtotalBDT + deliveryChargeBDT;
+    // Authoritative server-side bundle & free-delivery calculation (active when live site_settings exists)
+    const totalItemCount = preparedLines.reduce(
+      (acc, p) => acc + p.lineReceipt.quantity,
+      0,
+    );
+    let bundleDiscountBDT = 0;
+    let effectiveDeliveryChargeBDT = deliveryChargeBDT;
+
+    const liveSettingsRes = await supabaseRestRequest<
+      Array<{ config?: unknown }>
+    >("site_settings?id=eq.default&select=config&limit=1", {
+      quietMissingTable: true,
+    });
+    if (
+      !liveSettingsRes.error &&
+      Array.isArray(liveSettingsRes.data) &&
+      liveSettingsRes.data.length > 0
+    ) {
+      const mergedSettings = mergeSiteSettingsConfig(
+        liveSettingsRes.data[0]?.config,
+      );
+      const promoCalc = computeCartPromotions({
+        itemCount: totalItemCount,
+        subtotalBDT: liveSubtotalBDT,
+        baseDeliveryChargeBDT: deliveryChargeBDT,
+        config: {
+          freeDeliveryMinQty: mergedSettings.operations.freeDeliveryMinQty,
+          bundle2DiscountBdt: mergedSettings.operations.bundle2DiscountBdt,
+          bundle3DiscountBdt: mergedSettings.operations.bundle3DiscountBdt,
+        },
+      });
+      bundleDiscountBDT = promoCalc.bundleDiscountBDT;
+      effectiveDeliveryChargeBDT = promoCalc.effectiveDeliveryChargeBDT;
+    }
+
+    // Authoritative server-side coupon validation (never trust client discounts)
+    let appliedCoupon: { id: string; code: string; usedCount: number } | null =
+      null;
+    let couponDiscountBDT = 0;
+    const requestedCouponCode =
+      typeof body.couponCode === "string" ? body.couponCode.trim() : "";
+
+    if (requestedCouponCode.length > 0) {
+      const couponCheck = await validateCouponForOrder({
+        rawCode: requestedCouponCode,
+        subtotalAfterBundleBDT: Math.max(0, liveSubtotalBDT - bundleDiscountBDT),
+        deliveryChargeBDT: effectiveDeliveryChargeBDT,
+      });
+      if (!couponCheck.ok) {
+        return {
+          ok: false,
+          status: 400,
+          error: couponCheck.error,
+        };
+      }
+      appliedCoupon = {
+        id: couponCheck.coupon.id,
+        code: couponCheck.coupon.code,
+        usedCount: couponCheck.coupon.usedCount,
+      };
+      couponDiscountBDT = couponCheck.preview.couponDiscountBDT;
+      if (couponCheck.preview.freeShippingApplied) {
+        effectiveDeliveryChargeBDT = 0;
+      }
+    }
+
+    const totalBDT =
+      Math.max(0, liveSubtotalBDT - bundleDiscountBDT - couponDiscountBDT) +
+      effectiveDeliveryChargeBDT;
 
     // 3. Persist the parent order and ALL of its order items atomically through a
     //    single PostgreSQL RPC (`create_guest_order_with_items`, see
@@ -1289,7 +1363,7 @@ export async function processOrderSubmission(
             }
           : {}),
         p_subtotal_bdt: liveSubtotalBDT,
-        p_delivery_charge_bdt: deliveryChargeBDT,
+        p_delivery_charge_bdt: effectiveDeliveryChargeBDT,
         p_total_bdt: totalBDT,
         p_items: preparedLines.map(({ lineReceipt, variantId }) => ({
           product_id: lineReceipt.productId,
@@ -1367,10 +1441,38 @@ export async function processOrderSubmission(
       totals: {
         itemCount: preparedLines.reduce((acc, p) => acc + p.lineReceipt.quantity, 0),
         subtotalBDT: liveSubtotalBDT,
-        deliveryChargeBDT,
+        ...(bundleDiscountBDT > 0 ? { bundleDiscountBDT } : {}),
+        ...(appliedCoupon
+          ? { couponCode: appliedCoupon.code, couponDiscountBDT }
+          : {}),
+        deliveryChargeBDT: effectiveDeliveryChargeBDT,
         totalBDT,
       },
     };
+
+    // Persist discount metadata on the created order + increment coupon used_count
+    if ((bundleDiscountBDT > 0 || appliedCoupon) && createdOrder.id) {
+      try {
+        await supabaseRestRequest(
+          `orders?id=eq.${encodeURIComponent(createdOrder.id)}`,
+          {
+            method: "PATCH",
+            headers: { Prefer: "return=minimal" },
+            body: JSON.stringify({
+              bundle_discount_bdt: bundleDiscountBDT,
+              coupon_code: appliedCoupon?.code ?? null,
+              coupon_discount_bdt: couponDiscountBDT,
+            }),
+            quietMissingTable: true,
+          },
+        );
+      } catch {
+        // Non-blocking if Phase 7 columns aren't migrated yet
+      }
+    }
+    if (appliedCoupon) {
+      await incrementCouponUsedCount(appliedCoupon.id, appliedCoupon.usedCount);
+    }
 
     // Non-blocking customer directory upsert (resilient: never breaks checkout)
     await upsertCustomerFromOrder({

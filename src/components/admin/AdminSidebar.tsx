@@ -17,6 +17,7 @@ export type AdminSidebarProps = {
   role?: "owner" | "moderator";
   permissions?: readonly string[];
   openIncompleteCount?: number;
+  pendingReviewsCount?: number;
 };
 
 function canViewAdminNavItem(
@@ -51,6 +52,7 @@ export function AdminSidebar({
   role = "owner",
   permissions,
   openIncompleteCount = 0,
+  pendingReviewsCount = 0,
 }: AdminSidebarProps) {
   const pathname = usePathname() ?? "/admin";
   const visibleItems = ADMIN_NAV_ITEMS.filter((item) =>
@@ -64,12 +66,24 @@ export function AdminSidebar({
     (role === "owner" ||
       permissions.includes("orders:view") ||
       permissions.includes("orders:manage"));
+  const showCouponsLink =
+    Array.isArray(permissions) &&
+    (role === "owner" || permissions.includes("coupons:manage"));
+  const showAnalyticsLink =
+    Array.isArray(permissions) &&
+    (role === "owner" || permissions.includes("analytics:view"));
+  const showReviewsLink =
+    Array.isArray(permissions) &&
+    (role === "owner" || permissions.includes("reviews:manage"));
   const customersActive = isAdminNavItemActive("/admin/customers", pathname);
   const incompleteActive = isAdminNavItemActive(
     "/admin/incomplete-orders",
     pathname,
   );
   const printQueueActive = isAdminNavItemActive("/admin/print-queue", pathname);
+  const couponsActive = isAdminNavItemActive("/admin/coupons", pathname);
+  const analyticsActive = isAdminNavItemActive("/admin/analytics", pathname);
+  const reviewsActive = isAdminNavItemActive("/admin/reviews", pathname);
 
   return (
     <aside
@@ -261,6 +275,119 @@ export function AdminSidebar({
                       </Link>
                     </li>
                   </>
+                ) : null}
+
+                {item.id === "inventory" && showCouponsLink ? (
+                  <li>
+                    <Link
+                      href="/admin/coupons"
+                      aria-current={couponsActive ? "page" : undefined}
+                      className={cn(
+                        "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
+                        couponsActive
+                          ? "bg-cyan font-semibold text-storm"
+                          : "text-white hover:bg-white/10 hover:text-white",
+                      )}
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className={cn(
+                          "h-4 w-4 shrink-0",
+                          couponsActive ? "text-storm" : "text-cyan",
+                        )}
+                      >
+                        <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+                        <line x1="7" y1="7" x2="7.01" y2="7" />
+                      </svg>
+                      <span>Coupons</span>
+                    </Link>
+                  </li>
+                ) : null}
+
+                {item.id === "inventory" && showAnalyticsLink ? (
+                  <li>
+                    <Link
+                      href="/admin/analytics"
+                      aria-current={analyticsActive ? "page" : undefined}
+                      className={cn(
+                        "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
+                        analyticsActive
+                          ? "bg-cyan font-semibold text-storm"
+                          : "text-white hover:bg-white/10 hover:text-white",
+                      )}
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className={cn(
+                          "h-4 w-4 shrink-0",
+                          analyticsActive ? "text-storm" : "text-cyan",
+                        )}
+                      >
+                        <line x1="18" y1="20" x2="18" y2="10" />
+                        <line x1="12" y1="20" x2="12" y2="4" />
+                        <line x1="6" y1="20" x2="6" y2="14" />
+                      </svg>
+                      <span>Analytics</span>
+                    </Link>
+                  </li>
+                ) : null}
+
+                {item.id === "inventory" && showReviewsLink ? (
+                  <li>
+                    <Link
+                      href="/admin/reviews"
+                      aria-current={reviewsActive ? "page" : undefined}
+                      className={cn(
+                        "flex items-center justify-between gap-2 rounded-md px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
+                        reviewsActive
+                          ? "bg-cyan font-semibold text-storm"
+                          : "text-white hover:bg-white/10 hover:text-white",
+                      )}
+                    >
+                      <span className="flex items-center gap-3">
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className={cn(
+                            "h-4 w-4 shrink-0",
+                            reviewsActive ? "text-storm" : "text-cyan",
+                          )}
+                        >
+                          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                        </svg>
+                        <span>Reviews</span>
+                      </span>
+                      {pendingReviewsCount > 0 ? (
+                        <span
+                          className={cn(
+                            "rounded-full px-1.5 py-0.5 text-2xs font-bold tabular-nums",
+                            reviewsActive
+                              ? "bg-storm text-cyan"
+                              : "bg-cyan text-storm",
+                          )}
+                        >
+                          {pendingReviewsCount}
+                        </span>
+                      ) : null}
+                    </Link>
+                  </li>
                 ) : null}
               </Fragment>
             );

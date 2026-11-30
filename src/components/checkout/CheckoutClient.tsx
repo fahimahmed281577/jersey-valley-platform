@@ -4,6 +4,10 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/components/cart/CartProvider";
+import { CartBundleProgressBar } from "@/components/cart/CartBundleProgressBar";
+import { useSiteSettings } from "@/components/storefront/SiteSettingsProvider";
+import { computeCartPromotions } from "@/lib/promotions";
+import type { CouponValidationPreview } from "@/types/sales-pack";
 import {
   CheckoutPaymentSection,
   type UploadedPaymentProofState,
@@ -95,6 +99,14 @@ export function CheckoutClient() {
   const [serverError, setServerError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitLockRef = useRef(false);
+
+  // Promo code state (server-verified via POST /api/coupons/validate)
+  const siteSettings = useSiteSettings();
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] =
+    useState<CouponValidationPreview | null>(null);
+  const [couponError, setCouponError] = useState("");
+  const [couponLoading, setCouponLoading] = useState(false);
 
   // Deterministic idempotency key per cart state to prevent duplicate submissions
   const idempotencyKey = useMemo(
@@ -266,6 +278,7 @@ export function CheckoutClient() {
         body: JSON.stringify({
           idempotencyKey,
           draftSessionToken: draftSessionTokenRef.current || undefined,
+          couponCode: appliedCoupon?.code || undefined,
           cartId,
           cartCreatedAt: createdAt,
           cartExpiresAt: expiresAt,
@@ -870,60 +883,235 @@ export function CheckoutClient() {
                   })}
                 </ul>
 
-                {/* Totals Breakdown */}
-                <dl className="mt-5 flex flex-col gap-2.5 border-t border-line/40 pt-4 text-sm">
-                  <div className="flex items-center justify-between">
-                    <dt className="font-medium text-muted">Merchandise Subtotal</dt>
-                    <dd
-                      key={`co-sub-${displaySubtotalBDT ?? "tba"}`}
-                      className="jv-value-bump font-bold tabular-nums text-ink"
-                    >
-                      {displaySubtotalBDT !== null
-                        ? formatBDT(displaySubtotalBDT)
-                        : "Price TBA (Concept)"}
-                    </dd>
+                {/* Dynamic Bundle & Free Delivery Progress Bar */}
+                {!isConceptualMode && itemCount > 0 ? (
+                  <div className="mt-4">
+                    <CartBundleProgressBar
+                      itemCount={itemCount}
+                      subtotalBDT={displaySubtotalBDT ?? 0}
+                      baseDeliveryChargeBDT={displayDeliveryChargeBDT}
+                    />
                   </div>
+                ) : null}
 
-                  <div className="flex items-center justify-between">
-                    <dt className="font-medium text-muted">
-                      Delivery Charge ({getDeliveryZoneLabel(deliveryZone)})
-                    </dt>
-                    <dd
-                      key={`co-del-${displayDeliveryChargeBDT}`}
-                      className="jv-value-bump font-bold tabular-nums text-ink"
+                {/* Promo / Coupon Code Input */}
+                {!isConceptualMode && displaySubtotalBDT !== null ? (
+                  <div className="mt-4 rounded-xl border border-line/40 bg-white p-3.5">
+                    <label
+                      htmlFor="checkout-coupon-code"
+                      className="block text-[11px] font-bold uppercase tracking-[0.06em] text-muted"
                     >
-                      {formatBDT(displayDeliveryChargeBDT)}
-                    </dd>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <dt className="font-medium text-muted">Payment Method</dt>
-                    <dd className="font-bold text-ink">
-                      {formatPaymentMethodLabel(paymentMethod)}
-                    </dd>
-                  </div>
-
-                  <div className="mt-2 flex items-baseline justify-between border-t border-line/40 pt-3">
-                    <dt className="font-display text-lg uppercase tracking-tight text-ink -skew-x-6">
-                      Final Order Total
-                    </dt>
-                    <dd
-                      key={`co-tot-${displayTotalBDT ?? "tba"}-${displayDeliveryChargeBDT}`}
-                      className="jv-value-bump text-right font-sans text-lg font-extrabold tabular-nums text-ink"
-                    >
-                      {displayTotalBDT !== null ? (
-                        formatBDT(displayTotalBDT)
-                      ) : (
+                      Have a Promo Code?
+                    </label>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <input
+                        id="checkout-coupon-code"
+                        type="text"
+                        value={couponInput}
+                        onChange={(e) => {
+                          setCouponInput(e.target.value.toUpperCase());
+                          setCouponError("");
+                        }}
+                        placeholder="e.g. WELCOME10"
+                        className="h-9 min-w-0 flex-1 rounded-md border border-line-strong bg-white px-3 font-mono text-xs font-bold uppercase text-ink placeholder:text-muted focus:border-storm focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={couponLoading || couponInput.trim().length < 3}
+                        onClick={async () => {
+                          const code = couponInput.trim().toUpperCase();
+                          if (code.length < 3) return;
+                          setCouponLoading(true);
+                          setCouponError("");
+                          try {
+                            const bundleCalc = computeCartPromotions({
+                              itemCount,
+                              subtotalBDT: displaySubtotalBDT ?? 0,
+                              baseDeliveryChargeBDT: displayDeliveryChargeBDT,
+                              config: {
+                                freeDeliveryMinQty:
+                                  siteSettings.operations.freeDeliveryMinQty,
+                                bundle2DiscountBdt:
+                                  siteSettings.operations.bundle2DiscountBdt,
+                                bundle3DiscountBdt:
+                                  siteSettings.operations.bundle3DiscountBdt,
+                              },
+                            });
+                            const res = await fetch("/api/coupons/validate", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                code,
+                                subtotalAfterBundleBDT: Math.max(
+                                  0,
+                                  (displaySubtotalBDT ?? 0) -
+                                    bundleCalc.bundleDiscountBDT,
+                                ),
+                                deliveryChargeBDT:
+                                  bundleCalc.effectiveDeliveryChargeBDT,
+                              }),
+                            });
+                            const data = (await res.json()) as {
+                              ok?: boolean;
+                              preview?: CouponValidationPreview;
+                              error?: string;
+                            };
+                            if (!res.ok || !data.ok || !data.preview) {
+                              setAppliedCoupon(null);
+                              setCouponError(data.error || "Invalid promo code.");
+                            } else {
+                              setAppliedCoupon(data.preview);
+                              setCouponError("");
+                            }
+                          } catch {
+                            setCouponError("Could not validate promo code.");
+                          } finally {
+                            setCouponLoading(false);
+                          }
+                        }}
+                        className="inline-flex h-9 shrink-0 items-center justify-center rounded-md bg-storm px-3.5 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-ink-soft disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {couponLoading ? "..." : "Apply"}
+                      </button>
+                    </div>
+                    {appliedCoupon ? (
+                      <div className="mt-2 flex items-center justify-between gap-2 rounded bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-900">
                         <span>
-                          Price TBA + {formatBDT(displayDeliveryChargeBDT)}
-                          <span className="block text-[11px] font-medium text-muted">
-                            Conceptual Demo Mode
-                          </span>
+                          <code>{appliedCoupon.code}</code> — {appliedCoupon.summary}
                         </span>
-                      )}
-                    </dd>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAppliedCoupon(null);
+                            setCouponInput("");
+                          }}
+                          className="text-[11px] font-bold text-red-700 hover:underline"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ) : null}
+                    {couponError ? (
+                      <p className="mt-1.5 text-xs font-medium text-danger">
+                        {couponError}
+                      </p>
+                    ) : null}
                   </div>
-                </dl>
+                ) : null}
+
+                {/* Totals Breakdown */}
+                {(() => {
+                  const promo =
+                    !isConceptualMode && displaySubtotalBDT !== null
+                      ? computeCartPromotions({
+                          itemCount,
+                          subtotalBDT: displaySubtotalBDT,
+                          baseDeliveryChargeBDT: displayDeliveryChargeBDT,
+                          config: {
+                            freeDeliveryMinQty:
+                              siteSettings.operations.freeDeliveryMinQty,
+                            bundle2DiscountBdt:
+                              siteSettings.operations.bundle2DiscountBdt,
+                            bundle3DiscountBdt:
+                              siteSettings.operations.bundle3DiscountBdt,
+                          },
+                        })
+                      : null;
+                  const bundleOff = promo?.bundleDiscountBDT ?? 0;
+                  const couponOff = appliedCoupon?.couponDiscountBDT ?? 0;
+                  const finalDelivery =
+                    promo?.freeDeliveryUnlocked ||
+                    appliedCoupon?.freeShippingApplied
+                      ? 0
+                      : displayDeliveryChargeBDT;
+                  const finalComputedTotal =
+                    displaySubtotalBDT !== null
+                      ? Math.max(0, displaySubtotalBDT - bundleOff - couponOff) +
+                        finalDelivery
+                      : null;
+
+                  return (
+                    <dl className="mt-5 flex flex-col gap-2.5 border-t border-line/40 pt-4 text-sm">
+                      <div className="flex items-center justify-between">
+                        <dt className="font-medium text-muted">
+                          Merchandise Subtotal
+                        </dt>
+                        <dd
+                          key={`co-sub-${displaySubtotalBDT ?? "tba"}`}
+                          className="jv-value-bump font-bold tabular-nums text-ink"
+                        >
+                          {displaySubtotalBDT !== null
+                            ? formatBDT(displaySubtotalBDT)
+                            : "Price TBA (Concept)"}
+                        </dd>
+                      </div>
+
+                      {bundleOff > 0 ? (
+                        <div className="flex items-center justify-between text-emerald-700">
+                          <dt className="font-medium">Bundle Savings</dt>
+                          <dd className="font-bold tabular-nums">
+                            -{formatBDT(bundleOff)}
+                          </dd>
+                        </div>
+                      ) : null}
+
+                      {couponOff > 0 && appliedCoupon ? (
+                        <div className="flex items-center justify-between text-emerald-700">
+                          <dt className="font-medium">
+                            Promo ({appliedCoupon.code})
+                          </dt>
+                          <dd className="font-bold tabular-nums">
+                            -{formatBDT(couponOff)}
+                          </dd>
+                        </div>
+                      ) : null}
+
+                      <div className="flex items-center justify-between">
+                        <dt className="font-medium text-muted">
+                          Delivery Charge ({getDeliveryZoneLabel(deliveryZone)})
+                        </dt>
+                        <dd
+                          key={`co-del-${finalDelivery}`}
+                          className="jv-value-bump font-bold tabular-nums text-ink"
+                        >
+                          {finalDelivery === 0 ? (
+                            <span className="text-emerald-700">FREE</span>
+                          ) : (
+                            formatBDT(finalDelivery)
+                          )}
+                        </dd>
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <dt className="font-medium text-muted">Payment Method</dt>
+                        <dd className="font-bold text-ink">
+                          {formatPaymentMethodLabel(paymentMethod)}
+                        </dd>
+                      </div>
+
+                      <div className="mt-2 flex items-baseline justify-between border-t border-line/40 pt-3">
+                        <dt className="font-display text-lg uppercase tracking-tight text-ink -skew-x-6">
+                          Final Order Total
+                        </dt>
+                        <dd
+                          key={`co-tot-${finalComputedTotal ?? "tba"}-${finalDelivery}`}
+                          className="jv-value-bump text-right font-sans text-lg font-extrabold tabular-nums text-ink"
+                        >
+                          {finalComputedTotal !== null ? (
+                            formatBDT(finalComputedTotal)
+                          ) : (
+                            <span>
+                              Price TBA + {formatBDT(displayDeliveryChargeBDT)}
+                              <span className="block text-[11px] font-medium text-muted">
+                                Conceptual Demo Mode
+                              </span>
+                            </span>
+                          )}
+                        </dd>
+                      </div>
+                    </dl>
+                  );
+                })()}
 
                 {/* Submit Button */}
                 <button

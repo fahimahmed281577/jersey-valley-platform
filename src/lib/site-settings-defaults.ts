@@ -78,6 +78,10 @@ export type SiteSettingsConfig = {
     nagadAccountType: "Personal" | "Merchant" | "Agent";
     sizeGuideRows: SizeGuideRow[];
     sizeGuideFitNote: string;
+    freeDeliveryMinQty: number;
+    bundle2DiscountBdt: number;
+    bundle3DiscountBdt: number;
+    defaultPrintCostBdt: number;
   };
 };
 
@@ -142,6 +146,10 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsConfig = {
     sizeGuideRows: DEFAULT_SIZE_GUIDE_ROWS.map((r) => ({ ...r })),
     sizeGuideFitNote:
       "Athletic stadium fit. If you prefer a looser fit or are between sizes, we recommend sizing up by one size.",
+    freeDeliveryMinQty: 2,
+    bundle2DiscountBdt: 100,
+    bundle3DiscountBdt: 200,
+    defaultPrintCostBdt: 80,
   },
 };
 
@@ -439,6 +447,22 @@ export function mergeSiteSettingsConfig(raw: unknown): SiteSettingsConfig {
         o.sizeGuideFitNote,
         DEFAULT_SITE_SETTINGS.operations.sizeGuideFitNote,
         240,
+      ),
+      freeDeliveryMinQty: cleanCharge(
+        o.freeDeliveryMinQty,
+        DEFAULT_SITE_SETTINGS.operations.freeDeliveryMinQty,
+      ),
+      bundle2DiscountBdt: cleanCharge(
+        o.bundle2DiscountBdt,
+        DEFAULT_SITE_SETTINGS.operations.bundle2DiscountBdt,
+      ),
+      bundle3DiscountBdt: cleanCharge(
+        o.bundle3DiscountBdt,
+        DEFAULT_SITE_SETTINGS.operations.bundle3DiscountBdt,
+      ),
+      defaultPrintCostBdt: cleanCharge(
+        o.defaultPrintCostBdt,
+        DEFAULT_SITE_SETTINGS.operations.defaultPrintCostBdt,
       ),
     },
   };

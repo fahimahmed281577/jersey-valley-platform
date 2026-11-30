@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductDetailsClient } from "@/components/product/ProductDetailsClient";
+import { ProductReviewsSection } from "@/components/product/ProductReviewsSection";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { CatalogueUnavailablePanel } from "@/components/shop/CatalogueUnavailablePanel";
+import { fetchApprovedProductReviews } from "@/lib/reviews-service";
 import {
   buildProductMetadata,
   buildProductUnavailableMetadata,
@@ -53,7 +55,10 @@ export default async function ProductDetailsPage({ params }: ProductPageProps) {
     notFound();
   }
 
-  const related = await fetchRelatedCatalogueProducts(result.product, 4);
+  const [related, approvedReviews] = await Promise.all([
+    fetchRelatedCatalogueProducts(result.product, 4),
+    fetchApprovedProductReviews(result.product.id),
+  ]);
 
   return (
     <>
@@ -62,6 +67,11 @@ export default async function ProductDetailsPage({ params }: ProductPageProps) {
       <ProductDetailsClient
         product={result.product}
         relatedProducts={related.ok ? related.products : []}
+      />
+      <ProductReviewsSection
+        productId={result.product.id}
+        productName={result.product.name}
+        initialReviews={approvedReviews}
       />
     </>
   );
