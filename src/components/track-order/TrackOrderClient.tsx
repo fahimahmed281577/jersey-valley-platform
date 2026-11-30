@@ -42,13 +42,19 @@ const LIFECYCLE_STEPS: readonly {
       "Order verified by Admin. Inventory stock deducted atomically in Supabase PostgreSQL.",
   },
   {
+    status: "Processing",
+    title: "03. Processing",
+    description:
+      "Preparing / Printing Your Jersey — custom name & number heat-pressing and quality check.",
+  },
+  {
     status: "Shipped",
-    title: "03. Shipped",
+    title: "04. Shipped",
     description: "Handed over to courier for delivery to your address.",
   },
   {
     status: "Delivered",
-    title: "04. Delivered",
+    title: "05. Delivered",
     description: "Parcel delivered and Cash on Delivery payment completed.",
   },
 ];
@@ -460,7 +466,7 @@ export function TrackOrderClient() {
                       />
                     </div>
 
-                    <ol className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    <ol className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
                       {LIFECYCLE_STEPS.map((step, idx) => {
                         const isCompleted =
                           currentStepIndex !== -1 && idx < currentStepIndex;

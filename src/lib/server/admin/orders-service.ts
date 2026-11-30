@@ -64,6 +64,7 @@ const EXACT_COUNT_HEADERS = {
 export const VALID_ORDER_STATUSES: readonly OrderStatus[] = [
   "Order Placed",
   "Confirmed",
+  "Processing",
   "Shipped",
   "Delivered",
   "Cancelled",
@@ -72,6 +73,7 @@ export const VALID_ORDER_STATUSES: readonly OrderStatus[] = [
 const UNDEDUCTED_ACTIVE_STATUSES: readonly OrderStatus[] = [
   "Order Placed",
   "Confirmed",
+  "Processing",
   "Shipped",
 ];
 

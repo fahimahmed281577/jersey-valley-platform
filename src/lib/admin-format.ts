@@ -24,6 +24,8 @@ export function orderStatusTone(status: OrderStatus): AdminBadgeTone {
       return "warning";
     case "Confirmed":
       return "cyan";
+    case "Processing":
+      return "cyan";
     case "Shipped":
       return "storm";
     case "Delivered":

@@ -15,6 +15,7 @@ import type { CustomPrintSpec } from "@/types/cart";
 export type OrderStatus =
   | "Order Placed"
   | "Confirmed"
+  | "Processing"
   | "Shipped"
   | "Delivered"
   | "Cancelled";

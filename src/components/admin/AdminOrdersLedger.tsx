@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AdminStatusBadge, type AdminBadgeTone } from "@/components/admin/AdminStatusBadge";
+import { AdminOrderQuickStatusControl } from "@/components/admin/AdminOrderQuickStatusControl";
 import { formatAdminTimestamp, orderStatusTone } from "@/lib/admin-format";
 import {
   buildAdminOrdersHref,
@@ -12,11 +13,27 @@ import type { OrderStatus } from "@/types/order";
 
 export type AdminOrdersLedgerProps = {
   data: AdminOrdersListData;
+  canManageOrders?: boolean;
+  writesEnabled?: boolean;
 };
 
 const countFormatter = new Intl.NumberFormat("en-US");
 
-export function AdminOrdersLedger({ data }: AdminOrdersLedgerProps) {
+const FILTER_PILLS: ReadonlyArray<{ label: string; value: OrderStatus | "all" }> = [
+  { label: "All", value: "all" },
+  { label: "Order Placed", value: "Order Placed" },
+  { label: "Confirmed", value: "Confirmed" },
+  { label: "Processing", value: "Processing" },
+  { label: "Shipped", value: "Shipped" },
+  { label: "Delivered", value: "Delivered" },
+  { label: "Cancelled", value: "Cancelled" },
+];
+
+export function AdminOrdersLedger({
+  data,
+  canManageOrders = false,
+  writesEnabled = false,
+}: AdminOrdersLedgerProps) {
   const { summary, filters, orders, pageSize, currentPage, totalFiltered, totalPages } =
     data;
 
@@ -117,6 +134,33 @@ export function AdminOrdersLedger({ data }: AdminOrdersLedgerProps) {
         </div>
       </section>
 
+      {/* Quick Status Filter Pills (All 6 Lifecycle Statuses) */}
+      <nav
+        aria-label="Quick order status filters"
+        className="flex flex-wrap items-center gap-2"
+      >
+        {FILTER_PILLS.map((pill) => {
+          const active = filters.status === pill.value;
+          return (
+            <Link
+              key={pill.value}
+              href={buildAdminOrdersHref(filters, {
+                status: pill.value,
+                page: 1,
+              })}
+              className={cn(
+                "inline-flex h-8 items-center rounded-full px-3.5 text-xs font-semibold transition-colors",
+                active
+                  ? "bg-storm text-cyan"
+                  : "border border-line/60 bg-paper text-ink-soft hover:border-storm hover:text-ink",
+              )}
+            >
+              {pill.label}
+            </Link>
+          );
+        })}
+      </nav>
+
       {/* Server-Side Search, Filter & Sort Form */}
       <section
         aria-label="Search and filter orders"
@@ -160,6 +204,7 @@ export function AdminOrdersLedger({ data }: AdminOrdersLedgerProps) {
                 <option value="all">All Statuses</option>
                 <option value="Order Placed">Order Placed</option>
                 <option value="Confirmed">Confirmed</option>
+                <option value="Processing">Processing</option>
                 <option value="Shipped">Shipped</option>
                 <option value="Delivered">Delivered</option>
                 <option value="Cancelled">Cancelled</option>
@@ -381,12 +426,20 @@ export function AdminOrdersLedger({ data }: AdminOrdersLedgerProps) {
                     <span className="tabular-nums">
                       {formatAdminTimestamp(order.createdAt)}
                     </span>
-                    <AdminStatusBadge
-                      label={
-                        order.stockDeducted ? "Stock Deducted" : "Stock Pending"
-                      }
-                      tone={order.stockDeducted ? "storm" : "neutral"}
-                    />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <AdminStatusBadge
+                        label={
+                          order.stockDeducted ? "Stock Deducted" : "Stock Pending"
+                        }
+                        tone={order.stockDeducted ? "storm" : "neutral"}
+                      />
+                      <AdminOrderQuickStatusControl
+                        orderId={order.id}
+                        currentStatus={order.status}
+                        canManageOrders={canManageOrders}
+                        writesEnabled={writesEnabled}
+                      />
+                    </div>
                   </div>
                 </li>
               ))}
@@ -421,6 +474,11 @@ export function AdminOrdersLedger({ data }: AdminOrdersLedgerProps) {
                     <th scope="col" className="px-5 py-3">
                       Stock
                     </th>
+                    {canManageOrders && writesEnabled ? (
+                      <th scope="col" className="px-4 py-3 text-right">
+                        Quick Update
+                      </th>
+                    ) : null}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line/30">
@@ -469,6 +527,16 @@ export function AdminOrdersLedger({ data }: AdminOrdersLedgerProps) {
                           tone={order.stockDeducted ? "storm" : "neutral"}
                         />
                       </td>
+                      {canManageOrders && writesEnabled ? (
+                        <td className="px-4 py-3.5 whitespace-nowrap text-right">
+                          <AdminOrderQuickStatusControl
+                            orderId={order.id}
+                            currentStatus={order.status}
+                            canManageOrders={canManageOrders}
+                            writesEnabled={writesEnabled}
+                          />
+                        </td>
+                      ) : null}
                     </tr>
                   ))}
                 </tbody>

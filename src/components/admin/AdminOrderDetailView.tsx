@@ -7,12 +7,18 @@ import { formatBDT } from "@/lib/money";
 import { formatPaymentMethodLabel } from "@/lib/payment-config";
 import type { AdminOrderDetail } from "@/types/admin";
 import { AdminOrderConfirmButton } from "@/components/admin/AdminOrderConfirmButton";
+import { AdminOrderLifecyclePanel } from "@/components/admin/AdminOrderLifecyclePanel";
 export type AdminOrderDetailViewProps = {
   order: AdminOrderDetail;
   writesEnabled?: boolean;
+  canManageOrders?: boolean;
 };
 
-export function AdminOrderDetailView({ order, writesEnabled = false }: AdminOrderDetailViewProps) {
+export function AdminOrderDetailView({
+  order,
+  writesEnabled = false,
+  canManageOrders = true,
+}: AdminOrderDetailViewProps) {
   return (
     <div className="flex flex-col gap-6">
       {/* Breadcrumb + Order Header */}
@@ -64,6 +70,14 @@ export function AdminOrderDetailView({ order, writesEnabled = false }: AdminOrde
           </div>
         </div>
       </header>
+
+      <AdminOrderLifecyclePanel
+        orderId={order.id}
+        currentStatus={order.status}
+        stockDeducted={order.stockDeducted}
+        canManageOrders={canManageOrders}
+        writesEnabled={writesEnabled}
+      />
 
       {/* Customer & Order Metadata Split */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

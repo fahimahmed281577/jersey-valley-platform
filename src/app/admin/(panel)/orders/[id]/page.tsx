@@ -4,6 +4,7 @@ import { AdminAccessDenied } from "@/components/admin/AdminAccessDenied";
 import { AdminDataUnavailablePanel } from "@/components/admin/AdminDataUnavailablePanel";
 import { AdminOrderDetailView } from "@/components/admin/AdminOrderDetailView";
 import { AdminStatusBadge } from "@/components/admin/AdminStatusBadge";
+import { hasAdminPermission } from "@/lib/admin-permissions";
 import { fetchAdminOrderDetail } from "@/lib/server/admin/orders-service";
 import { requireAdminPermission } from "@/lib/server/admin/rbac";
 
@@ -81,5 +82,17 @@ export default async function AdminOrderDetailPage({
     );
   }
 
-  return <AdminOrderDetailView order={result.order} writesEnabled={access.writesEnabled} />;
+  const canManageOrders = hasAdminPermission(
+    gate.actor.role,
+    gate.actor.permissions,
+    "orders:manage",
+  );
+
+  return (
+    <AdminOrderDetailView
+      order={result.order}
+      writesEnabled={access.writesEnabled}
+      canManageOrders={canManageOrders}
+    />
+  );
 }

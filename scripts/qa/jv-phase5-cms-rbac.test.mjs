@@ -370,4 +370,112 @@ await run("6. Phase 5 SQL migration creates site_settings, admin_moderators, and
   assert.match(sql, /NOTIFY pgrst, 'reload schema'/i);
 });
 
+await run("7. Order Lifecycle API enforces orders:manage RBAC (403 for read-only moderator) and supports all 6 statuses with atomic stock restore SQL", async () => {
+  const originalFetch = globalThis.fetch;
+  const orderStatusRoute = await import("@/app/api/admin/order-status/route");
+  try {
+    await withPhase5Env({}, async () => {
+      // Moderator with only `orders:view` (no `orders:manage`) must receive 403
+      installFetchMock([
+        {
+          match: (url) => url.includes("/rest/v1/admin_moderators?id=eq."),
+          respond: () => ({
+            status: 200,
+            body: [
+              {
+                id: MOCK_MOD_ID,
+                name: "Read-Only Order Viewer",
+                email: "viewer@jerseyvalley.test",
+                permissions: ["orders:view"],
+                is_active: true,
+                token_version: 1,
+                created_at: "2026-11-30T00:00:00.000Z",
+                updated_at: "2026-11-30T00:00:00.000Z",
+              },
+            ],
+          }),
+        },
+      ]);
+
+      const modToken = session.createAdminSessionToken({
+        username: moderatorsService.buildModeratorSessionSubject(MOCK_MOD_ID, 1),
+        signingKey: MOCK_SECRET,
+      });
+
+      const deniedReq = new Request(`${MOCK_ORIGIN}/api/admin/order-status`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: MOCK_ORIGIN,
+          cookie: `${session.ADMIN_SESSION_COOKIE}=${modToken}`,
+        },
+        body: JSON.stringify({
+          orderId: "11111111-1111-4111-8111-111111111101",
+          status: "Processing",
+        }),
+      });
+      const deniedRes = await orderStatusRoute.POST(deniedReq);
+      assert.equal(deniedRes.status, 403);
+      const deniedJson = await deniedRes.json();
+      assert.equal(deniedJson.error, "ADMIN_PERMISSION_DENIED");
+
+      // Owner transitioning to Cancelled restores stock via RPC
+      const ownerToken = session.createAdminSessionToken({
+        username: MOCK_OWNER,
+        signingKey: MOCK_SECRET,
+      });
+      installFetchMock([
+        {
+          match: (url) => url.includes("/rest/v1/rpc/transition_order_status"),
+          respond: () => ({
+            status: 200,
+            body: {
+              result: "updated",
+              order_id: "11111111-1111-4111-8111-111111111101",
+              order_status: "Cancelled",
+              stock_deducted: false,
+              stock_action: "restored",
+            },
+          }),
+        },
+      ]);
+
+      const cancelReq = new Request(`${MOCK_ORIGIN}/api/admin/order-status`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Origin: MOCK_ORIGIN,
+          cookie: `${session.ADMIN_SESSION_COOKIE}=${ownerToken}`,
+        },
+        body: JSON.stringify({
+          orderId: "11111111-1111-4111-8111-111111111101",
+          status: "Cancelled",
+          cancelReason: "Customer requested cancel",
+        }),
+      });
+      const cancelRes = await orderStatusRoute.POST(cancelReq);
+      assert.equal(cancelRes.status, 200);
+      const cancelJson = await cancelRes.json();
+      assert.equal(cancelJson.ok, true);
+      assert.equal(cancelJson.status, "Cancelled");
+      assert.equal(cancelJson.stockDeducted, false);
+      assert.equal(cancelJson.stockAction, "restored");
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  const lifecycleSql = readFileSync(
+    path.join(
+      process.cwd(),
+      "supabase/migrations/20261130_order_lifecycle_statuses.sql",
+    ),
+    "utf8",
+  );
+  assert.match(lifecycleSql, /'Processing'/);
+  assert.match(lifecycleSql, /transition_order_status/);
+  assert.match(lifecycleSql, /stock_quantity \+ v_item\.total_qty/);
+  assert.match(lifecycleSql, /notify pgrst, 'reload schema'/i);
+});
+
 runner.summary("Phase 5 — Storefront CMS & Multi-Moderator RBAC");
