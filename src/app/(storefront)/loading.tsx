@@ -1,6 +1,3 @@
-import Image from "next/image";
-import { imageBlurProps } from "@/lib/image-blur";
-
 /**
  * Root storefront loading skeleton.
  * ---------------------------------------------------------------------------
@@ -17,14 +14,11 @@ export default function RootLoading() {
         aria-hidden="true"
         className="relative isolate overflow-hidden bg-ink-deep"
       >
-        <Image
-          src="/images/hero-player.jpg"
-          alt=""
-          fill
-          priority
-          sizes="100vw"
-          className="scale-105 object-cover object-[70%_top] opacity-45 blur-md"
-          {...imageBlurProps("/images/hero-player.jpg", "dark")}
+        {/* Blurred photograph placeholder. Implemented as a CSS background so a
+            route skeleton never triggers next/image preload warnings. */}
+        <div
+          className="absolute inset-0 scale-105 bg-cover bg-[70%_top] opacity-40 blur-md"
+          style={{ backgroundImage: "url(/images/hero-player.jpg)" }}
         />
         <div
           className="absolute inset-0"

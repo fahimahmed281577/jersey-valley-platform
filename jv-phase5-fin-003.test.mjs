@@ -61,16 +61,22 @@ function runTest() {
   }
   
   // Test 3: Cart page uses validation result for authoritative totals
-  console.log("\n[Cart Test 3] Verify authoritative totals from validation are used");
+  //
+  // Contract note (intentional — see src/lib/cart-pricing.ts): the hook's
+  // `authoritativeTotalBDT` is subtotal + delivery BEFORE bundle/free-delivery
+  // discounts. Those discounts live in `calculateCartPricing`, so the cart feeds
+  // the authoritative SUBTOTAL + DELIVERY into that calculator and never shows
+  // the discount-less total directly.
+  console.log("\n[Cart Test 3] Verify authoritative subtotal + delivery feed cart pricing");
   const cartUsesAuthoritativeTotals = cartContent.includes("authoritativeSubtotalBDT") &&
                                       cartContent.includes("authoritativeDeliveryChargeBDT") &&
-                                      cartContent.includes("authoritativeTotalBDT");
-  
+                                      cartContent.includes("calculateCartPricing");
+
   if (cartUsesAuthoritativeTotals) {
-    console.log("  ✅ PASS: Authoritative subtotal, delivery, and total from validation used");
+    console.log("  ✅ PASS: Authoritative subtotal + delivery feed calculateCartPricing (bundle discounts preserved)");
     passed++;
   } else {
-    console.log("  ❌ FAIL: Not using authoritative totals from validation response");
+    console.log("  ❌ FAIL: Not using authoritative subtotal/delivery in cart pricing math");
     failed++;
   }
   
@@ -158,17 +164,19 @@ function runTest() {
     failed++;
   }
   
-  // Test 9: Checkout page uses authoritative totals
-  console.log("\n[Checkout Test 3] Verify authoritative totals from validation are used");
+  // Test 9: Checkout uses the authoritative subtotal in its pricing math
+  // (same contract as the cart: discounts are applied by calculateCartPricing,
+  // so the authoritative SUBTOTAL is passed as an override, not the raw total).
+  console.log("\n[Checkout Test 3] Verify authoritative subtotal feeds checkout pricing");
   const checkoutUsesAuthoritativeTotals = checkoutContent.includes("authoritativeSubtotalBDT") &&
-                                          checkoutContent.includes("authoritativeDeliveryChargeBDT") &&
-                                          checkoutContent.includes("authoritativeTotalBDT");
-  
+                                          checkoutContent.includes("subtotalOverrideBdt") &&
+                                          checkoutContent.includes("computeCartPricing");
+
   if (checkoutUsesAuthoritativeTotals) {
-    console.log("  ✅ PASS: Authoritative subtotal, delivery, and total from validation used");
+    console.log("  ✅ PASS: Authoritative subtotal passed as pricing override (bundle discounts preserved)");
     passed++;
   } else {
-    console.log("  ❌ FAIL: Not using authoritative totals from validation response");
+    console.log("  ❌ FAIL: Not using the authoritative subtotal in checkout pricing");
     failed++;
   }
   

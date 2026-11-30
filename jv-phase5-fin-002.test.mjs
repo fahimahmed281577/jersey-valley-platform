@@ -71,7 +71,7 @@ function runTest() {
   console.log("\n[Test 3] Verify Conceptual Demo Mode banner renders conditionally");
   const hasBannerRender = content.includes("showConceptualDemoNotice ?") && 
                           content.includes("Conceptual Demo Mode") &&
-                          content.includes("Order ID + order_phone Verification Active");
+                          content.includes("Order ID + Phone Verification Active");
   
   if (hasBannerRender) {
     console.log("  ✅ PASS: Banner renders conditionally based on showConceptualDemoNotice");
@@ -81,7 +81,7 @@ function runTest() {
     // Check what's actually in the file
     const hasBanner = content.includes("Conceptual Demo Mode");
     const hasConditional = content.includes("showConceptualDemoNotice ?");
-    const hasVerificationText = content.includes("Order ID + order_phone Verification Active");
+    const hasVerificationText = content.includes("Order ID + Phone Verification Active");
     console.log(`     Has "Conceptual Demo Mode" text: ${hasBanner}`);
     console.log(`     Has conditional render: ${hasConditional}`);
     console.log(`     Has verification text: ${hasVerificationText}`);

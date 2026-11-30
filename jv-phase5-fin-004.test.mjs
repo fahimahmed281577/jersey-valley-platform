@@ -22,10 +22,12 @@ function runTest() {
   
   const checkoutPath = join(__dirname, "src", "components", "checkout", "CheckoutClient.tsx");
   const confirmationPath = join(__dirname, "src", "components", "checkout", "OrderConfirmationClient.tsx");
+  const ticketPath = join(__dirname, "src", "components", "checkout", "OrderTicketReceipt.tsx");
   const receiptStoragePath = join(__dirname, "src", "lib", "order-receipt-storage.ts");
   
   const checkoutContent = readFileSync(checkoutPath, "utf-8");
   const confirmationContent = readFileSync(confirmationPath, "utf-8");
+  const ticketContent = readFileSync(ticketPath, "utf-8");
   const receiptContent = readFileSync(receiptStoragePath, "utf-8");
   
   let passed = 0;
@@ -35,9 +37,9 @@ function runTest() {
   console.log("\n--- CHECKOUT CLIENT TESTS ---");
   
   // Test 1: Checkout imports privacy helpers from order-receipt-storage
-  console.log("\n[Checkout Test 1] Verify imports of saveSubmittedOrderReceipt and buildOrderTrackingHref");
+  console.log("\n[Checkout Test 1] Verify imports of saveSubmittedOrderReceipt and buildOrderConfirmationHref");
   const checkoutImports = checkoutContent.includes("saveSubmittedOrderReceipt") &&
-                          checkoutContent.includes("buildOrderTrackingHref") &&
+                          checkoutContent.includes("buildOrderConfirmationHref") &&
                           checkoutContent.includes("@/lib/order-receipt-storage");
   
   if (checkoutImports) {
@@ -61,17 +63,19 @@ function runTest() {
     failed++;
   }
   
-  // Test 3: Checkout uses buildOrderTrackingHref (no phone in URL - only order param)
-  console.log("\n[Checkout Test 3] Verify buildOrderTrackingHref used for tracking URL");
-  const checkoutBuildsTrackingUrl = checkoutContent.includes("buildOrderTrackingHref(") &&
+  // Test 3: Checkout routes to the confirmation receipt with the order ref only
+  // (no phone in the URL). The tracking link itself is built by the receipt.
+  console.log("\n[Checkout Test 3] Verify buildOrderConfirmationHref used for the post-order redirect");
+  const checkoutBuildsTrackingUrl = checkoutContent.includes("buildOrderConfirmationHref(") &&
                                     checkoutContent.includes("orderNumber") &&
                                     checkoutContent.includes("router.push");
-  
-  if (checkoutBuildsTrackingUrl) {
-    console.log("  ✅ PASS: buildOrderTrackingHref used for tracking URL navigation");
+  const ticketBuildsTrackingUrl = ticketContent.includes("buildOrderTrackingHref(");
+
+  if (checkoutBuildsTrackingUrl && ticketBuildsTrackingUrl) {
+    console.log("  ✅ PASS: Checkout redirects to the confirmation receipt; receipt builds the privacy-safe tracking link");
     passed++;
   } else {
-    console.log("  ❌ FAIL: buildOrderTrackingHref not used for tracking URL");
+    console.log("  ❌ FAIL: Confirmation redirect / tracking link wiring is missing");
     failed++;
   }
   

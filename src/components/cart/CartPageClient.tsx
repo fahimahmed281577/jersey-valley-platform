@@ -42,6 +42,7 @@ export function CartPageClient() {
     unavailableMessage,
     authoritativeSubtotalBDT,
     authoritativeDeliveryChargeBDT,
+    getValidationForItem,
     revalidateNow,
   } = useAuthoritativeCartValidation({
     isHydrated,
@@ -291,6 +292,7 @@ export function CartPageClient() {
                     onIncrement={incrementItem}
                     onDecrement={decrementItem}
                     onRemove={removeItem}
+                    validation={getValidationForItem(item.lineKey)}
                   />
                 ))}
               </div>

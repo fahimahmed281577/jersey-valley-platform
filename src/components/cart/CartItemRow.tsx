@@ -7,7 +7,7 @@ import { formatBDT } from "@/lib/money";
 import { MAX_QTY_PER_LINE } from "@/lib/validation";
 import { cn } from "@/lib/cn";
 import { JerseyMock } from "@/components/home/JerseyMock";
-import type { CartItem } from "@/types/cart";
+import type { CartItem, CartValidationItemResult } from "@/types/cart";
 import { imageBlurProps } from "@/lib/image-blur";
 
 function TrashIcon({ className }: { className?: string }) {
@@ -35,6 +35,12 @@ export type CartItemRowProps = {
   onRemove: (lineKey: string) => void;
   onNavigate?: () => void;
   compact?: boolean;
+  /**
+   * Server-authoritative validation for THIS line (JV-FIN-003).
+   * Display-only: it drives the OUT OF STOCK / LOW STOCK badges so the cart
+   * shows the same live stock state as checkout, without touching pricing math.
+   */
+  validation?: CartValidationItemResult;
 };
 
 export function CartItemRow({
@@ -44,6 +50,7 @@ export function CartItemRow({
   onRemove,
   onNavigate,
   compact = false,
+  validation,
 }: CartItemRowProps) {
   const [isRemoving, setIsRemoving] = useState(false);
   const removeTimerRef = useRef<number | null>(null);
@@ -176,6 +183,16 @@ export function CartItemRow({
             {hasCustomPrint ? (
               <span className="inline-flex items-center rounded-md border border-storm/30 bg-cyan/20 px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.05em] text-ink">
                 Print: {item.customPrint?.name || "—"} #{item.customPrint?.number || "—"}
+              </span>
+            ) : null}
+            {validation?.stockStatus === "oos" ? (
+              <span className="inline-flex items-center rounded-md bg-danger/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.05em] text-danger">
+                Out of stock
+              </span>
+            ) : null}
+            {validation?.stockStatus === "low" ? (
+              <span className="inline-flex items-center rounded-md bg-warning/10 px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.05em] text-warning">
+                Low stock
               </span>
             ) : null}
             {item.isConceptual ? (
