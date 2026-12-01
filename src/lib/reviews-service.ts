@@ -112,7 +112,7 @@ export async function fetchApprovedProductReviews(
   if (!isSupabaseConfigured() || !productId) return [];
   const res = await supabaseRestRequest<RawReviewRow[]>(
     `product_reviews?product_id=eq.${encodeURIComponent(productId)}&status=eq.approved&select=id,product_id,customer_name,rating,comment,photo_url,is_verified_buyer,created_at&order=created_at.desc&limit=50`,
-    { quietMissingTable: true },
+    { quietMissingTable: true, revalidateSeconds: 300 },
   );
   if (res.error || !Array.isArray(res.data)) return [];
 

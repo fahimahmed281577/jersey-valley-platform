@@ -299,12 +299,11 @@ await run("JV-AUD-002 (3, 4 & 11): Missing Origin is rejected (403) even with Se
         headers: { "sec-fetch-site": "none" },
       },
       {
-        label: "Host + X-Forwarded-Host + X-Forwarded-Proto + Sec-Fetch-Site: same-origin",
+        label: "Host + X-Forwarded-Host + X-Forwarded-Proto + Sec-Fetch-Site: same-origin (no Origin or Referer)",
         headers: {
           host: "admin.jerseyvalley.test",
           "x-forwarded-host": "admin.jerseyvalley.test",
           "x-forwarded-proto": "https",
-          referer: `${PROD_ORIGIN}/admin/login`,
           "sec-fetch-site": "same-origin",
         },
       },

@@ -68,7 +68,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           found: false,
-          error: "Both Order ID and Customer Phone Number (order_phone) are required.",
+          error: "Both Order ID and Customer Phone Number are required.",
         },
         { status: 400 },
       );

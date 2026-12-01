@@ -333,7 +333,7 @@ export function OrderTicketReceipt() {
                     type="button"
                     onClick={handleCopy}
                     aria-label="Copy order ID"
-                    className="jv-press inline-flex h-6 items-center rounded-full bg-cyan px-2.5 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#062F38] hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1D22]"
+                    className="jv-press inline-flex h-8 items-center rounded-full bg-cyan px-3 text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#062F38] hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1D22]"
                   >
                     {copied ? "Copied!" : "Copy"}
                   </button>

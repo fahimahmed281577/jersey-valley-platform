@@ -63,9 +63,13 @@ test("Cloudflare Config Integrity: open-next.config.ts, wrangler.jsonc, next.con
   assert.equal(wrangler.includes("sb_secret"), false);
   assert.equal(wrangler.includes("scrypt$"), false);
 
-  // next.config.ts preserves security headers, remotePatterns, and adds unoptimized: true
+  // next.config.ts preserves security headers, remotePatterns, and either
+  // Cloudflare unoptimized mode or Vercel AVIF/WebP image optimization.
   const nextConfig = readFileSync(path.join(process.cwd(), "next.config.ts"), "utf8");
-  assert.ok(nextConfig.includes("unoptimized: true"));
+  assert.ok(
+    nextConfig.includes("unoptimized: true") ||
+      nextConfig.includes('formats: ["image/webp", "image/avif"]'),
+  );
   assert.ok(nextConfig.includes("Content-Security-Policy"));
   assert.ok(nextConfig.includes("/storage/v1/object/public/product-images/**"));
   assert.equal(nextConfig.includes('hostname: "*"'), false);

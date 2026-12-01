@@ -160,7 +160,7 @@ export function CartItemRow({
                 </Link>
               </h3>
               <p className="mt-0.5 text-xs font-medium text-muted">
-                {item.club} · {item.season}
+                {[item.club, item.season].filter(Boolean).join(" · ")}
               </p>
             </div>
 
@@ -169,7 +169,7 @@ export function CartItemRow({
               onClick={triggerRemove}
               disabled={isRemoving}
               aria-label={`Remove ${item.name} (Size ${item.size}) from cart`}
-              className="jv-press inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted hover:bg-bone hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text disabled:cursor-not-allowed disabled:opacity-40"
+              className="jv-press inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-muted hover:bg-bone hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:w-9"
             >
               <TrashIcon className="h-4 w-4" />
             </button>
@@ -215,14 +215,14 @@ export function CartItemRow({
               onClick={handleDecrement}
               disabled={isRemoving}
               aria-label={`Decrease quantity of ${item.name} (Size ${item.size})`}
-              className="jv-press inline-flex h-8 w-8 items-center justify-center rounded-l-lg text-sm font-bold text-ink hover:bg-bone focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text disabled:cursor-not-allowed disabled:opacity-40"
+              className="jv-press inline-flex h-10 w-10 items-center justify-center rounded-l-lg text-sm font-bold text-ink hover:bg-bone focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:w-9"
             >
               −
             </button>
             <span
               key={`qty-${item.quantity}`}
               aria-live="polite"
-              className="jv-value-bump inline-flex h-8 min-w-8 items-center justify-center px-2 text-xs font-extrabold tabular-nums text-ink"
+              className="jv-value-bump inline-flex h-10 min-w-8 items-center justify-center px-2 text-xs font-extrabold tabular-nums text-ink sm:h-9"
             >
               {item.quantity}
             </span>
@@ -231,7 +231,7 @@ export function CartItemRow({
               onClick={handleIncrement}
               disabled={isRemoving || item.quantity >= MAX_QTY_PER_LINE}
               aria-label={`Increase quantity of ${item.name} (Size ${item.size})`}
-              className="jv-press inline-flex h-8 w-8 items-center justify-center rounded-r-lg text-sm font-bold text-ink hover:bg-bone focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text disabled:cursor-not-allowed disabled:opacity-40"
+              className="jv-press inline-flex h-10 w-10 items-center justify-center rounded-r-lg text-sm font-bold text-ink hover:bg-bone focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:w-9"
             >
               +
             </button>

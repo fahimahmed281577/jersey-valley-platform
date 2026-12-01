@@ -593,7 +593,7 @@ export function Header() {
             aria-label="Search jerseys"
             aria-haspopup="dialog"
             aria-expanded={searchOpen}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/85 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.11] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan lg:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/85 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.11] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan lg:hidden"
           >
             <SearchIcon className="h-4 w-4" />
           </button>
@@ -602,7 +602,7 @@ export function Header() {
             type="button"
             onClick={() => openDrawer()}
             aria-label={`Shopping cart (${displayCount} ${displayCount === 1 ? "item" : "items"})`}
-            className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/90 transition-all duration-200 hover:border-[#02EFF0]/40 hover:bg-white/[0.12] hover:text-cyan focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan"
+            className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/90 transition-all duration-200 hover:border-[#02EFF0]/40 hover:bg-white/[0.12] hover:text-cyan focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan lg:h-9 lg:w-9"
           >
             <CartIcon className="h-[18px] w-[18px]" />
             <motion.span
@@ -638,7 +638,7 @@ export function Header() {
             aria-expanded={menuOpen}
             aria-controls="mobile-nav"
             onClick={() => setMenuOpen((open) => !open)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/90 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.12] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan lg:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white/90 transition-all duration-200 hover:border-white/20 hover:bg-white/[0.12] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan lg:hidden"
           >
             <MenuIcon className="h-5 w-5" />
           </button>

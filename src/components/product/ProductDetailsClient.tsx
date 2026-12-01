@@ -532,13 +532,24 @@ export function ProductDetailsClient({
                       )}
                     >
                       <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-lg bg-ink-deep p-1.5">
-                        <JerseyMock
-                          uid={`pdp-thumb-${product.id}-${thumb.id}`}
-                          colourway={product.colourway}
-                          view={thumb.id}
-                          customName={customName}
-                          customNumber={customNumber}
-                        />
+                        {thumb.id === "front" && hasPhoto && product.imageUrl ? (
+                          <Image
+                            src={product.imageUrl}
+                            alt={`${product.name} front thumbnail`}
+                            fill
+                            sizes="56px"
+                            className="object-contain p-1"
+                            {...imageBlurProps(product.imageUrl, "dark")}
+                          />
+                        ) : (
+                          <JerseyMock
+                            uid={`pdp-thumb-${product.id}-${thumb.id}`}
+                            colourway={product.colourway}
+                            view={thumb.id}
+                            customName={customName}
+                            customNumber={customNumber}
+                          />
+                        )}
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="font-sans text-xs font-bold uppercase tracking-[0.06em] text-ink sm:text-sm">
@@ -625,7 +636,7 @@ export function ProductDetailsClient({
                   <button
                     type="button"
                     onClick={() => setSizeGuideOpen(true)}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.06em] text-accent-text underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
+                    className="inline-flex min-h-[36px] items-center gap-1.5 py-1 text-xs font-bold uppercase tracking-[0.06em] text-accent-text underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
                   >
                     <RulerIcon className="h-4 w-4" />
                     <span>Size Guide</span>
@@ -901,7 +912,6 @@ export function ProductDetailsClient({
                   role="listitem"
                   className="flex flex-col items-center gap-1.5 border-x border-line/40 text-center"
                 >
-                  <span className="mt-0.5" />
                   <PrintTrustIcon className="h-5 w-5 shrink-0 text-accent-text" />
                   <span className="text-[10px] font-bold uppercase leading-tight tracking-[0.04em] text-ink sm:text-[11px]">
                     Custom Name &amp; Number
@@ -1024,7 +1034,7 @@ export function ProductDetailsClient({
             onClick={handleAddToCart}
             disabled={isSoldOut || isAdding}
             className={cn(
-              "jv-press inline-flex h-10 shrink-0 items-center justify-center rounded-lg px-4 text-xs font-bold uppercase tracking-[0.06em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
+              "jv-press inline-flex h-11 shrink-0 items-center justify-center rounded-lg px-4 text-xs font-bold uppercase tracking-[0.06em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan",
               isSoldOut
                 ? "cursor-not-allowed bg-white/10 text-white/50"
                 : justAdded
