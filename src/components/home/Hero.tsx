@@ -51,39 +51,45 @@ export function Hero({
   return (
     <section
       aria-labelledby="hero-heading"
-      className="relative isolate overflow-hidden bg-ink-deep text-white"
+      className="relative isolate overflow-hidden bg-[#061317] text-white"
     >
-      {/* Base atmospheric stadium lighting & deep Storm Green gradients */}
+      {/* Seamless full-bleed dark storm-green stadium canvas (#061317 / #09181C) */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         <div
           className="absolute inset-0"
           style={{
             background:
-              "radial-gradient(75% 85% at 74% 38%, rgba(2,239,240,0.22) 0%, rgba(15,40,47,0.88) 48%, rgba(8,32,38,1) 82%)",
+              "radial-gradient(80% 90% at 72% 36%, rgba(2,239,240,0.14) 0%, rgba(9,24,28,0.92) 48%, #061317 85%)",
           }}
         />
-        {/* Static cyan floodlight bloom on left & top-right (zero ambient animation) */}
+        {/* Subtle static cyan stadium depth behind the copy & floodlights (zero ambient motion) */}
         <div
-          className="absolute -right-20 -top-20 h-[560px] w-[740px] rounded-full blur-3xl"
+          className="absolute -right-16 -top-24 h-[540px] w-[720px] rounded-full blur-3xl"
           style={{
             background:
-              "radial-gradient(circle, rgba(2,239,240,0.28) 0%, rgba(15,40,47,0) 70%)",
+              "radial-gradient(circle, rgba(2,239,240,0.18) 0%, rgba(9,24,28,0) 70%)",
           }}
         />
         <div
-          className="absolute left-[14%] top-[28%] h-[360px] w-[420px] rounded-full blur-3xl"
+          className="absolute left-[10%] top-[26%] h-[360px] w-[440px] rounded-full blur-3xl"
           style={{
             background:
-              "radial-gradient(circle, rgba(2,239,240,0.09) 0%, rgba(8,32,38,0) 72%)",
+              "radial-gradient(circle, rgba(2,239,240,0.06) 0%, rgba(6,19,23,0) 72%)",
           }}
         />
       </div>
 
-      {/* Desktop: Static full-bleed right-side footballer seamlessly integrated into the stadium */}
+      {/* Desktop: Seamless full-bleed static hero player & stadium floodlights (alpha-masked left edge = zero vertical seam) */}
       <div
         aria-hidden="true"
         data-hero-visual="desktop"
-        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[64%] lg:block xl:w-[62%]"
+        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[72%] lg:block xl:w-[68%]"
+        style={{
+          maskImage:
+            "linear-gradient(90deg, transparent 0%, transparent 6%, rgba(0,0,0,0.32) 22%, rgba(0,0,0,0.82) 40%, #000 54%)",
+          WebkitMaskImage:
+            "linear-gradient(90deg, transparent 0%, transparent 6%, rgba(0,0,0,0.32) 22%, rgba(0,0,0,0.82) 40%, #000 54%)",
+        }}
       >
         <div className="absolute inset-0">
           <Image
@@ -92,23 +98,25 @@ export function Hero({
             fill
             priority
             quality={90}
-            sizes="64vw"
+            sizes="72vw"
             className="object-cover object-[center_top]"
             {...imageBlurProps(heroImageSrc, "dark")}
           />
         </div>
-        {/* Multi-stop horizontal blend so the stadium image dissolves naturally into the left copy zone with zero visible seam */}
-        <div
-          className="absolute inset-y-0 -left-1 w-[58%]"
-          style={{
-            background:
-              "linear-gradient(90deg, #082026 0%, #082026 16%, rgba(8,32,38,0.92) 38%, rgba(8,32,38,0.48) 68%, rgba(8,32,38,0) 100%)",
-          }}
-        />
-        {/* Top and bottom atmospheric feathering */}
-        <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-ink-deep/65 via-ink-deep/20 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-ink-deep via-ink-deep/45 to-transparent" />
+        {/* Subtle top & bottom atmospheric feathering into header (#07181E) and dark base (#061317) */}
+        <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#07181E]/75 via-[#061317]/20 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#061317]/90 via-[#061317]/30 to-transparent" />
       </div>
+
+      {/* Full-width left-to-right readability scrim so headline & CTAs stay crisp with zero box boundary */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 hidden lg:block"
+        style={{
+          background:
+            "linear-gradient(90deg, rgba(6,19,23,0.92) 0%, rgba(6,19,23,0.72) 34%, rgba(6,19,23,0.22) 56%, rgba(6,19,23,0) 72%)",
+        }}
+      />
 
       <Container className="relative z-10">
         <div className="grid grid-cols-1 items-center lg:min-h-[680px] lg:grid-cols-12 xl:min-h-[720px]">
@@ -186,11 +194,17 @@ export function Hero({
         </div>
       </Container>
 
-      {/* Tablet & Mobile: Static full-bleed integrated stadium & footballer showcase */}
-      <div className="relative -mt-2 w-full lg:hidden">
+      {/* Tablet & Mobile: Seamless static full-bleed stadium & footballer showcase */}
+      <div className="relative -mt-4 w-full lg:hidden">
         <div
           data-hero-visual="mobile"
           className="relative aspect-[16/13] w-full sm:aspect-[16/11]"
+          style={{
+            maskImage:
+              "linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.45) 12%, #000 26%, #000 100%)",
+            WebkitMaskImage:
+              "linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.45) 12%, #000 26%, #000 100%)",
+          }}
         >
           <div className="absolute inset-0">
             <Image
@@ -204,22 +218,10 @@ export function Hero({
               {...imageBlurProps(heroImageSrc, "dark")}
             />
           </div>
-          {/* Seamless top, side, and bottom blending into the dark Storm Green hero canvas */}
+          {/* Subtle edge feathering into #061317 */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-ink-deep via-ink-deep/60 to-transparent"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-ink-deep via-ink-deep/35 to-transparent"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-ink-deep/65 to-transparent"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-ink-deep via-ink-deep/65 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#061317]/90 via-[#061317]/35 to-transparent"
           />
         </div>
       </div>
