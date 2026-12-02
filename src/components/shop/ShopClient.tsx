@@ -803,7 +803,7 @@ export function ShopClient({
             onClick={() => setDrawerOpen(true)}
             aria-expanded={drawerOpen}
             aria-controls="mobile-filter-drawer"
-            className="jv-press inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-storm bg-storm px-3.5 text-xs font-bold uppercase tracking-[0.06em] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
+            className="jv-press inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-storm bg-storm px-3.5 text-xs font-bold uppercase tracking-[0.06em] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text"
           >
             <FilterIcon className="h-4 w-4 text-cyan" />
             <span>Filters</span>
@@ -825,7 +825,7 @@ export function ShopClient({
               id="mobile-sort-select"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="jv-input h-10 max-w-[190px] truncate rounded-lg border border-line-strong bg-white px-2.5 text-xs font-semibold text-ink focus:border-accent-text focus:outline-none focus:ring-2 focus:ring-accent-text"
+              className="jv-input h-11 max-w-[190px] truncate rounded-lg border border-line-strong bg-white px-2.5 text-xs font-semibold text-ink focus:border-accent-text focus:outline-none focus:ring-2 focus:ring-accent-text"
             >
               {SORT_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id} disabled={opt.disabled}>

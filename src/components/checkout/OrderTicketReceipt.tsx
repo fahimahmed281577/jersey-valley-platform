@@ -325,7 +325,10 @@ export function OrderTicketReceipt() {
                   ORDER CONFIRMED
                 </h1>
 
-                <div className="mt-3 inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5">
+                <div className="mt-3 inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/65">
+                    Order ID:
+                  </span>
                   <span className="font-mono text-[12px] font-bold tracking-[0.02em] text-white sm:text-[13px]">
                     {receipt.orderNumber}
                   </span>
@@ -398,24 +401,26 @@ export function OrderTicketReceipt() {
                   );
                   return (
                     <li key={item.lineKey} className="flex items-start gap-3">
-                      <div className="relative h-14 w-12 shrink-0 overflow-hidden rounded-lg bg-[#0F282F] p-1">
+                      <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-[#0F282F]">
                         {item.imageUrl ? (
                           <Image
                             src={item.imageUrl}
                             alt={item.name}
                             fill
-                            sizes="48px"
-                            className="object-contain"
+                            sizes="56px"
+                            className="object-cover"
                             {...imageBlurProps(item.imageUrl, "dark")}
                           />
                         ) : (
-                          <JerseyMock
-                            uid={`ticket-${item.lineKey}`}
-                            colourway={item.colourway}
-                            view={hasPrint ? "back" : "front"}
-                            customName={item.customPrint?.name}
-                            customNumber={item.customPrint?.number}
-                          />
+                          <div className="h-full w-full p-1">
+                            <JerseyMock
+                              uid={`ticket-${item.lineKey}`}
+                              colourway={item.colourway}
+                              view={hasPrint ? "back" : "front"}
+                              customName={item.customPrint?.name}
+                              customNumber={item.customPrint?.number}
+                            />
+                          </div>
                         )}
                       </div>
                       <div className="min-w-0 flex-1">

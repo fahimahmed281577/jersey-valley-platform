@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import { useCart } from "@/components/cart/CartProvider";
@@ -10,12 +11,16 @@ import { Container } from "@/components/ui/Container";
 import { Field } from "@/components/ui/Field";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/cn";
+import { imageBlurProps } from "@/lib/image-blur";
 import { formatBDT } from "@/lib/money";
 import {
   formatPaymentMethodLabel,
   formatPaymentStatusLabel,
 } from "@/lib/payment-config";
-import { findDemoOrderInLocalHistory } from "@/lib/order-receipt-storage";
+import {
+  findDemoOrderInLocalHistory,
+  loadConfirmationReceipt,
+} from "@/lib/order-receipt-storage";
 import {
   isValidBangladeshPhone,
   isValidOrderNumberFormat,
@@ -120,6 +125,27 @@ export function TrackOrderClient() {
       // ignore URL rewrite errors
     }
   }, [hasLegacyPhoneParam]);
+
+  // Same-tab auto-lookup when arriving from /order-confirmation?order=JV-...:
+  // Privacy rule (JV-FIN-004): phone is never read from URL params or localStorage;
+  // it is only matched against this tab's short-lived sessionStorage receipt.
+  const autoLookedUpOrderRef = useRef<string>("");
+  useEffect(() => {
+    const cleanParam = initialOrderParam.trim();
+    if (!cleanParam || !isValidOrderNumberFormat(cleanParam)) return;
+    const normalizedId = normalizeOrderNumber(cleanParam);
+    if (autoLookedUpOrderRef.current === normalizedId) return;
+
+    const sessionReceipt = loadConfirmationReceipt({ orderParam: normalizedId });
+    const sessionPhone = sessionReceipt?.customer.orderPhone?.trim() ?? "";
+    if (!sessionReceipt || !isValidBangladeshPhone(sessionPhone)) return;
+
+    autoLookedUpOrderRef.current = normalizedId;
+    setOrderNumber(normalizedId);
+    setOrderPhone(sessionPhone);
+    void executeLookup(normalizedId, sessionPhone);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialOrderParam]);
 
   // Reuse existing authoritative mode signals (JV-FIN-002):
   // - Authoritative `mode` returned by `/api/orders/track` (`isSupabaseConfigured()` on server)
@@ -661,14 +687,27 @@ export function TrackOrderClient() {
                         className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="relative h-14 w-12 shrink-0 overflow-hidden rounded-lg bg-ink-deep p-1">
-                            <JerseyMock
-                              uid={`track-item-${item.lineKey}`}
-                              colourway={item.colourway}
-                              view={hasPrint ? "back" : "front"}
-                              customName={item.customPrint?.name}
-                              customNumber={item.customPrint?.number}
-                            />
+                          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-ink-deep">
+                            {item.imageUrl ? (
+                              <Image
+                                src={item.imageUrl}
+                                alt={item.name}
+                                fill
+                                sizes="56px"
+                                className="object-cover"
+                                {...imageBlurProps(item.imageUrl, "dark")}
+                              />
+                            ) : (
+                              <div className="h-full w-full p-1">
+                                <JerseyMock
+                                  uid={`track-item-${item.lineKey}`}
+                                  colourway={item.colourway}
+                                  view={hasPrint ? "back" : "front"}
+                                  customName={item.customPrint?.name}
+                                  customNumber={item.customPrint?.number}
+                                />
+                              </div>
+                            )}
                           </div>
                           <div>
                             <p className="font-sans text-sm font-bold text-ink">
