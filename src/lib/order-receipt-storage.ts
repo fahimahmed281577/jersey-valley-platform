@@ -29,6 +29,7 @@ export const MAX_DEMO_HISTORY_ITEMS = 20;
 const VALID_ORDER_STATUSES: readonly OrderStatus[] = [
   "Order Placed",
   "Confirmed",
+  "Processing",
   "Shipped",
   "Delivered",
   "Cancelled",
