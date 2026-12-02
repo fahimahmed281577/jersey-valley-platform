@@ -1,5 +1,9 @@
 import type { MetadataRoute } from "next";
-import { buildProductionCanonicalUrl } from "@/lib/site-url";
+import {
+  buildProductionCanonicalUrl,
+  DEFAULT_CANONICAL_SITE_URL,
+  resolveProductionSiteUrl,
+} from "@/lib/site-url";
 
 /**
  * Builds robots.txt rules for Jersey Valley.
@@ -29,5 +33,7 @@ export function buildRobotsConfig(options?: {
 }
 
 export default function robots(): MetadataRoute.Robots {
-  return buildRobotsConfig();
+  const canonicalOrigin =
+    resolveProductionSiteUrl()?.origin ?? DEFAULT_CANONICAL_SITE_URL;
+  return buildRobotsConfig({ rawUrl: canonicalOrigin });
 }

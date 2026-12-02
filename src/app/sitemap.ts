@@ -5,12 +5,14 @@ import {
 } from "@/lib/server/catalogue-service";
 import {
   buildProductionCanonicalUrl,
+  DEFAULT_CANONICAL_SITE_URL,
   resolveProductionSiteUrl,
 } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
 
 const SAFE_PRODUCT_SLUG = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
+const SITEMAP_CATALOGUE_TIMEOUT_MS = 5000;
 
 export type BuildSitemapOptions = {
   rawUrl?: string;
@@ -46,14 +48,27 @@ export async function buildSitemapEntries(
   ];
 
   const loadCatalogue = options?.fetchCatalogueFn ?? fetchCatalogue;
-  let catalogue: CatalogueResult;
+  let catalogue: CatalogueResult | null;
   try {
-    catalogue = await loadCatalogue();
+    catalogue = await new Promise<CatalogueResult | null>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        resolve(null);
+      }, SITEMAP_CATALOGUE_TIMEOUT_MS);
+      loadCatalogue()
+        .then((res) => {
+          clearTimeout(timer);
+          resolve(res);
+        })
+        .catch((err) => {
+          clearTimeout(timer);
+          reject(err);
+        });
+    });
   } catch {
     return entries;
   }
 
-  if (!catalogue.ok) {
+  if (!catalogue || !catalogue.ok) {
     return entries;
   }
 
@@ -81,5 +96,7 @@ export async function buildSitemapEntries(
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  return buildSitemapEntries();
+  const canonicalOrigin =
+    resolveProductionSiteUrl()?.origin ?? DEFAULT_CANONICAL_SITE_URL;
+  return buildSitemapEntries({ rawUrl: canonicalOrigin });
 }

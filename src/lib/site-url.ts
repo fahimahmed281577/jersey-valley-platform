@@ -188,7 +188,8 @@ export function buildProductionAssetUrl(
   return new URL(trimmed, origin).toString();
 }
 
-const DEFAULT_FALLBACK_ORIGIN = "https://jersey-valley-platform.vercel.app";
+export const DEFAULT_CANONICAL_SITE_URL = "https://jerseyvalley.vercel.app";
+const DEFAULT_FALLBACK_ORIGIN = DEFAULT_CANONICAL_SITE_URL;
 
 /**
  * Resolves the canonical public storefront origin for transactional emails,
