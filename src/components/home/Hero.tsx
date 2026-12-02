@@ -3,10 +3,6 @@ import { Container } from "@/components/ui/Container";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { KineticHeadline } from "@/components/motion/KineticHeadline";
 import { FadeUp } from "@/components/motion/FadeUp";
-import { Parallax } from "@/components/motion/Parallax";
-import { ImageSettle } from "@/components/motion/ImageSettle";
-import { TiltCard } from "@/components/motion/TiltCard";
-import { BreathingGlow } from "@/components/motion/BreathingGlow";
 import { SectionDash } from "@/components/motion/SectionDash";
 import { HeroSlideDots } from "@/components/motion/HeroSlideDots";
 import {
@@ -66,48 +62,41 @@ export function Hero({
               "radial-gradient(75% 85% at 74% 38%, rgba(2,239,240,0.22) 0%, rgba(15,40,47,0.88) 48%, rgba(8,32,38,1) 82%)",
           }}
         />
-        {/* Ambient cyan floodlight bloom on left & top-right — faint breathing pulse */}
-        <BreathingGlow period={5.2} minOpacity={0.72}>
-          <div
-            className="absolute -right-20 -top-20 h-[560px] w-[740px] rounded-full blur-3xl"
-            style={{
-              background:
-                "radial-gradient(circle, rgba(2,239,240,0.28) 0%, rgba(15,40,47,0) 70%)",
-            }}
-          />
-        </BreathingGlow>
-        <BreathingGlow period={6.4} minOpacity={0.78} delay={1.4}>
-          <div
-            className="absolute left-[14%] top-[28%] h-[360px] w-[420px] rounded-full blur-3xl"
-            style={{
-              background:
-                "radial-gradient(circle, rgba(2,239,240,0.09) 0%, rgba(8,32,38,0) 72%)",
-            }}
-          />
-        </BreathingGlow>
+        {/* Static cyan floodlight bloom on left & top-right (zero ambient animation) */}
+        <div
+          className="absolute -right-20 -top-20 h-[560px] w-[740px] rounded-full blur-3xl"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(2,239,240,0.28) 0%, rgba(15,40,47,0) 70%)",
+          }}
+        />
+        <div
+          className="absolute left-[14%] top-[28%] h-[360px] w-[420px] rounded-full blur-3xl"
+          style={{
+            background:
+              "radial-gradient(circle, rgba(2,239,240,0.09) 0%, rgba(8,32,38,0) 72%)",
+          }}
+        />
       </div>
 
-      {/* Desktop: Full-bleed right-side footballer seamlessly integrated into the stadium */}
-      <Parallax
+      {/* Desktop: Static full-bleed right-side footballer seamlessly integrated into the stadium */}
+      <div
         aria-hidden="true"
-        offset={72}
+        data-hero-visual="desktop"
         className="pointer-events-none absolute inset-y-0 right-0 hidden w-[64%] lg:block xl:w-[62%]"
       >
-        <ImageSettle className="absolute inset-0" delay={0.2}>
-          {/* Desktop-only mouse-reactive stadium depth (±5°, spring reset). */}
-          <TiltCard className="absolute inset-0" maxTilt={5}>
-            <Image
-              src={heroImageSrc}
-              alt=""
-              fill
-              priority
-              quality={90}
-              sizes="64vw"
-              className="object-cover object-[center_top]"
-              {...imageBlurProps(heroImageSrc, "dark")}
-            />
-          </TiltCard>
-        </ImageSettle>
+        <div className="absolute inset-0">
+          <Image
+            src={heroImageSrc}
+            alt=""
+            fill
+            priority
+            quality={90}
+            sizes="64vw"
+            className="object-cover object-[center_top]"
+            {...imageBlurProps(heroImageSrc, "dark")}
+          />
+        </div>
         {/* Multi-stop horizontal blend so the stadium image dissolves naturally into the left copy zone with zero visible seam */}
         <div
           className="absolute inset-y-0 -left-1 w-[58%]"
@@ -119,7 +108,7 @@ export function Hero({
         {/* Top and bottom atmospheric feathering */}
         <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-ink-deep/65 via-ink-deep/20 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-ink-deep via-ink-deep/45 to-transparent" />
-      </Parallax>
+      </div>
 
       <Container className="relative z-10">
         <div className="grid grid-cols-1 items-center lg:min-h-[680px] lg:grid-cols-12 xl:min-h-[720px]">
@@ -197,10 +186,13 @@ export function Hero({
         </div>
       </Container>
 
-      {/* Tablet & Mobile: Full-bleed integrated stadium & footballer showcase (no isolated box border) */}
+      {/* Tablet & Mobile: Static full-bleed integrated stadium & footballer showcase */}
       <div className="relative -mt-2 w-full lg:hidden">
-        <Parallax offset={40} className="relative aspect-[16/13] w-full sm:aspect-[16/11]">
-          <ImageSettle className="absolute inset-0" delay={0.2}>
+        <div
+          data-hero-visual="mobile"
+          className="relative aspect-[16/13] w-full sm:aspect-[16/11]"
+        >
+          <div className="absolute inset-0">
             <Image
               src={heroImageSrc}
               alt="Footballer wearing an abstract custom Jersey Valley kit in a night stadium illuminated by cyan floodlights"
@@ -209,8 +201,9 @@ export function Hero({
               quality={90}
               sizes="100vw"
               className="object-cover object-[center_6%]"
+              {...imageBlurProps(heroImageSrc, "dark")}
             />
-          </ImageSettle>
+          </div>
           {/* Seamless top, side, and bottom blending into the dark Storm Green hero canvas */}
           <div
             aria-hidden="true"
@@ -228,7 +221,7 @@ export function Hero({
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-ink-deep via-ink-deep/65 to-transparent"
           />
-        </Parallax>
+        </div>
       </div>
 
       {/* Bottom slide indicator dots — rendered ONLY when the hero actually
