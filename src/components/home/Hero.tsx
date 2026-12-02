@@ -83,12 +83,12 @@ export function Hero({
       <div
         aria-hidden="true"
         data-hero-visual="desktop"
-        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[72%] lg:block xl:w-[68%]"
+        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[66%] lg:block xl:w-[64%]"
         style={{
           maskImage:
-            "linear-gradient(90deg, transparent 0%, transparent 6%, rgba(0,0,0,0.32) 22%, rgba(0,0,0,0.82) 40%, #000 54%)",
+            "linear-gradient(90deg, transparent 0%, transparent 5%, rgba(0,0,0,0.35) 20%, rgba(0,0,0,0.85) 38%, #000 52%)",
           WebkitMaskImage:
-            "linear-gradient(90deg, transparent 0%, transparent 6%, rgba(0,0,0,0.32) 22%, rgba(0,0,0,0.82) 40%, #000 54%)",
+            "linear-gradient(90deg, transparent 0%, transparent 5%, rgba(0,0,0,0.35) 20%, rgba(0,0,0,0.85) 38%, #000 52%)",
         }}
       >
         <div className="absolute inset-0">
@@ -98,15 +98,20 @@ export function Hero({
             fill
             priority
             quality={90}
-            sizes="72vw"
+            sizes="66vw"
             className="object-cover object-[center_top]"
             {...imageBlurProps(heroImageSrc, "dark")}
           />
         </div>
-        {/* Subtle top & bottom atmospheric feathering into header (#07181E) and dark base (#061317) */}
-        <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#07181E]/75 via-[#061317]/20 to-transparent" />
+        {/* Subtle bottom atmospheric feathering into dark base (#061317) */}
         <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#061317]/90 via-[#061317]/30 to-transparent" />
       </div>
+
+      {/* Seamless top header (#07181E) to hero canvas blend across full width */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#07181E] via-[#07181E]/45 to-transparent"
+      />
 
       {/* Full-width left-to-right readability scrim so headline & CTAs stay crisp with zero box boundary */}
       <div
@@ -114,7 +119,7 @@ export function Hero({
         className="pointer-events-none absolute inset-0 hidden lg:block"
         style={{
           background:
-            "linear-gradient(90deg, rgba(6,19,23,0.92) 0%, rgba(6,19,23,0.72) 34%, rgba(6,19,23,0.22) 56%, rgba(6,19,23,0) 72%)",
+            "linear-gradient(90deg, rgba(6,19,23,0.92) 0%, rgba(6,19,23,0.72) 34%, rgba(6,19,23,0.22) 54%, rgba(6,19,23,0) 70%)",
         }}
       />
 
@@ -176,7 +181,7 @@ export function Hero({
                   href="#shop-by-category"
                   variant="outline-light"
                   size="lg"
-                  className="h-13 w-full border-white/60 px-8 text-sm font-bold uppercase tracking-[0.08em] sm:w-auto sm:text-base"
+                  className="h-13 w-full border-white/40 bg-[#07181E]/75 px-8 text-sm font-bold uppercase tracking-[0.08em] text-white backdrop-blur-xs hover:border-cyan/70 hover:bg-[#0D2730]/90 hover:text-white sm:w-auto sm:text-base"
                 >
                   <span
                     data-sps-key="homepage.heroSecondaryCta"
