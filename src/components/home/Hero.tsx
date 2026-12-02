@@ -79,16 +79,16 @@ export function Hero({
         />
       </div>
 
-      {/* Desktop: Seamless full-bleed static hero player & stadium floodlights (alpha-masked left edge = zero vertical seam) */}
+      {/* Desktop: Static full-height hero visual matched to natural 560x534 aspect ratio so head, JERSEY VALLEY print, and football are never cropped */}
       <div
         aria-hidden="true"
         data-hero-visual="desktop"
-        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[66%] lg:block xl:w-[64%]"
+        className="pointer-events-none absolute inset-y-0 right-0 hidden aspect-[560/534] h-full max-w-[60vw] lg:block"
         style={{
           maskImage:
-            "linear-gradient(90deg, transparent 0%, transparent 5%, rgba(0,0,0,0.35) 20%, rgba(0,0,0,0.85) 38%, #000 52%)",
+            "linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.38) 14%, rgba(0,0,0,0.86) 28%, #000 42%)",
           WebkitMaskImage:
-            "linear-gradient(90deg, transparent 0%, transparent 5%, rgba(0,0,0,0.35) 20%, rgba(0,0,0,0.85) 38%, #000 52%)",
+            "linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.38) 14%, rgba(0,0,0,0.86) 28%, #000 42%)",
         }}
       >
         <div className="absolute inset-0">
@@ -98,13 +98,13 @@ export function Hero({
             fill
             priority
             quality={90}
-            sizes="66vw"
-            className="object-cover object-[center_top]"
+            sizes="(min-width: 1280px) 755px, 60vw"
+            className="object-contain object-right-bottom"
             {...imageBlurProps(heroImageSrc, "dark")}
           />
         </div>
         {/* Subtle bottom atmospheric feathering into dark base (#061317) */}
-        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#061317]/90 via-[#061317]/30 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#061317]/80 via-[#061317]/20 to-transparent" />
       </div>
 
       {/* Seamless top header (#07181E) to hero canvas blend across full width */}
@@ -199,16 +199,16 @@ export function Hero({
         </div>
       </Container>
 
-      {/* Tablet & Mobile: Seamless static full-bleed stadium & footballer showcase */}
+      {/* Tablet & Mobile: Static uncropped stadium & footballer showcase matching natural 560x534 aspect ratio */}
       <div className="relative -mt-4 w-full lg:hidden">
         <div
           data-hero-visual="mobile"
-          className="relative aspect-[16/13] w-full sm:aspect-[16/11]"
+          className="relative mx-auto aspect-[560/534] w-full max-w-[560px]"
           style={{
             maskImage:
-              "linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.45) 12%, #000 26%, #000 100%)",
+              "linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.5) 10%, #000 22%, #000 100%)",
             WebkitMaskImage:
-              "linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.45) 12%, #000 26%, #000 100%)",
+              "linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.5) 10%, #000 22%, #000 100%)",
           }}
         >
           <div className="absolute inset-0">
@@ -218,15 +218,15 @@ export function Hero({
               fill
               priority
               quality={90}
-              sizes="100vw"
-              className="object-cover object-[center_6%]"
+              sizes="(max-width: 560px) 100vw, 560px"
+              className="object-contain object-bottom"
               {...imageBlurProps(heroImageSrc, "dark")}
             />
           </div>
           {/* Subtle edge feathering into #061317 */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#061317]/90 via-[#061317]/35 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#061317]/80 via-[#061317]/20 to-transparent"
           />
         </div>
       </div>
