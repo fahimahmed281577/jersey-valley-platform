@@ -75,61 +75,65 @@ export function CategorySection() {
               >
                 <Link
                   href={category.href}
-                  className="group relative flex h-full min-h-[300px] overflow-hidden rounded-2xl border border-line/40 bg-ink-deep text-white shadow-sm transition-transform duration-300 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text focus-visible:ring-offset-2 sm:min-h-[320px]"
+                  className="relative isolate flex h-full min-h-[300px] overflow-hidden rounded-2xl border border-line/40 bg-ink-deep text-white shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-text focus-visible:ring-offset-2 sm:min-h-[320px]"
                 >
-                  {/* Right-side hanging jersey photograph (zooms to 1.07 on hover) */}
-                  <div className="pointer-events-none absolute inset-y-0 right-0 w-[56%] sm:w-[58%]">
+                  {/* Right-side hanging jersey photograph */}
+                  <div className="pointer-events-none absolute inset-y-0 right-0 z-0 w-[56%] sm:w-[58%]">
                     <Image
                       src={category.imageSrc}
                       alt={`${category.title} collection at Jersey Valley Bangladesh`}
                       fill
                       sizes="(max-width: 640px) 58vw, (max-width: 1024px) 45vw, 280px"
-                      className="jv-img-reveal object-cover object-right transition-transform duration-500 ease-out group-hover:scale-[1.07]"
+                      className="jv-img-reveal object-cover object-right"
                       {...imageBlurProps(category.imageSrc, "dark")}
                     />
-                    {/* Smooth directional gradient into Storm Green card plate (brightens on hover) */}
-                    <div
-                      aria-hidden="true"
-                      className="absolute inset-y-0 left-0 w-24 bg-gradient-to-r from-ink-deep via-ink-deep/80 to-transparent transition-[filter] duration-500 ease-out group-hover:brightness-110"
-                    />
                   </div>
 
-                {/* Subtle cyan stadium highlight on top-left */}
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -left-10 -top-10 h-44 w-44 rounded-full blur-2xl"
-                  style={{
-                    background:
-                      "radial-gradient(circle, rgba(2,239,240,0.18) 0%, rgba(15,40,47,0) 70%)",
-                  }}
-                />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 z-[1]"
+                    style={{
+                      backgroundImage:
+                        "linear-gradient(90deg, rgba(5, 18, 22, 0.9) 0%, rgba(5, 18, 22, 0.6) 58%, transparent 100%)",
+                    }}
+                  />
 
-                {/* Left-side editorial typography and CTA */}
-                <div className="relative z-10 flex w-[66%] flex-col justify-between p-5 sm:w-[62%] sm:p-7">
-                  <div>
-                    <span className="font-display text-xs uppercase tracking-[0.18em] text-cyan">
-                      {category.index}
-                    </span>
-                    <h3 className="jv-heading-card mt-2 text-[clamp(1.55rem,2.4vw,2rem)] text-white">
-                      {category.title}
-                    </h3>
-                    <span
-                      aria-hidden="true"
-                      className="mt-3 block h-0.5 w-8 rounded-full bg-cyan"
-                    />
-                    <p className="mt-3 text-xs leading-relaxed text-white/85 sm:text-sm">
-                      {category.description}
-                    </p>
-                  </div>
+                  {/* Subtle cyan stadium highlight on top-left */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -left-10 -top-10 z-[2] h-44 w-44 rounded-full blur-2xl"
+                    style={{
+                      background:
+                        "radial-gradient(circle, rgba(2,239,240,0.18) 0%, rgba(15,40,47,0) 70%)",
+                    }}
+                  />
 
-                  <div className="mt-6">
-                    <span className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-cyan px-3.5 text-[11px] font-bold uppercase tracking-[0.05em] text-storm transition-all group-hover:brightness-95 sm:gap-2 sm:px-4 sm:text-xs">
-                      <span>{category.ctaLabel}</span>
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
-                    </span>
+                  {/* Left-side editorial typography and CTA */}
+                  <div className="relative z-10 flex w-[66%] flex-col justify-between p-5 sm:w-[62%] sm:p-7">
+                    <div>
+                      <span className="font-display text-xs uppercase tracking-[0.18em] text-cyan">
+                        {category.index}
+                      </span>
+                      <h3 className="jv-heading-card mt-2 text-[clamp(1.55rem,2.4vw,2rem)] text-white">
+                        {category.title}
+                      </h3>
+                      <span
+                        aria-hidden="true"
+                        className="mt-3 block h-0.5 w-8 rounded-full bg-cyan"
+                      />
+                      <p className="mt-3 text-xs leading-relaxed text-white/85 sm:text-sm">
+                        {category.description}
+                      </p>
+                    </div>
+
+                    <div className="mt-6">
+                      <span className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-cyan px-3.5 text-[11px] font-bold uppercase tracking-[0.05em] text-storm sm:gap-2 sm:px-4 sm:text-xs">
+                        <span>{category.ctaLabel}</span>
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </Link>
+                </Link>
             </StaggerItem>
           );
         })}
