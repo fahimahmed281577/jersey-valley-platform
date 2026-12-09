@@ -44,9 +44,7 @@ export function buildOrganizationJsonLd(
 }
 
 /**
- * Builds Schema.org `WebSite` JSON-LD strictly when a verified HTTPS production
- * domain is configured. Intentionally omits `SearchAction` (no dedicated search
- * endpoint exists).
+ * Builds Schema.org `WebSite` JSON-LD with the storefront search endpoint.
  */
 export function buildWebSiteJsonLd(
   options?: Pick<SiteUrlOptions, "rawUrl">,
@@ -60,6 +58,43 @@ export function buildWebSiteJsonLd(
     name: BRAND_DISPLAY_NAME,
     url: origin.origin,
     inLanguage: "en",
+    potentialAction: {
+      "@type": "SearchAction",
+      target: `${origin.origin}/shop?q={search_term_string}`,
+      "query-input": "required name=search_term_string",
+    },
+  };
+}
+
+export function buildShopBreadcrumbJsonLd(
+  options?: Pick<SiteUrlOptions, "rawUrl">,
+): Record<string, unknown> | null {
+  const origin = resolveProductionSiteUrl(options?.rawUrl);
+  if (!origin) return null;
+
+  const homeUrl = buildProductionCanonicalUrl("/", { rawUrl: origin.origin });
+  const shopUrl = buildProductionCanonicalUrl("/shop", {
+    rawUrl: origin.origin,
+  });
+  if (!homeUrl || !shopUrl) return null;
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Home",
+        item: homeUrl,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Shop",
+        item: shopUrl,
+      },
+    ],
   };
 }
 
@@ -217,6 +252,7 @@ export function buildProductJsonLd(
     "@type": "Product",
     name: product.name,
     description,
+    sku: product.slug,
     ...(imageUrl ? { image: [imageUrl] } : {}),
     category: product.categoryLabel,
     brand: {

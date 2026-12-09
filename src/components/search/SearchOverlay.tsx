@@ -12,6 +12,7 @@ import { acquireScrollLock, releaseScrollLock } from "@/lib/scroll-lock";
 import { cn } from "@/lib/cn";
 import { JV_DURATION, JV_EASE } from "@/components/motion/motion-config";
 import { imageBlurProps } from "@/lib/image-blur";
+import { buildProductImageAlt } from "@/lib/seo-metadata";
 
 const SEARCH_DEBOUNCE_MS = 250;
 const CATALOGUE_ENDPOINT = "/api/catalogue";
@@ -445,7 +446,12 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
                           {product.imageUrl ? (
                             <Image
                               src={product.imageUrl}
-                              alt=""
+                              alt={buildProductImageAlt({
+                                name: product.name,
+                                club: product.club,
+                                season: product.season,
+                                categoryLabel: product.categoryLabel,
+                              })}
                               fill
                               sizes="48px"
                               className="object-contain p-1"

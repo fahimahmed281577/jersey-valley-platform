@@ -273,7 +273,7 @@ test("Product metadata: uses real product info, omits invented OG images, and re
   const prodNoDomain = buildProductMetadata(REAL_PRODUCT_FIXTURE, {
     rawUrl: "",
   });
-  assert.equal(prodNoDomain.title, "Sylhet Home Kit (2025/26)");
+  assert.equal(prodNoDomain.title, "Sylhet Home Kit (2025/26) · ৳1850");
   assert.equal(prodNoDomain.alternates, undefined);
   assert.equal(prodNoDomain.openGraph?.url, undefined);
   assert.equal(prodNoDomain.openGraph?.images, undefined);
@@ -293,7 +293,7 @@ test("Product metadata: uses real product info, omits invented OG images, and re
   assert.deepEqual(prodWithDomain.openGraph?.images, [
     {
       url: `${PROD_ORIGIN}/images/hero-player.jpg`,
-      alt: "Sylhet Home Kit — Sylhet United 2025/26 football jersey",
+      alt: "Sylhet Home Kit Football Jersey - Jersey Valley Bangladesh",
     },
   ]);
   assert.equal(prodWithDomain.twitter?.card, "summary_large_image");

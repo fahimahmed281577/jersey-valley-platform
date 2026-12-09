@@ -42,9 +42,10 @@ export async function buildSitemapEntries(
   if (!homeUrl || !shopUrl) return [];
 
   const seen = new Set<string>([homeUrl, shopUrl]);
+  const sitemapBuildTime = new Date();
   const entries: MetadataRoute.Sitemap = [
-    { url: homeUrl },
-    { url: shopUrl },
+    { url: homeUrl, lastModified: sitemapBuildTime },
+    { url: shopUrl, lastModified: sitemapBuildTime },
   ];
 
   const loadCatalogue = options?.fetchCatalogueFn ?? fetchCatalogue;
@@ -89,7 +90,7 @@ export async function buildSitemapEntries(
     });
     if (!productUrl || seen.has(productUrl)) continue;
     seen.add(productUrl);
-    entries.push({ url: productUrl });
+    entries.push({ url: productUrl, lastModified: sitemapBuildTime });
   }
 
   return entries;

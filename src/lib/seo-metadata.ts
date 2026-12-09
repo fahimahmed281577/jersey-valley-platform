@@ -37,14 +37,16 @@ export function buildProductUnavailableMetadata(): Metadata {
   };
 }
 
-export const HOME_TITLE = "Jersey Valley | Football Jerseys in Bangladesh";
+export const HOME_TITLE =
+  "Jersey Valley | Buy Football Jerseys in Bangladesh at ৳499";
 export const HOME_DESCRIPTION =
-  "Shop club football jerseys, national team jerseys, and retro football kits in Bangladesh. Custom name & number printing with Cash on Delivery nationwide.";
+  "Buy Club, National Team & Retro football jerseys in Bangladesh for ৳499. Add 2+ jerseys for ৳898 with Free Delivery and nationwide Cash on Delivery.";
 
-export const SHOP_TITLE = "Shop Football Jerseys in Bangladesh";
-export const SHOP_OG_TITLE = `${SHOP_TITLE} | Jersey Valley`;
+export const SHOP_TITLE =
+  "Shop Football Jerseys — Club, National Team & Retro Kits | Jersey Valley";
+export const SHOP_OG_TITLE = SHOP_TITLE;
 export const SHOP_DESCRIPTION =
-  "Browse club football jerseys, national team jerseys, and retro football jerseys at Jersey Valley Bangladesh. Sizes S–XXL with Cash on Delivery nationwide.";
+  "Browse club, national team and retro football jerseys in Bangladesh. Live sizes, ৳499 prices and Cash on Delivery nationwide.";
 
 /**
  * Builds accurate, descriptive image alt text strictly from real product fields
@@ -53,20 +55,14 @@ export const SHOP_DESCRIPTION =
 export function buildProductImageAlt(
   product: Pick<CatalogueProduct, "name" | "club" | "season" | "categoryLabel">,
 ): string {
-  const details = [product.club, product.season]
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0)
-    .join(" ");
-  if (details) {
-    return `${product.name} — ${details} football jersey`;
-  }
-  return `${product.name} football jersey`;
+  return `${product.name} Football Jersey - Jersey Valley Bangladesh`;
 }
 
 export function buildHomepageMetadata(
   options?: Pick<SiteUrlOptions, "rawUrl">,
 ): Metadata {
   const canonical = buildProductionCanonicalUrl("/", options);
+  const ogImageUrl = buildProductionAssetUrl("/images/hero-player.jpg", options);
   return {
     title: { absolute: HOME_TITLE },
     description: HOME_DESCRIPTION,
@@ -79,11 +75,22 @@ export function buildHomepageMetadata(
       title: HOME_TITLE,
       description: HOME_DESCRIPTION,
       ...(canonical ? { url: canonical } : {}),
+      ...(ogImageUrl
+        ? {
+            images: [
+              {
+                url: ogImageUrl,
+                alt: "Jersey Valley football jersey in Bangladesh",
+              },
+            ],
+          }
+        : {}),
     },
     twitter: {
-      card: "summary",
+      card: ogImageUrl ? "summary_large_image" : "summary",
       title: HOME_TITLE,
       description: HOME_DESCRIPTION,
+      ...(ogImageUrl ? { images: [ogImageUrl] } : {}),
     },
   };
 }
@@ -92,8 +99,9 @@ export function buildShopMetadata(
   options?: Pick<SiteUrlOptions, "rawUrl">,
 ): Metadata {
   const canonical = buildProductionCanonicalUrl("/shop", options);
+  const ogImageUrl = buildProductionAssetUrl("/images/hero-player.jpg", options);
   return {
-    title: SHOP_TITLE,
+    title: { absolute: SHOP_TITLE },
     description: SHOP_DESCRIPTION,
     robots: resolveStorefrontRobots(options),
     ...(canonical ? { alternates: { canonical } } : {}),
@@ -104,11 +112,22 @@ export function buildShopMetadata(
       title: SHOP_OG_TITLE,
       description: SHOP_DESCRIPTION,
       ...(canonical ? { url: canonical } : {}),
+      ...(ogImageUrl
+        ? {
+            images: [
+              {
+                url: ogImageUrl,
+                alt: "Jersey Valley club, national team and retro football jerseys",
+              },
+            ],
+          }
+        : {}),
     },
     twitter: {
-      card: "summary",
+      card: ogImageUrl ? "summary_large_image" : "summary",
       title: SHOP_OG_TITLE,
       description: SHOP_DESCRIPTION,
+      ...(ogImageUrl ? { images: [ogImageUrl] } : {}),
     },
   };
 }
@@ -124,9 +143,7 @@ export function buildProductMetadata(
     };
   }
 
-  const pageTitle = product.season
-    ? `${product.name} (${product.season})`
-    : product.name;
+  const pageTitle = `${product.name}${product.season ? ` (${product.season})` : ""} · ৳${product.priceBDT}`;
   const ogTitle = `${pageTitle} | Jersey Valley`;
   const metaParts = [product.name, product.club, product.season]
     .map((part) => part.trim())
@@ -134,7 +151,7 @@ export function buildProductMetadata(
     .join(" · ");
   const description =
     product.description.trim() ||
-    `${metaParts} — football jersey available at Jersey Valley Bangladesh with Cash on Delivery.`;
+    `${metaParts} — ৳${product.priceBDT} football jersey at Jersey Valley Bangladesh with Cash on Delivery.`;
   const canonical = buildProductionCanonicalUrl(
     `/products/${product.slug}`,
     options,

@@ -73,7 +73,7 @@ test("Phase 2C Organization: emits only verified fields with no fabricated logo,
   assert.equal(org.sameAs, undefined);
 });
 
-test("Phase 2C WebSite: emits verified origin and omits SearchAction", () => {
+test("Phase 2C WebSite: emits verified origin and SearchAction", () => {
   const site = buildWebSiteJsonLd({ rawUrl: PROD_ORIGIN });
   assert.ok(site);
   assert.equal(site["@context"], "https://schema.org");
@@ -81,7 +81,11 @@ test("Phase 2C WebSite: emits verified origin and omits SearchAction", () => {
   assert.equal(site.name, "Jersey Valley");
   assert.equal(site.url, PROD_ORIGIN);
   assert.equal(site.inLanguage, "en");
-  assert.equal(site.potentialAction, undefined);
+  assert.deepEqual(site.potentialAction, {
+    "@type": "SearchAction",
+    target: `${PROD_ORIGIN}/shop?q={search_term_string}`,
+    "query-input": "required name=search_term_string",
+  });
 });
 
 test("Phase 2C BreadcrumbList: matches visible UI hierarchy and fails closed on missing/conceptual products", () => {
@@ -158,7 +162,7 @@ test("Phase 2C Product & Offer: strict real data, BDT currency, stock mapping, n
   assert.deepEqual(inStock.image, [`${PROD_ORIGIN}/images/cat-club.jpg`]);
   assert.equal(inStock.aggregateRating, undefined);
   assert.equal(inStock.review, undefined);
-  assert.equal(inStock.sku, undefined);
+  assert.equal(inStock.sku, "sylhet-third-2025");
   assert.equal(JSON.stringify(inStock).includes(REAL_PRODUCT.id), false);
   assert.deepEqual(inStock.offers, {
     "@type": "Offer",

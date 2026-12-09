@@ -9,6 +9,7 @@ import { NEUTRAL_CATALOGUE_COLOURWAY } from "@/types/catalogue";
 import { cn } from "@/lib/cn";
 import { JV_DURATION, JV_EASE } from "@/components/motion/motion-config";
 import { imageBlurProps } from "@/lib/image-blur";
+import { buildProductImageAlt } from "@/lib/seo-metadata";
 
 const CATALOGUE_ENDPOINT = "/api/catalogue";
 
@@ -264,7 +265,12 @@ export function LiveSearchDropdown({
                     {product.imageUrl ? (
                       <Image
                         src={product.imageUrl}
-                        alt=""
+                        alt={buildProductImageAlt({
+                          name: product.name,
+                          club: product.club,
+                          season: product.season,
+                          categoryLabel: product.categoryLabel,
+                        })}
                         fill
                         sizes="40px"
                         className="object-contain p-0.5"

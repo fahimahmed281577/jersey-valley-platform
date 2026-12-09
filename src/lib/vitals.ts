@@ -95,8 +95,6 @@ export function reportWebVital(
   }
 }
 
-const OBSERVER_OPTIONS = { buffered: true };
-
 /**
  * Measure Largest Contentful Paint (LCP). Reports the final LCP candidate.
  */
@@ -123,10 +121,7 @@ function observeLCP(
         navigationType: getNavigationType(),
       });
     });
-    po.observe({
-      entryTypes: ["largest-contentful-paint"],
-      ...OBSERVER_OPTIONS,
-    });
+    po.observe({ type: "largest-contentful-paint", buffered: true });
     return po;
   } catch {
     return null;
@@ -161,7 +156,7 @@ function observeCLS(
         navigationType: getNavigationType(),
       });
     });
-    po.observe({ entryTypes: ["layout-shift"], ...OBSERVER_OPTIONS });
+    po.observe({ type: "layout-shift", buffered: true });
     return po;
   } catch {
     return null;
@@ -195,7 +190,7 @@ function observeINP(
         navigationType: getNavigationType(),
       });
     });
-    po.observe({ entryTypes: ["event"], ...OBSERVER_OPTIONS });
+    po.observe({ type: "event", buffered: true });
     return po;
   } catch {
     return null;
@@ -248,7 +243,7 @@ function observePaintAndTTFB(
         }
       }
     });
-    po.observe({ entryTypes: ["paint"], ...OBSERVER_OPTIONS });
+    po.observe({ type: "paint", buffered: true });
     observers.push(po);
   } catch {
     /* observer unsupported — skip */

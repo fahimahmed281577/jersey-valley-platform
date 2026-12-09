@@ -40,7 +40,8 @@ const outfit = Outfit({ subsets: ["latin"], weight: ["400", "500", "600", "700"]
 export function generateMetadata(): Metadata {
   const metadataBase = resolveMetadataBase();
   return {
-    ...(metadataBase ? { metadataBase } : {}),
+    metadataBase:
+      metadataBase ?? new URL("https://jerseyvalley.vercel.app"),
     title: {
       default: HOME_TITLE,
       template: "%s | Jersey Valley",

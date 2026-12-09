@@ -50,7 +50,10 @@ test("Phase 2B: Homepage & Shop metadata align with Bangladesh-only search inten
   assert.ok(HOME_DESCRIPTION.includes("Cash on Delivery"));
   assert.ok(HOME_DESCRIPTION.length <= 165);
 
-  assert.ok(SHOP_TITLE.includes("Bangladesh"));
+  assert.ok(SHOP_TITLE.includes("Club"));
+  assert.ok(SHOP_TITLE.includes("National Team"));
+  assert.ok(SHOP_TITLE.includes("Retro"));
+  assert.ok(SHOP_TITLE.includes("Jersey Valley"));
   assert.ok(SHOP_DESCRIPTION.includes("Bangladesh"));
   assert.ok(SHOP_DESCRIPTION.includes("Cash on Delivery"));
 
@@ -68,7 +71,7 @@ test("Phase 2B: Homepage & Shop metadata align with Bangladesh-only search inten
 test("Phase 2B: Product image alt text and metadata use strictly real product data", () => {
   assert.equal(
     buildProductImageAlt(REAL_PRODUCT),
-    "Dhaka Away Jersey — Dhaka Athletic 2025/26 football jersey",
+    "Dhaka Away Jersey Football Jersey - Jersey Valley Bangladesh",
   );
   assert.equal(
     buildProductImageAlt({
@@ -77,13 +80,13 @@ test("Phase 2B: Product image alt text and metadata use strictly real product da
       season: "",
       categoryLabel: "Retro Jerseys",
     }),
-    "Classic 98 Kit football jersey",
+    "Classic 98 Kit Football Jersey - Jersey Valley Bangladesh",
   );
 
   const meta = buildProductMetadata(REAL_PRODUCT, {
     rawUrl: "https://store.jerseyvalley.bd",
   });
-  assert.equal(meta.title, "Dhaka Away Jersey (2025/26)");
+  assert.equal(meta.title, "Dhaka Away Jersey (2025/26) · ৳1950");
   assert.ok(String(meta.description).includes("Dhaka Away Jersey"));
   assert.ok(String(meta.description).includes("Dhaka Athletic"));
   assert.ok(String(meta.description).includes("Bangladesh"));

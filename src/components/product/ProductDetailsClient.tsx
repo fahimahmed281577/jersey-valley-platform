@@ -1000,7 +1000,7 @@ export function ProductDetailsClient({
             {product.imageUrl ? (
               <Image
                 src={product.imageUrl}
-                alt=""
+                alt={buildProductImageAlt(product)}
                 fill
                 sizes="40px"
                 className="object-contain p-1"

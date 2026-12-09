@@ -94,7 +94,7 @@ export function Hero({
         <div className="absolute inset-0">
           <Image
             src={heroImageSrc}
-            alt=""
+            alt="Footballer wearing a Jersey Valley football jersey in a night stadium"
             fill
             priority
             quality={90}
